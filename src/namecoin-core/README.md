@@ -27,7 +27,10 @@ What is MarsX?
 - **Soft-fork signaling:** a window of 1,344 blocks (14 sols) with an 80% threshold
 - **Network:** user agent `/MarsX:10.26.2026/`, mainnet magic `4D 41 52 53`
   (ASCII "MARS"), P2P port 9333, RPC port 9332
-- **DNS seed:** `marsx2051.com`. The reserved backup domain is `4d61727358.com`.
+- **DNS seed:** mainnet `seed.marsx2051.com`; testnet and testnet4
+  `testnet-seed.marsx2051.com`. Those hostnames still need DNS records and a
+  running seeder. `4d61727358.com` (hex ASCII of "MarsX") is a reserved backup
+  domain owned by Eduardo and is not an active seed.
 - **Blocks:** 1 MB base size, 4M weight units, coinbase maturity 100 blocks
 
 The full consensus and governance specification is in [docs/SPEC.md](../../docs/SPEC.md).

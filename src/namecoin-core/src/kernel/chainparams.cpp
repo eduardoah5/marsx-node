@@ -150,17 +150,10 @@ public:
         assert(consensus.hashGenesisBlock == uint256{"00000000ae2920dc45fb93bece076f9c17479e6c8210e5260abb76599fe9821b"});
         assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
-        // Note that of those which support the service bits prefix, most only support a subset of
-        // possible options.
-        // This is fine at runtime as we'll fall back to using them as an addrfetch if they don't support the
-        // service bits we want, but we should get them updated to support all service bits wanted by any
-        // release ASAP to avoid it where possible.
-        vSeeds.emplace_back("nmc.seed.quisquis.de."); // Peter Conrad
-        vSeeds.emplace_back("seed.nmc.markasoftware.com."); // Mark Polyakov
-        vSeeds.emplace_back("dnsseed1.nmc.dotbit.zone."); // Stefan Stere
-        vSeeds.emplace_back("dnsseed2.nmc.dotbit.zone."); // Stefan Stere
-        vSeeds.emplace_back("dnsseed.nmc.testls.space."); // mjgill89
-        vSeeds.emplace_back("namecoin.seed.cypherstack.com."); // Dan Miller
+        // Mainnet DNS seed. The hostname still needs a DNS record and a running
+        // seeder before it returns peers. 4d61727358.com (hex ASCII of "MarsX")
+        // is a reserved backup domain owned by Eduardo and is not a seed.
+        vSeeds.emplace_back("seed.marsx2051.com.");
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,52);
         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,13);
@@ -269,8 +262,8 @@ public:
 
         vFixedSeeds.clear();
         vSeeds.clear();
-        // nodes with support for servicebits filtering should be at the top
-        vSeeds.emplace_back("dnsseed.test.namecoin.webbtc.com."); // Marius Hanne
+        // Testnet DNS seed. The hostname still needs a DNS record and a running seeder.
+        vSeeds.emplace_back("testnet-seed.marsx2051.com.");
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
@@ -378,9 +371,9 @@ public:
 
         vFixedSeeds.clear();
         vSeeds.clear();
-        // nodes with support for servicebits filtering should be at the top
-        vSeeds.emplace_back("seed.testnet4.bitcoin.sprovoost.nl."); // Sjors Provoost
-        vSeeds.emplace_back("seed.testnet4.wiz.biz."); // Jason Maurice
+        // Testnet4 uses the same DNS seed as testnet. The hostname still needs
+        // a DNS record and a running seeder.
+        vSeeds.emplace_back("testnet-seed.marsx2051.com.");
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
@@ -424,7 +417,7 @@ public:
     {
         std::vector<uint8_t> bin;
         vFixedSeeds.clear();
-        vSeeds.clear();
+        vSeeds.clear(); // Signet has no MarsX DNS seed.
 
         if (!options.challenge) {
             /* FIXME: Adjust the default signet challenge to something else if
@@ -649,6 +642,7 @@ public:
 
         vFixedSeeds.clear(); // MarsX seed nodes TBD — add here.
         vSeeds.clear();
+        // Regtest keeps this placeholder. It is not a MarsX DNS seed.
         vSeeds.emplace_back("dummySeed.invalid.");
 
         fDefaultConsistencyChecks = true;

@@ -20,6 +20,6 @@ The full settled specification is in [docs/SPEC.md](docs/SPEC.md).
 - Addresses: Bech32 and Bech32m. Human-readable parts are `mx` (mainnet), `tmx` (testnet), and `rmx` (regtest). Amounts use 8 decimal places (1 MarsX = 100,000,000 base units).
 - Launch: 26 October 2026. Genesis timestamp `1792972800` (2026-10-26 00:00:00 UTC).
 
-Node source will live in [`src/`](src/README.md), forked from the current stable Bitcoin Core release. Network magic bytes, ports, and seeds are still TODO and must be distinct from Bitcoin.
+Node source will live in [`src/`](src/README.md), forked from the current stable Bitcoin Core release. DNS seeds are `seed.marsx2051.com` (mainnet) and `testnet-seed.marsx2051.com` (testnet and testnet4). Those hostnames still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. Non-mainnet magic bytes and ports are still TODO and must be distinct from Bitcoin.
 
 Licensed under the MIT License (see [LICENSE](LICENSE)).

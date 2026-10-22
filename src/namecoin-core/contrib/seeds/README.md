@@ -8,7 +8,9 @@ and remove old versions as necessary (at a minimum when SeedsServiceFlags()
 changes its default return value, as those are the services which seeds are added
 to addrman with).
 
-The seeds compiled into the release are created from jonasbits's DNS seed data, like this:
+MarsX DNS seed hostnames are `seed.marsx2051.com` (mainnet) and `testnet-seed.marsx2051.com` (testnet and testnet4). They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not a seed. The `nodes_*.txt` lists stay empty until MarsX fixed seeds exist. Do not import Namecoin peers.
+
+The seeds compiled into a later release can be created from a MarsX DNS crawl, like this:
 
 ````
 curl -s https://stats.nmctest.net/seeds.txt?s=MarsXNet > seeds_main.txt
