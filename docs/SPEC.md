@@ -54,7 +54,9 @@ The settled hundredths-place era totals for eras 4 and 5 are 152,306.94 and 121,
 
 The final reward block pays its era-5 subsidy and adds the 9.72080 bonus (972,080,000 base units). That brings the minted supply to 100,000,000,000,000 base units, which is exactly 1,000,000.00000000 MarsX. Every later block has subsidy 0.
 
-Whether the genesis block counts toward the 850,000 reward blocks is unresolved. The genesis coinbase is unspendable (confirmed). See [Open questions](#open-questions).
+Genesis does not count toward the 850,000 reward blocks (confirmed). Reward blocks are heights 1 through 850,000: era 1 is 1..170,000, era 2 is 170,001..340,000, era 3 is 340,001..510,000, era 4 is 510,001..680,000, and era 5 is 680,001..850,000. The 9.72080 bonus belongs on height 850,000. The genesis coinbase stays unspendable (confirmed).
+
+`MarsXBlockSubsidy` does not use that map yet. It still pays the era reward on heights 0..849,999 (`nHeight / 170,000`) and adds the bonus at height 849,999. Height 850,000 pays 0. Those consensus values were not changed. The function sum over heights 0..849,999 is exactly 1,000,000 MarsX. ConnectBlock does not add the genesis coinbase to the UTXO set, so the spendable subsidy under the current function is 999,998.25015 MarsX. Shifting the same per-block amounts onto heights 1..850,000, with the bonus at height 850,000, also sums to 1,000,000 MarsX. The genesis coinbase value stays 1.74985, so that shift does not change the genesis hash.
 
 ## Proof of work and merge-mining
 
@@ -189,13 +191,12 @@ The following are locked forever and are outside governance changes:
 
 ## Open questions
 
-1. **Genesis and the reward schedule.** Whether the genesis block counts toward the 850,000 reward blocks is unresolved. The genesis coinbase is unspendable (confirmed).
-2. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
-3. **Mainnet starting difficulty.** The starting difficulty and any launch ramp. Mainnet must not launch at the test-network floor (a single Antminer S9 finding blocks quickly).
-4. **Network constants.** Non-mainnet magic bytes and ports, who runs the DNS seeder, and fixed seed addresses. DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. The default signet challenge and its derived magic `49 be 89 f4` are set. Values must not reuse Bitcoin's.
-5. **AuxPoW chain ID.** Confirmed `0x4D58` (ASCII "MX") on every network.
-6. **Proposal deposit and concurrency.** A refundable proposal deposit, and a limit of 5 concurrent proposals, have been suggested. Neither is a settled rule. The settled rule remains that there is no per-person cap and no council.
-7. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
-8. **Pool concentration.** Merge-mining may concentrate hash rate in pools that already mine the parent chain.
-9. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
-10. **Other miners.** When to let miners other than the launch operator onto the chain is open. See [Launch and operations](#launch-and-operations).
+1. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
+2. **Mainnet starting difficulty.** The starting difficulty and any launch ramp. Mainnet must not launch at the test-network floor (a single Antminer S9 finding blocks quickly).
+3. **Network constants.** Non-mainnet magic bytes and ports, who runs the DNS seeder, and fixed seed addresses. DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. The default signet challenge and its derived magic `49 be 89 f4` are set. Values must not reuse Bitcoin's.
+4. **AuxPoW chain ID.** Confirmed `0x4D58` (ASCII "MX") on every network.
+5. **Proposal deposit and concurrency.** A refundable proposal deposit, and a limit of 5 concurrent proposals, have been suggested. Neither is a settled rule. The settled rule remains that there is no per-person cap and no council.
+6. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
+7. **Pool concentration.** Merge-mining may concentrate hash rate in pools that already mine the parent chain.
+8. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
+9. **Other miners.** When to let miners other than the launch operator onto the chain is open. See [Launch and operations](#launch-and-operations).

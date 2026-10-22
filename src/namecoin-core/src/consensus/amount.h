@@ -24,13 +24,18 @@ static constexpr CAmount MAX_MONEY = 1000000 * COIN;
 
 /**
  * MarsX issuance. Five eras of 170,000 blocks, then zero.
- * The 850,000th reward block (height 849,999) also pays MARSX_FINAL_BLOCK_BONUS.
  *
- * The genesis coinbase is unspendable (confirmed). This schedule still counts
- * height 0, the genesis block, as the first era-1 block. Whether that count
- * is the settled reading of the 850,000 reward blocks stays open.
- * Genesis is not added to the UTXO set. GetBlockSubsidy still returns the
- * era-1 amount, and the unit test sums the function.
+ * Confirmed: genesis (height 0) does not count toward the 850,000 reward
+ * blocks. Reward blocks are heights 1..850,000. Era 1 is 1..170,000, era 2 is
+ * 170,001..340,000, era 3 is 340,001..510,000, era 4 is 510,001..680,000, and
+ * era 5 is 680,001..850,000. The 9.72080 bonus belongs on height 850,000.
+ * The genesis coinbase stays unspendable.
+ *
+ * This function does not implement that map yet. It still pays
+ * MARSX_ERA_SUBSIDY[nHeight / 170000] on heights 0..849,999 and adds
+ * MARSX_FINAL_BLOCK_BONUS at height 849,999. Height 850,000 pays 0.
+ * Those consensus values were not changed when the decision was recorded.
+ * Genesis is not added to the UTXO set. The unit test sums this function.
  */
 static constexpr int MARSX_SUBSIDY_ERA_LENGTH = 170000;
 static constexpr int MARSX_SUBSIDY_ERA_COUNT = 5;

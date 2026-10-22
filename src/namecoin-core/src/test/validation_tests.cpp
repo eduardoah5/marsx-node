@@ -26,8 +26,9 @@ BOOST_AUTO_TEST_CASE(block_subsidy_test)
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& consensus = chainParams->GetConsensus();
 
-    // Era boundaries. Height 0 is treated as the first era-1 block (TBD:
-    // genesis is unspendable, but it is included in this schedule).
+    // Current code, not the confirmed height map. Confirmed reward blocks are
+    // heights 1..850,000, with the bonus at 850,000. These checks still
+    // describe heights 0..849,999, including an era-1 amount at height 0.
     BOOST_CHECK_EQUAL(GetBlockSubsidy(0, consensus), MARSX_ERA_SUBSIDY[0]);
     BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_ERA_LENGTH - 1, consensus), MARSX_ERA_SUBSIDY[0]);
     BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[1]);

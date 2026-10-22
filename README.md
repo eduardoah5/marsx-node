@@ -12,7 +12,7 @@ The full settled specification is in [docs/SPEC.md](docs/SPEC.md).
 - Data directory: `~/.marsx`
 - Config file: `marsx.conf`
 - User agent: `/MarsX:10.26.2026/` (confirmed)
-- Supply: exactly 1,000,000 MarsX. Issuance ends in 2051, about 24.9 years after launch.
+- Supply: exactly 1,000,000 MarsX. Reward blocks are heights 1..850,000 (confirmed). Genesis does not count, and its coinbase stays unspendable. The subsidy function still pays heights 0..849,999. Issuance ends in 2051, about 24.9 years after launch.
 - Block interval: 925 seconds, confirmed. That integer stands in for 1/96 of a Mars sol (88,775 / 96 ≈ 924.74 seconds, about 15.4 minutes). There are 96 blocks per sol.
 - Difficulty: retarget every 2,880 blocks (30 sols), with at most a 10% change up or down. Both are confirmed.
 - Proof of work: double SHA-256. Namecoin-style AuxPoW is required on every block after genesis. Genesis is the only block without an AuxPoW header.
