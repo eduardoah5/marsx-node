@@ -28,9 +28,11 @@ What is MarsX?
 - **Soft-fork signaling:** a window of 1,344 blocks (14 sols) with an 80% threshold
 - **Failed-vote cooldown:** 5 sols (480 blocks), confirmed. The same proposal waits that long before it can be submitted again.
 - **Proposal deposit:** none, confirmed. No amount is locked when submitting a proposal, like Bitcoin BIPs.
-- **Network:** user agent `/MarsX:10.26.2026/`, mainnet magic `4D 41 52 53`
-  (ASCII "MARS"), P2P port 9333, RPC port 9332. Default signet magic is
-  `49 be 89 f4`, derived from the signet challenge.
+- **Network:** user agent `/MarsX:10.26.2026/`. Magic bytes are confirmed
+  and already in the code: mainnet `4D415253` (ASCII "MARS"), testnet
+  `4D415254` ("MART"), testnet4 `4D415255` ("MARU"), regtest `4D415252`
+  ("MARR"), and signet `49BE89F4` (derived from the signet challenge).
+  P2P port 9333, RPC port 9332. Non-mainnet ports are still open.
 - **DNS seed:** mainnet `seed.marsx2051.com`; testnet and testnet4
   `testnet-seed.marsx2051.com`. Those hostnames still need DNS records and a
   running seeder. `4d61727358.com` (hex ASCII of "MarsX") is a reserved backup
