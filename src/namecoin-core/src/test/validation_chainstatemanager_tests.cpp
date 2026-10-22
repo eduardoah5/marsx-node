@@ -508,7 +508,14 @@ BOOST_FIXTURE_TEST_CASE(chainstatemanager_loadblockindex, TestChain100Setup)
             cs->ClearBlockIndexCandidates();
             BOOST_CHECK(cs->setBlockIndexCandidates.empty());
         }
-        chainman.LoadBlockIndex();
+        // MarsX ships no assumeutxo metadata. Once this manager has an
+        // in-memory snapshot chainstate, LoadBlockIndex treats that hash as a
+        // snapshot load and reports a fatal error when it is unknown. The
+        // candidate rebuild below only needs the index already in memory.
+        const auto snapshot_hash{chainman.CurrentChainstate().m_from_snapshot_blockhash};
+        if (!snapshot_hash || chainman.GetParams().AssumeutxoForBlockhash(*snapshot_hash)) {
+            BOOST_CHECK(chainman.LoadBlockIndex());
+        }
         for (const auto& cs : chainman.m_chainstates) {
             cs->PopulateBlockIndexCandidates();
         }
