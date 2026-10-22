@@ -137,7 +137,10 @@ public:
         pchMessageStart[1] = 0x41;
         pchMessageStart[2] = 0x52;
         pchMessageStart[3] = 0x53;
-        nDefaultPort = 8334;
+        // Mainnet P2P port. Eduardo confirmed 9333. This is also Litecoin's
+        // mainnet P2P port: fine across networks, and a conflict if both
+        // listen on one host. The default onion port is this value plus one.
+        nDefaultPort = 9333;
         nPruneAfterHeight = 100000;
         m_assumed_blockchain_size = 9;
         m_assumed_chain_state_size = 1;
@@ -250,6 +253,7 @@ public:
         pchMessageStart[1] = 0x41;
         pchMessageStart[2] = 0x52;
         pchMessageStart[3] = 0x54;
+        // TBD: P2P port. Kept distinct from mainnet 9333.
         nDefaultPort = 18334;
         nPruneAfterHeight = 1000;
         m_assumed_blockchain_size = 1;
@@ -365,6 +369,7 @@ public:
         pchMessageStart[1] = 0x41;
         pchMessageStart[2] = 0x52;
         pchMessageStart[3] = 0x55;
+        // TBD: P2P port. Kept distinct from mainnet 9333.
         nDefaultPort = 48333;
         nPruneAfterHeight = 1000;
         m_assumed_blockchain_size = 31;
@@ -525,6 +530,7 @@ public:
         assert((pchMessageStart != MessageStartChars{0x4d, 0x41, 0x52, 0x55}));
         assert((pchMessageStart != MessageStartChars{0x4d, 0x41, 0x52, 0x52}));
 
+        // TBD: P2P port. Kept distinct from mainnet 9333.
         nDefaultPort = 38334;
         nPruneAfterHeight = 1000;
 
@@ -623,6 +629,7 @@ public:
         pchMessageStart[1] = 0x41;
         pchMessageStart[2] = 0x52;
         pchMessageStart[3] = 0x52;
+        // TBD: P2P port. Kept distinct from mainnet 9333.
         nDefaultPort = 18444;
         nPruneAfterHeight = opts.fastprune ? 100 : 1000;
         m_assumed_blockchain_size = 0;
