@@ -88,17 +88,16 @@ public:
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
         consensus.nSubsidyHalvingInterval = 210000;
-        consensus.BIP16Height = 475000;
-        /* Note that these are not the actual activation heights, but blocks
-           after them.  They are too deep in the chain to be ever reorged,
-           and thus this is also fine.  */
-        consensus.BIP34Height = 250000;
-        consensus.BIP65Height = 335000;
-        consensus.BIP66Height = 250000;
-        /* Namecoin activates CSV/Segwit with BIP16.  */
-        consensus.CSVHeight = 475000;
-        consensus.SegwitHeight = 475000;
-        consensus.MinBIP9WarningHeight = 477016; // segwit activation height + miner confirmation window
+        // Buried deployments are active from genesis. BIP34Hash stays null,
+        // so the BIP30 exception does not apply.
+        consensus.BIP16Height = 0;
+        consensus.BIP34Height = 0;
+        consensus.BIP34Hash = uint256{};
+        consensus.BIP65Height = 0;
+        consensus.BIP66Height = 0;
+        consensus.CSVHeight = 0;
+        consensus.SegwitHeight = 0;
+        consensus.MinBIP9WarningHeight = 0;
         consensus.powLimit = uint256{"00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
         // 925 s is the integer stand-in for 1/96 sol (88775/96 ~ 924.74 s). TBD.
         // Retarget every 2,880 blocks. 925*2880 divides evenly.
@@ -120,12 +119,10 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
 
-        // The best chain should have at least this much work.
-        // The value is the chain work of the Namecoin mainnet chain at height
-        // 815'000, with best block hash:
-        // 46c38b14b25fef782cc454cac284b720f58ad414d2c323a980ede420da6affcf
-        consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000000a88f4530bb8eaceaffde5c50"};
-        consensus.defaultAssumeValid = uint256{"46c38b14b25fef782cc454cac284b720f58ad414d2c323a980ede420da6affcf"}; // 815'000
+        // No Namecoin checkpoint. A new chain has no minimum work and no
+        // assumed-valid block.
+        consensus.nMinimumChainWork = uint256{};
+        consensus.defaultAssumeValid = uint256{};
 
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.nAuxpowStartHeight = 0;
@@ -206,16 +203,15 @@ public:
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
         consensus.nSubsidyHalvingInterval = 210000;
-        consensus.BIP16Height = 232000;
-        /* As before, these are not the actual activation heights but some
-           blocks after them.  */
-        consensus.BIP34Height = 130000;
-        consensus.BIP65Height = 130000;
-        consensus.BIP66Height = 130000;
-        /* Namecoin activates CSV/Segwit with BIP16.  */
-        consensus.CSVHeight = 232000;
-        consensus.SegwitHeight = 232000;
-        consensus.MinBIP9WarningHeight = 234016; // segwit activation height + miner confirmation window
+        // Buried deployments are active from genesis.
+        consensus.BIP16Height = 0;
+        consensus.BIP34Height = 0;
+        consensus.BIP34Hash = uint256{};
+        consensus.BIP65Height = 0;
+        consensus.BIP66Height = 0;
+        consensus.CSVHeight = 0;
+        consensus.SegwitHeight = 0;
+        consensus.MinBIP9WarningHeight = 0;
         consensus.powLimit = uint256{"0000000fffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
         // 925 s is the integer stand-in for 1/96 sol (88775/96 ~ 924.74 s). TBD.
         // Retarget every 2,880 blocks. 925*2880 divides evenly.
@@ -239,12 +235,8 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1512; // 75%
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 2016;
 
-        // The best chain should have at least this much work.
-        // The value is the chain work of the Namecoin testnet chain at height
-        // 233,000, with best block hash:
-        // bc66fc22b8a2988bdc519c4c6aa431bb57201e5102ad8b8272fcde2937b4d2f7
-        consensus.nMinimumChainWork = uint256{"000000000000000000000000000000000000000000000000ed17e3004a583c4f"};
-        consensus.defaultAssumeValid = uint256{"bc66fc22b8a2988bdc519c4c6aa431bb57201e5102ad8b8272fcde2937b4d2f7"}; // 233,100
+        consensus.nMinimumChainWork = uint256{};
+        consensus.defaultAssumeValid = uint256{};
 
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
@@ -290,20 +282,7 @@ public:
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;
 
-        m_assumeutxo_data = {
-            {
-                .height = 2'500'000,
-                .hash_serialized = AssumeutxoHash{uint256{"f841584909f68e47897952345234e37fcd9128cd818f41ee6c3ca68db8071be7"}},
-                .m_chain_tx_count = 66484552,
-                .blockhash = uint256{"0000000000000093bcb68c03a9a168ae252572d348a2eaeba2cdf9231d73206f"},
-            },
-            {
-                .height = 4'840'000,
-                .hash_serialized = AssumeutxoHash{uint256{"ce6bb677bb2ee9789c4a1c9d73e6683c53fc20e8fdbedbdaaf468982a0c8db2a"}},
-                .m_chain_tx_count = 536078574,
-                .blockhash = uint256{"00000000000000f4971a7fb37fbdff89315b69a2e1920c467654a382f0d64786"},
-            }
-        };
+        m_assumeutxo_data = {};
 
         chainTxData = ChainTxData{
             // Data from RPC: getchaintxstats 4096 bc66fc22b8a2988bdc519c4c6aa431bb57201e5102ad8b8272fcde2937b4d2f7
@@ -331,12 +310,13 @@ public:
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
         consensus.nSubsidyHalvingInterval = 210000;
-        consensus.BIP34Height = 1;
+        consensus.BIP16Height = 0;
+        consensus.BIP34Height = 0;
         consensus.BIP34Hash = uint256{};
-        consensus.BIP65Height = 1;
-        consensus.BIP66Height = 1;
-        consensus.CSVHeight = 1;
-        consensus.SegwitHeight = 1;
+        consensus.BIP65Height = 0;
+        consensus.BIP66Height = 0;
+        consensus.CSVHeight = 0;
+        consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
         consensus.powLimit = uint256{"00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
         // 925 s is the integer stand-in for 1/96 sol (88775/96 ~ 924.74 s). TBD.
@@ -367,8 +347,8 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1512; // 75%
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 2016;
 
-        consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000000000009a0fe15d0177d086304"};
-        consensus.defaultAssumeValid = uint256{"0000000002368b1e4ee27e2e85676ae6f9f9e69579b29093e9a82c170bf7cf8a"}; // 123613
+        consensus.nMinimumChainWork = uint256{};
+        consensus.defaultAssumeValid = uint256{};
 
         // TBD: ASCII "MARU". Must stay distinct from mainnet "MARS".
         pchMessageStart[0] = 0x4d;
@@ -408,20 +388,7 @@ public:
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;
 
-        m_assumeutxo_data = {
-            {
-                .height = 90'000,
-                .hash_serialized = AssumeutxoHash{uint256{"784fb5e98241de66fdd429f4392155c9e7db5c017148e66e8fdbc95746f8b9b5"}},
-                .m_chain_tx_count = 11347043,
-                .blockhash = uint256{"0000000002ebe8bcda020e0dd6ccfbdfac531d2f6a81457191b99fc2df2dbe3b"},
-            },
-            {
-                .height = 120'000,
-                .hash_serialized = AssumeutxoHash{uint256{"10b05d05ad468d0971162e1b222a4aa66caca89da2bb2a93f8f37fb29c4794b0"}},
-                .m_chain_tx_count = 14141057,
-                .blockhash = uint256{"000000000bd2317e51b3c5794981c35ba894ce27d3e772d5c39ecd9cbce01dc8"},
-            }
-        };
+        m_assumeutxo_data = {};
 
         chainTxData = ChainTxData{
             // Data from RPC: getchaintxstats 4096 0000000002368b1e4ee27e2e85676ae6f9f9e69579b29093e9a82c170bf7cf8a
@@ -458,8 +425,8 @@ public:
             //vSeeds.emplace_back("seed.signet.bitcoin.sprovoost.nl.");
             //vSeeds.emplace_back("seed.signet.achownodes.xyz."); // Ava Chow, only supports x1, x5, x9, x49, x809, x849, xd, x400, x404, x408, x448, xc08, xc48, x40c
 
-            consensus.nMinimumChainWork = uint256{"00000000000000000000000000000000000000000000000000000b463ea0a4b8"};
-            consensus.defaultAssumeValid = uint256{"00000008414aab61092ef93f1aacc54cf9e9f16af29ddad493b908a01ff5c329"}; // 293175
+            consensus.nMinimumChainWork = uint256{};
+            consensus.defaultAssumeValid = uint256{};
             m_assumed_blockchain_size = 24;
             m_assumed_chain_state_size = 4;
             chainTxData = ChainTxData{
@@ -490,13 +457,13 @@ public:
         consensus.signet_blocks = true;
         consensus.signet_challenge.assign(bin.begin(), bin.end());
         consensus.nSubsidyHalvingInterval = 210000;
-        consensus.BIP16Height = 1;
-        consensus.BIP34Height = 1;
+        consensus.BIP16Height = 0;
+        consensus.BIP34Height = 0;
         consensus.BIP34Hash = uint256{};
-        consensus.BIP65Height = 1;
-        consensus.BIP66Height = 1;
-        consensus.CSVHeight = 1;
-        consensus.SegwitHeight = 1;
+        consensus.BIP65Height = 0;
+        consensus.BIP66Height = 0;
+        consensus.CSVHeight = 0;
+        consensus.SegwitHeight = 0;
         // 925 s is the integer stand-in for 1/96 sol (88775/96 ~ 924.74 s). TBD.
         // Retarget every 2,880 blocks. 925*2880 divides evenly.
         consensus.nPowTargetTimespan = 925 * 2880;
@@ -549,20 +516,7 @@ public:
         assert(consensus.hashGenesisBlock == uint256{"0000032d5b4eff5d863dbb9e0373d12977d4690ffbec5a83f887c35211f21770"});
         assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
-        m_assumeutxo_data = {
-            {
-                .height = 160'000,
-                .hash_serialized = AssumeutxoHash{uint256{"fe0a44309b74d6b5883d246cb419c6221bcccf0b308c9b59b7d70783dbdf928a"}},
-                .m_chain_tx_count = 2289496,
-                .blockhash = uint256{"0000003ca3c99aff040f2563c2ad8f8ec88bd0fd6b8f0895cfaf1ef90353a62c"},
-            },
-            {
-                .height = 290'000,
-                .hash_serialized = AssumeutxoHash{uint256{"97267e000b4b876800167e71b9123f1529d13b14308abec2888bbd2160d14545"}},
-                .m_chain_tx_count = 28547497,
-                .blockhash = uint256{"0000000577f2741bb30cd9d39d6d71b023afbeb9764f6260786a97969d5c9ac0"},
-            }
-        };
+        m_assumeutxo_data = {};
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
@@ -599,10 +553,10 @@ public:
         consensus.signet_challenge.clear();
         consensus.nSubsidyHalvingInterval = 150;
         consensus.BIP16Height = 0;
-        consensus.BIP34Height = 1; // Always active unless overridden
-        consensus.BIP65Height = 1;  // Always active unless overridden
-        consensus.BIP66Height = 1;  // Always active unless overridden
-        consensus.CSVHeight = 1;    // Always active unless overridden
+        consensus.BIP34Height = 0; // Always active unless overridden
+        consensus.BIP65Height = 0;  // Always active unless overridden
+        consensus.BIP66Height = 0;  // Always active unless overridden
+        consensus.CSVHeight = 0;    // Always active unless overridden
         consensus.SegwitHeight = 0; // Always active unless overridden
         consensus.MinBIP9WarningHeight = 0;
         consensus.powLimit = uint256{"7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
@@ -688,28 +642,9 @@ public:
         fDefaultConsistencyChecks = true;
         m_is_mockable_chain = true;
 
-        m_assumeutxo_data = {
-            {   // For use by unit tests
-                .height = 110,
-                .hash_serialized = AssumeutxoHash{uint256{"b304299459ff9fce68b0f3223642474c179db88df69b1228240a5d60ee838d1d"}},
-                .m_chain_tx_count = 111,
-                .blockhash = uint256{"63187c6599abafa23c5a3a1645b4ee9d6cb49d8b12764d4e9487c064affdbbc8"},
-            },
-            {
-                // For use by fuzz target src/test/fuzz/utxo_snapshot.cpp
-                .height = 200,
-                .hash_serialized = AssumeutxoHash{uint256{"17dcc016d188d16068907cdeb38b75691a118d43053b8cd6a25969419381d13a"}},
-                .m_chain_tx_count = 201,
-                .blockhash = uint256{"385901ccbd69dff6bbd00065d01fb8a9e464dede7cfe0372443884f9b1dcf6b9"},
-            },
-            {
-                // For use by test/functional/feature_assumeutxo.py and test/functional/tool_bitcoin_chainstate.py
-                .height = 299,
-                .hash_serialized = AssumeutxoHash{uint256{"74251f753e3e273fe8856d4e058f6cb4264a30dcef0dff7d355eac040e32e61b"}},
-                .m_chain_tx_count = 334,
-                .blockhash = uint256{"a53cb7a2bedb5860b46df1481ac107e2d53940bbbe7f3dd82301b4f467083736"},
-            },
-        };
+        // No shipped assumeutxo snapshot. Regtest can still load one once a
+        // height is configured here.
+        m_assumeutxo_data = {};
 
         chainTxData = ChainTxData{
             .nTime = 0,

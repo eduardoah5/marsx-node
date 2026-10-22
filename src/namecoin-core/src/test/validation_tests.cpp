@@ -127,22 +127,11 @@ BOOST_AUTO_TEST_CASE(test_assumeutxo)
 {
     const auto params = CreateChainParams(*m_node.args, ChainType::REGTEST);
 
-    // These heights don't have assumeutxo configurations associated, per the contents
-    // of kernel/chainparams.cpp.
-    std::vector<int> bad_heights{0, 100, 111, 115, 209, 211};
-
-    for (auto empty : bad_heights) {
-        const auto out = params->AssumeutxoForHeight(empty);
-        BOOST_CHECK(!out);
+    // MarsX ships no assumeutxo snapshot on any network.
+    for (int height : {0, 100, 110, 111, 115, 200, 209, 211, 299}) {
+        BOOST_CHECK(!params->AssumeutxoForHeight(height));
     }
-
-    const auto out110 = *params->AssumeutxoForHeight(110);
-    BOOST_CHECK_EQUAL(out110.hash_serialized.ToString(), "b304299459ff9fce68b0f3223642474c179db88df69b1228240a5d60ee838d1d");
-    BOOST_CHECK_EQUAL(out110.m_chain_tx_count, 111U);
-
-    const auto out110_2 = *params->AssumeutxoForBlockhash(uint256{"63187c6599abafa23c5a3a1645b4ee9d6cb49d8b12764d4e9487c064affdbbc8"});
-    BOOST_CHECK_EQUAL(out110_2.hash_serialized.ToString(), "b304299459ff9fce68b0f3223642474c179db88df69b1228240a5d60ee838d1d");
-    BOOST_CHECK_EQUAL(out110_2.m_chain_tx_count, 111U);
+    BOOST_CHECK(!params->AssumeutxoForBlockhash(uint256{"63187c6599abafa23c5a3a1645b4ee9d6cb49d8b12764d4e9487c064affdbbc8"}));
 }
 
 BOOST_AUTO_TEST_CASE(block_malleation)

@@ -183,7 +183,13 @@ BOOST_FIXTURE_TEST_CASE(chainstatemanager_ibd_exit_after_loading_blocks, ChainTe
         chainman.m_cached_is_ibd.store(cached_is_ibd, std::memory_order_relaxed);
         chainman.m_blockman.m_importing = loading_blocks;
         if (tip_exists) {
-            tip.nChainWork = chainman.MinimumChainWork() - (enough_work ? 0 : 1);
+            // A minimum of zero cannot be missed: every tip has enough work.
+            const arith_uint256 min_work{chainman.MinimumChainWork()};
+            if (enough_work || min_work == 0) {
+                tip.nChainWork = min_work;
+            } else {
+                tip.nChainWork = min_work - 1;
+            }
             tip.nTime = (recent_time - (tip_recent ? 0h : 100h)).time_since_epoch().count();
             chainman.ActiveChain().SetTip(tip);
         } else {
@@ -198,7 +204,8 @@ BOOST_FIXTURE_TEST_CASE(chainstatemanager_ibd_exit_after_loading_blocks, ChainTe
                 for (const bool enough_work : {false, true}) {
                     for (const bool tip_recent : {false, true}) {
                         apply(cached_is_ibd, loading_blocks, tip_exists, enough_work, tip_recent);
-                        const bool expected_ibd = cached_is_ibd && (loading_blocks || !tip_exists || !enough_work || !tip_recent);
+                        const bool work_short = !enough_work && chainman.MinimumChainWork() != 0;
+                        const bool expected_ibd = cached_is_ibd && (loading_blocks || !tip_exists || work_short || !tip_recent);
                         BOOST_CHECK_EQUAL(chainman.IsInitialBlockDownload(), expected_ibd);
                     }
                 }
@@ -305,6 +312,10 @@ struct SnapshotTestSetup : TestChain100Setup {
                 // Wrong hash
                 metadata.m_base_blockhash = uint256::ONE;
         }));
+
+        // MarsX ships no assumeutxo snapshot, so a real snapshot is refused.
+        BOOST_CHECK(!CreateAndActivateUTXOSnapshot(this));
+        return {nullptr, nullptr};
 
         BOOST_REQUIRE(CreateAndActivateUTXOSnapshot(this));
         BOOST_CHECK(fs::exists(*node::FindAssumeutxoChainstateDir(chainman.m_options.datadir)));
@@ -633,6 +644,10 @@ BOOST_FIXTURE_TEST_CASE(chainstatemanager_snapshot_init, SnapshotTestSetup)
     Chainstate& bg_chainstate = chainman.ActiveChainstate();
 
     this->SetupSnapshot();
+    if (!::Params().AssumeutxoForHeight(110)) {
+        BOOST_CHECK(!node::FindAssumeutxoChainstateDir(chainman.m_options.datadir));
+        return;
+    }
 
     fs::path snapshot_chainstate_dir = *node::FindAssumeutxoChainstateDir(chainman.m_options.datadir);
     BOOST_CHECK(fs::exists(snapshot_chainstate_dir));
@@ -704,6 +719,9 @@ BOOST_FIXTURE_TEST_CASE(chainstatemanager_snapshot_init, SnapshotTestSetup)
 BOOST_FIXTURE_TEST_CASE(chainstatemanager_snapshot_completion, SnapshotTestSetup)
 {
     this->SetupSnapshot();
+    if (!::Params().AssumeutxoForHeight(110)) {
+        return;
+    }
 
     ChainstateManager& chainman = *Assert(m_node.chainman);
     Chainstate& active_cs = chainman.ActiveChainstate();
@@ -784,6 +802,10 @@ BOOST_FIXTURE_TEST_CASE(chainstatemanager_snapshot_completion, SnapshotTestSetup
 BOOST_FIXTURE_TEST_CASE(chainstatemanager_snapshot_completion_hash_mismatch, SnapshotTestSetup)
 {
     auto chainstates = this->SetupSnapshot();
+    if (!std::get<0>(chainstates)) {
+        BOOST_CHECK(!::Params().AssumeutxoForHeight(110));
+        return;
+    }
     Chainstate& validation_chainstate = *std::get<0>(chainstates);
     Chainstate& unvalidated_cs = *std::get<1>(chainstates);
     ChainstateManager& chainman = *Assert(m_node.chainman);
