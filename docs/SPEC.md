@@ -79,7 +79,7 @@ Test-network minimum difficulty is low enough that a single Antminer S9 can find
 - Wallet addresses are Bech32 and Bech32m.
 - Human-readable part (HRP): `marsx` on mainnet, confirmed 22 October 2026. Mainnet addresses start with `marsx1`. Testnet, testnet4, and signet stay `tmx`. Regtest stays `rmx`. Non-mainnet HRPs are an open question (for example `tmarsx` and `rmarsx`). Legacy Base58 prefixes are unchanged.
 - The wallet does not create or use legacy Base58 addresses.
-- Display and consensus use 8 decimal places.
+- Display and consensus use 8 decimal places, confirmed 22 October 2026. `COIN` is 100,000,000 base units, matching Bitcoin's satoshi. The smallest unit is 1 base unit. Qt shows MarsX with 8 decimals.
 - The ticker is `MarsX`, confirmed. 1 MarsX = 100,000,000 base units. Consensus values are integers in those base units.
 
 ## Genesis
