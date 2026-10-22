@@ -167,7 +167,7 @@ public:
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x88, 0xAD, 0xE4};
 
         // Mainnet addresses are Bech32/Bech32m and start with marsx1.
-        // Testnet, testnet4, and signet stay tmx. Regtest stays rmx.
+        // Testnet is tmarsx. Testnet4 and signet stay tmx. Regtest stays rmx.
         bech32_hrp = "marsx";
 
         // MarsX seed nodes TBD — add here. An empty generated array is a
@@ -279,8 +279,9 @@ public:
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
 
-        // Testnet, testnet4, and signet share "tmx". TBD.
-        bech32_hrp = "tmx";
+        // Testnet (the "test" chain) addresses start with tmarsx1.
+        // Eduardo confirmed this HRP on 22 October 2026.
+        bech32_hrp = "tmarsx";
 
         // MarsX seed nodes TBD — add here.
         vFixedSeeds.clear();
@@ -389,7 +390,7 @@ public:
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
 
-        // Testnet, testnet4, and signet share "tmx". TBD.
+        // Testnet4 stays "tmx". Open. Testnet itself is "tmarsx".
         bech32_hrp = "tmx";
 
         // MarsX seed nodes TBD — add here.
@@ -538,7 +539,7 @@ public:
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
 
-        // Testnet, testnet4, and signet share "tmx". TBD.
+        // Signet stays "tmx". Open. Testnet itself is "tmarsx".
         bech32_hrp = "tmx";
 
         fDefaultConsistencyChecks = false;
@@ -675,6 +676,7 @@ public:
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
 
+        // Regtest stays "rmx". Open.
         bech32_hrp = "rmx";
 
         // Copied from Testnet4.

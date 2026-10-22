@@ -21,8 +21,10 @@ What is MarsX?
   final reward block, height 850,000, adds a 9.72080 bonus). Reward blocks
   are heights 1..850,000. Genesis does not count. After that, miners earn fees only.
 - **Units:** ticker `MarsX`, 8 decimal places, confirmed. 1 MarsX = 100,000,000 base units, matching Bitcoin's satoshi.
-- **Addresses:** Bech32 with the `marsx` prefix, so mainnet addresses start with `marsx1` (`tmx` testnet and signet, `rmx` regtest).
-  Non-mainnet HRPs are an open question. Taproot is active from genesis.
+- **Addresses:** Bech32 with the `marsx` prefix, so mainnet addresses start with `marsx1`.
+  Testnet (the `test` chain) is `tmarsx`, so those addresses start with `tmarsx1`.
+  Testnet4 and signet stay `tmx`. Regtest stays `rmx`. Those three HRPs are still open.
+  Taproot is active from genesis.
 - **Genesis:** timestamp `1792972800` (Oct 26, 2026 00:00 UTC), message
   `10/26/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
 - **Soft-fork signaling:** a window of 1,344 blocks (14 sols) with an 80% threshold

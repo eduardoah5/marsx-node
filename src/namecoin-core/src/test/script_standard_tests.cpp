@@ -5,6 +5,7 @@
 #include <test/data/bip341_wallet_vectors.json.h>
 
 #include <addresstype.h>
+#include <chainparams.h>
 #include <key.h>
 #include <key_io.h>
 #include <script/script.h>
@@ -12,6 +13,7 @@
 #include <script/solver.h>
 #include <test/util/common.h>
 #include <test/util/setup_common.h>
+#include <util/chaintype.h>
 #include <util/strencodings.h>
 
 #include <boost/test/unit_test.hpp>
@@ -490,6 +492,23 @@ BOOST_AUTO_TEST_CASE(bip341_spk_test_vectors)
             BOOST_CHECK(spend_data.scripts[scriptpos.first] == control_set{ParseHex(vec["expected"]["scriptPathControlBlocks"][scriptpos.second].get_str())});
         }
     }
+}
+
+BOOST_AUTO_TEST_CASE(bech32_hrp_per_chain)
+{
+    const WitnessV0KeyHash program{};
+    const auto check = [&](ChainType chain, const std::string& hrp) {
+        SelectParams(chain);
+        BOOST_CHECK_EQUAL(Params().Bech32HRP(), hrp);
+        const std::string addr = EncodeDestination(program);
+        BOOST_CHECK(addr.starts_with(hrp + "1"));
+    };
+    check(ChainType::MAIN, "marsx");
+    check(ChainType::TESTNET, "tmarsx");
+    check(ChainType::TESTNET4, "tmx");
+    check(ChainType::SIGNET, "tmx");
+    check(ChainType::REGTEST, "rmx");
+    SelectParams(ChainType::MAIN);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

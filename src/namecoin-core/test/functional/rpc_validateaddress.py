@@ -52,7 +52,7 @@ INVALID_DATA = [
         [],
     ),
     (
-        "tmx1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3ps2h55h",
+        "tmarsx1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3ps2h55h",
         "Invalid or unsupported Segwit (Bech32) or Base58 encoding.",  # tb1, Non-zero padding in 8-to-5 conversion
         [],
     ),
@@ -69,7 +69,7 @@ INVALID_DATA = [
         [],
     ),
     (
-        "tmx1z0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vq2nhtuj",
+        "tmarsx1z0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vq2nhtuj",
         "Invalid or unsupported Segwit (Bech32) or Base58 encoding.",  # tb1, Invalid checksum (Bech32 instead of Bech32m)
         [],
     ),
@@ -84,7 +84,7 @@ INVALID_DATA = [
         [],
     ),
     (
-        "tmx1q0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqgewd29",
+        "tmarsx1q0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqgewd29",
         "Invalid or unsupported Segwit (Bech32) or Base58 encoding.",  # tb1, Invalid checksum (Bech32m instead of Bech32)
         [],
     ),
@@ -120,7 +120,7 @@ INVALID_DATA = [
         [],
     ),
     (
-        "tmx1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vp2y2a2f",
+        "tmarsx1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vp2y2a2f",
         "Invalid or unsupported Segwit (Bech32) or Base58 encoding.",  # tb1, Non-zero padding in 8-to-5 conversion
         [],
     ),
@@ -134,7 +134,7 @@ VALID_DATA = [
     #    "0014751e76e8199196d454941c45d1b3a323f1433bd6",
     #),
     # (
-    #   "tmx1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qdurpf9",
+    #   "tmarsx1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qmsa65f",
     #   "00201863143c14c5166804bd19203356da136c985678cd4d27a1b8c6329604903262",
     # ),
     (
@@ -148,7 +148,7 @@ VALID_DATA = [
     #("NC1SW50QPFU7EQ", "6002751e"),
     ("marsx1zw508d6qejxtdg4y5r3zarvaryvvjk0rk", "5210751e76e8199196d454941c45d1b3a323"),
     # (
-    #   "tmx1qqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesp2t0gl",
+    #   "tmarsx1qqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvseshx454n",
     #   "0020000000c4a5cad46221b2a187905e5266362b99d5e91c6ce24d165dab93e86433",
     # ),
     (
@@ -156,7 +156,7 @@ VALID_DATA = [
         "0020000000c4a5cad46221b2a187905e5266362b99d5e91c6ce24d165dab93e86433",
     ),
     # (
-    #   "tmx1pqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsestatxsr",
+    #   "tmarsx1pqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesa34ad0",
     #   "5120000000c4a5cad46221b2a187905e5266362b99d5e91c6ce24d165dab93e86433",
     # ),
     (

@@ -115,8 +115,11 @@ static std::string DummyAddress(const CChainParams &params)
     case ChainType::MAIN:
         addr = "marsx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4acy8p";
         break;
-    case ChainType::SIGNET:
     case ChainType::TESTNET:
+        // Invalid checksum, same shape as the other dummy addresses.
+        addr = "tmarsx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzg5ctp";
+        break;
+    case ChainType::SIGNET:
     case ChainType::TESTNET4:
         addr = "tmx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq5y2rks";
         break;
