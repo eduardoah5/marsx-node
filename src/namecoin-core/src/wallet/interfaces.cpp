@@ -12,7 +12,6 @@
 #include <node/types.h>
 #include <policy/fees/block_policy_estimator.h>
 #include <primitives/transaction.h>
-#include <rpc/names.h>
 #include <rpc/server.h>
 #include <scheduler.h>
 #include <support/allocators/secure.h>
@@ -558,10 +557,6 @@ public:
     void registerRpcs() override
     {
         registerRpcs(GetWalletRPCCommands());
-        /* Many of the non-wallet Namecoin RPCs can use a wallet optionally,
-           for the "ismine" field.  Thus if a wallet is available, we register
-           handlers for them with the wallet context.  */
-        registerRpcs(GetNameRPCCommands());
     }
     bool verify() override { return VerifyWallets(m_context); }
     bool load() override { return LoadWallets(m_context); }

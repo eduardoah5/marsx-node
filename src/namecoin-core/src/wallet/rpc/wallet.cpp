@@ -904,16 +904,6 @@ RPCHelpMan abortrescan();
 // auxpow
 RPCHelpMan getauxblock();
 
-// name
-RPCHelpMan name_list();
-RPCHelpMan name_new();
-RPCHelpMan name_firstupdate();
-RPCHelpMan name_update();
-RPCHelpMan queuerawtransaction();
-RPCHelpMan dequeuetransaction();
-RPCHelpMan listqueuedtransactions();
-RPCHelpMan sendtoname();
-
 std::span<const CRPCCommand> GetWalletRPCCommands()
 {
     static const CRPCCommand commands[]{
@@ -978,16 +968,6 @@ std::span<const CRPCCommand> GetWalletRPCCommands()
 
         /** Auxpow wallet functions */
         {"mining", &getauxblock},
-
-        // Name-related wallet calls.
-        {"names", &name_list},
-        {"names", &name_new},
-        {"names", &name_firstupdate},
-        {"names", &name_update},
-        {"names", &queuerawtransaction},
-        {"names", &dequeuetransaction},
-        {"names", &listqueuedtransactions},
-        {"names", &sendtoname},
     };
     return commands;
 }

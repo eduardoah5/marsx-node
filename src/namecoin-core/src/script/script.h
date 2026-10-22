@@ -63,8 +63,6 @@ static constexpr int64_t VALIDATION_WEIGHT_PER_SIGOP_PASSED{50};
 // How much weight budget is added to the witness size (Tapscript only, see BIP 342).
 static constexpr int64_t VALIDATION_WEIGHT_OFFSET{50};
 
-using valtype = std::vector<unsigned char>;
-
 template <typename T>
 std::vector<unsigned char> ToByteVector(const T& in)
 {
@@ -84,11 +82,8 @@ enum opcodetype
     OP_RESERVED = 0x50,
     OP_1 = 0x51,
     OP_TRUE=OP_1,
-    OP_NAME_NEW=OP_1,
     OP_2 = 0x52,
-    OP_NAME_FIRSTUPDATE=OP_2,
     OP_3 = 0x53,
-    OP_NAME_UPDATE=OP_3,
     OP_4 = 0x54,
     OP_5 = 0x55,
     OP_6 = 0x56,
@@ -547,14 +542,9 @@ public:
      */
     static bool IsPayToAnchor(int version, const std::vector<unsigned char>& program);
 
-    /**
-     * Check if the script is P2SH.  Optionally, strip a possible
-     * name prefix before performing the strict check from Bitcoin.
-     * @param allowNames Strip name scripts before checking?
-     */
-    bool IsPayToScriptHash(bool allowNames) const;
-    bool IsPayToWitnessScriptHash(bool allowNames) const;
-    bool IsWitnessProgram(bool allowNames, int& version, std::vector<unsigned char>& program) const;
+    bool IsPayToScriptHash() const;
+    bool IsPayToWitnessScriptHash() const;
+    bool IsWitnessProgram(int& version, std::vector<unsigned char>& program) const;
 
     bool IsPayToTaproot() const;
 

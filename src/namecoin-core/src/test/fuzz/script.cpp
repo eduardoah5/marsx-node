@@ -95,8 +95,8 @@ FUZZ_TARGET(script, .init = initialize_script)
 
     (void)script.HasValidOps();
     (void)script.IsPayToAnchor();
-    (void)script.IsPayToScriptHash(false);
-    (void)script.IsPayToWitnessScriptHash(false);
+    (void)script.IsPayToScriptHash();
+    (void)script.IsPayToWitnessScriptHash();
     (void)script.IsPushOnly();
     (void)script.GetSigOpCount(/* fAccurate= */ false);
 

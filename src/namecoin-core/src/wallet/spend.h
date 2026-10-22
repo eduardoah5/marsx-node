@@ -89,10 +89,6 @@ struct CoinFilterParams {
     // When true, filter unconfirmed coins by whether their
     // version's TRUCness matches what is set by CCoinControl.
     bool check_version_trucness{true};
-    /** If -1 (the default), do not include name outputs.  Otherwise,
-     *  include name outputs (apart from name_new) that are up to the given
-     *  depth in the chain (i.e. not expired).  */
-    int64_t name_max_depth{-1};
 };
 
 /**

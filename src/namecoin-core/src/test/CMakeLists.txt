@@ -60,9 +60,6 @@ add_executable(test_marsx
   minisketch_tests.cpp
   mock_process.cpp
   multisig_tests.cpp
-  name_tests.cpp
-  name_applications_tests.cpp
-  name_mempool_tests.cpp
   bip328_tests.cpp
   net_peer_connection_tests.cpp
   net_peer_eviction_tests.cpp

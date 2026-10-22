@@ -6,7 +6,6 @@
 
 #include <common/args.h>
 #include <common/system.h>
-#include <index/namehash.h>
 #include <index/txindex.h>
 #include <index/txospenderindex.h>
 #include <kernel/caches.h>
@@ -64,8 +63,6 @@ CacheSizes CalculateCacheSizes(const ArgsManager& args, size_t n_indexes)
     total_cache -= index_sizes.tx_index;
     index_sizes.txospender_index = std::min(total_cache / 8, args.GetBoolArg("-txospenderindex", DEFAULT_TXOSPENDERINDEX) ? MAX_TXOSPENDER_INDEX_CACHE : 0);
     total_cache -= index_sizes.txospender_index;
-    index_sizes.name_hash_index = std::min(total_cache / 8, gArgs.GetBoolArg("-namehashindex", DEFAULT_NAMEHASHINDEX) ? MAX_NAMEHASH_CACHE << 20 : 0);
-    total_cache -= index_sizes.name_hash_index;
     if (n_indexes > 0) {
         size_t max_cache = std::min(total_cache / 8, MAX_FILTER_INDEX_CACHE);
         index_sizes.filter_index = max_cache / n_indexes;
