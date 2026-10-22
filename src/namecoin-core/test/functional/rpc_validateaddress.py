@@ -138,21 +138,21 @@ VALID_DATA = [
     #   "00201863143c14c5166804bd19203356da136c985678cd4d27a1b8c6329604903262",
     # ),
     (
-        "mx1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qv93xc2",
+        "marsx1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qctxnx0",
         "00201863143c14c5166804bd19203356da136c985678cd4d27a1b8c6329604903262",
     ),
     (
-        "mx1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7kruvrkk",
+        "marsx1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k0se4ls",
         "5128751e76e8199196d454941c45d1b3a323f1433bd6751e76e8199196d454941c45d1b3a323f1433bd6",
     ),
     #("NC1SW50QPFU7EQ", "6002751e"),
-    ("mx1zw508d6qejxtdg4y5r3zarvaryvp642l4", "5210751e76e8199196d454941c45d1b3a323"),
+    ("marsx1zw508d6qejxtdg4y5r3zarvaryvvjk0rk", "5210751e76e8199196d454941c45d1b3a323"),
     # (
     #   "tmx1qqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesp2t0gl",
     #   "0020000000c4a5cad46221b2a187905e5266362b99d5e91c6ce24d165dab93e86433",
     # ),
     (
-        "mx1qqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesqneges",
+        "marsx1qqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvses5awa84",
         "0020000000c4a5cad46221b2a187905e5266362b99d5e91c6ce24d165dab93e86433",
     ),
     # (
@@ -160,16 +160,16 @@ VALID_DATA = [
     #   "5120000000c4a5cad46221b2a187905e5266362b99d5e91c6ce24d165dab93e86433",
     # ),
     (
-        "mx1pqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvses2yeppv",
+        "marsx1pqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvses72w5lf",
         "5120000000c4a5cad46221b2a187905e5266362b99d5e91c6ce24d165dab93e86433",
     ),
     (
-        "mx1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqktv0x5",
+        "marsx1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqz9m6c3",
         "512079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
     ),
     # PayToAnchor(P2A)
     (
-        "mx1pfeeshjlwzz",
+        "marsx1pfeeszpgc2v",
         "51024e73",
     ),
 ]

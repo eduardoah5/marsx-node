@@ -166,7 +166,9 @@ public:
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x88, 0xB2, 0x1E};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x88, 0xAD, 0xE4};
 
-        bech32_hrp = "mx";
+        // Mainnet addresses are Bech32/Bech32m and start with marsx1.
+        // Testnet, testnet4, and signet stay tmx. Regtest stays rmx.
+        bech32_hrp = "marsx";
 
         // MarsX seed nodes TBD — add here. An empty generated array is a
         // zero-length array, and std::begin/end on it does not compile.

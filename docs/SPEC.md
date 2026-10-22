@@ -77,7 +77,7 @@ Test-network minimum difficulty is low enough that a single Antminer S9 can find
 ## Addresses and units
 
 - Wallet addresses are Bech32 and Bech32m.
-- Human-readable part (HRP): `mx` on mainnet, `tmx` on testnet, `rmx` on regtest.
+- Human-readable part (HRP): `marsx` on mainnet, confirmed 22 October 2026. Mainnet addresses start with `marsx1`. Testnet, testnet4, and signet stay `tmx`. Regtest stays `rmx`. Non-mainnet HRPs are an open question (for example `tmarsx` and `rmarsx`). Legacy Base58 prefixes are unchanged.
 - The wallet does not create or use legacy Base58 addresses.
 - Display and consensus use 8 decimal places.
 - The ticker is `MarsX`, confirmed. 1 MarsX = 100,000,000 base units. Consensus values are integers in those base units.
@@ -198,3 +198,4 @@ The following are locked forever and are outside governance changes:
 7. **Pool concentration.** Merge-mining may concentrate hash rate in pools that already mine the parent chain.
 8. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
 9. **Other miners.** When to let miners other than the launch operator onto the chain is open. See [Launch and operations](#launch-and-operations).
+10. **Non-mainnet address HRPs.** Mainnet Bech32 HRP is `marsx` (confirmed). Testnet, testnet4, and signet still use `tmx`, and regtest still uses `rmx`. Whether those become `tmarsx` and `rmarsx` is open.

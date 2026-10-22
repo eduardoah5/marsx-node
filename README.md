@@ -17,7 +17,7 @@ The full settled specification is in [docs/SPEC.md](docs/SPEC.md).
 - Difficulty: retarget every 2,880 blocks (30 sols), with at most a 10% change up or down. Both are confirmed.
 - Proof of work: double SHA-256. Namecoin-style AuxPoW is required on every block after genesis. Genesis is the only block without an AuxPoW header.
 - Blocks: 1 MB raw / 4,000,000 weight units. Coinbase maturity is 100 blocks (about 25.7 hours).
-- Addresses: Bech32 and Bech32m. Human-readable parts are `mx` (mainnet), `tmx` (testnet), and `rmx` (regtest). The ticker `MarsX` is confirmed. Amounts use 8 decimal places (1 MarsX = 100,000,000 base units).
+- Addresses: Bech32 and Bech32m. The mainnet human-readable part is `marsx` (confirmed), so addresses start with `marsx1`. Testnet, testnet4, and signet stay `tmx`. Regtest stays `rmx`. Non-mainnet HRPs are an open question (for example `tmarsx` and `rmarsx`). The ticker `MarsX` is confirmed. Amounts use 8 decimal places (1 MarsX = 100,000,000 base units).
 - Launch: 26 October 2026. Genesis timestamp `1792972800` (2026-10-26 00:00:00 UTC).
 - Governance: after a failed vote, the same proposal waits 5 sols (480 blocks) before it can be submitted again. That cooldown is confirmed. It replaces the earlier suggestion of no waiting period.
 
