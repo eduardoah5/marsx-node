@@ -26,6 +26,13 @@ using node::BlockAssembler;
 
 namespace validation_block_tests {
 struct MinerTestingSetup : public RegTestingSetup {
+    MinerTestingSetup()
+    {
+        // Genesis is 2026-10-26, ahead of a wall clock that has not reached
+        // that date. UpdateTime() would otherwise stamp MTP+1 and fail
+        // time-too-new. Block() advances this clock as it mines further.
+        SetMockTime(std::chrono::seconds{Params().GenesisBlock().GetBlockTime()});
+    }
     std::shared_ptr<CBlock> Block(const uint256& prev_hash);
     std::shared_ptr<const CBlock> GoodBlock(const uint256& prev_hash);
     std::shared_ptr<const CBlock> BadBlock(const uint256& prev_hash);
