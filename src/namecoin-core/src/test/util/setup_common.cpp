@@ -392,9 +392,12 @@ TestChain100Setup::TestChain100Setup(
 
     {
         LOCK(::cs_main);
+        // Regtest tip after 100 blocks on the Namecoin genesis and chain id,
+        // with no name transactions in the coinbases. The previous Namecoin
+        // hash included those name outputs.
         assert(
             m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString() ==
-            "4b692ed2f473aff1222e7e8bbd64c793208d9cabd7c3e3cdce21efd8cde09d8d");
+            "0aa0fbd9de018e4458aee9c9e7e9dac28ce376bb723f408c3c7a0f93cd8bad5c");
     }
 }
 
