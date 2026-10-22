@@ -184,7 +184,6 @@ BASE_SCRIPTS = [
     'tool_bitcoin_chainstate.py',
     'tool_wallet.py',
     'tool_utils.py',
-    'tool_signet_miner.py',
     'wallet_txn_clone.py',
     'wallet_txn_clone.py --segwit',
     'rpc_getchaintips.py',
@@ -434,6 +433,10 @@ SKIPPED = [
     'name_utxo.py',
     'name_wallet.py',
     'tool_bitcoin.py',
+    # contrib/signet/miner grinds the header nonce. MarsX proof of work is on
+    # the AuxPoW parent, and this miner does not build one. No bitcoind parent
+    # is available. Skip until the miner grinds the parent header.
+    'tool_signet_miner.py',
 ]
 
 # Place EXTENDED_SCRIPTS first since it has the 3 longest running tests

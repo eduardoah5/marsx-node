@@ -918,16 +918,17 @@ class CBlock(CBlockHeader):
             return False
         return True
 
-    def solve(self):
-        """Satisfy proof of work with a dummy AuxPoW parent.
+    def attach_auxpow(self, *, grind):
+        """Attach a version-1 dummy AuxPoW parent.
 
-        MarsX requires AuxPoW on every block after genesis. The parent header
-        is version 1 (not this chain's id) and its nonce is ground until the
-        parent hash meets this block's target. This mirrors
-        CAuxPow::mineDummyParent. Regtest difficulty makes the search short.
-        There is no Bitcoin Core parent process; the parent is synthetic.
+        MarsX requires the auxpow bit on every block after genesis, including
+        proposal checks that do not verify proof of work. grind=True searches
+        the parent nonce until the parent hash meets this block's target.
+        grind=False leaves nonce 0 so a hard or invalid target cannot hang.
+        This mirrors CAuxPow::mineDummyParent. There is no Bitcoin Core
+        parent process; the parent is synthetic.
         """
-        target = uint256_from_compact(self.nBits)
+        target = uint256_from_compact(self.nBits) if grind else None
         if not self.is_auxpow():
             self.mark_auxpow()
         # The auxpow commits to the header hash with the auxpow bit set.
@@ -949,10 +950,11 @@ class CBlock(CBlockHeader):
         parent.nBits = 0
         parent.nNonce = 0
         parent.auxpow = None
-        while parent.hash_int > target:
-            if parent.nNonce == 0xFFFFFFFF:
-                raise RuntimeError("auxpow parent nonce exhausted")
-            parent.nNonce += 1
+        if grind:
+            while parent.hash_int > target:
+                if parent.nNonce == 0xFFFFFFFF:
+                    raise RuntimeError("auxpow parent nonce exhausted")
+                parent.nNonce += 1
         apow = CAuxPow()
         apow.version = coinbase.version
         apow.vin = coinbase.vin
@@ -966,6 +968,13 @@ class CBlock(CBlockHeader):
         apow.nChainIndex = 0
         apow.parentBlock = parent
         self.auxpow = apow
+
+    def solve(self):
+        """Satisfy proof of work with a dummy AuxPoW parent.
+
+        Regtest difficulty makes the search short.
+        """
+        self.attach_auxpow(grind=True)
 
     # Calculate the block weight using witness and non-witness
     # serialization size (does NOT use sigops).

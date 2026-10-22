@@ -34,8 +34,6 @@ class RejectLowDifficultyHeadersTest(BitcoinTestFramework):
         self.num_nodes = 4
         # Node0 has no required chainwork; node1 requires 15 blocks on top of the genesis block; node2 requires 2047
         self.extra_args = [["-minimumchainwork=0x0", "-checkblockindex=0"], ["-minimumchainwork=0x1f", "-checkblockindex=0"], ["-minimumchainwork=0x1000", "-checkblockindex=0"], ["-minimumchainwork=0x1000", "-checkblockindex=0", "-whitelist=noban@127.0.0.1"]]
-        for a in self.extra_args:
-            a.append("-checknamedb=-1")
 
     def setup_network(self):
         self.setup_nodes()
@@ -159,17 +157,35 @@ class RejectLowDifficultyHeadersTest(BitcoinTestFramework):
         # received headers during a sync are fully between locator entries.
         BLOCKS_TO_MINE = 4110
 
+        # Stay ahead of the blocks this mines. A frozen clock during the
+        # later sync is fine as long as no download is left in flight across
+        # a reorg: regtest work makes a stale fork look older than the
+        # stale-relay limit, so those blocks are not served, and a frozen
+        # mock clock never expires the 2s stall timeout that would drop the peer.
+        self.mocktime_all(int(time.time()) + 20 * 925 + 60 + BLOCKS_TO_MINE + 3000)
+
         self.generate(self.nodes[0], BLOCKS_TO_MINE, sync_fun=self.no_op)
         self.generate(self.nodes[1], BLOCKS_TO_MINE+2, sync_fun=self.no_op)
 
-        self.reconnect_all()
+        # Adopt node0's chain before introducing node1's longer one. Doing
+        # both at once fills the in-flight window with blocks the reorg then
+        # refuses to serve.
+        self.connect_nodes(0, 2)
+        self.connect_nodes(0, 3)
+        self.sync_blocks(nodes=[self.nodes[0], self.nodes[2], self.nodes[3]], timeout=300)
 
-        self.mocktime_all(int(time.time()))  # Temporarily hold time to avoid internal timeouts
-        self.sync_blocks(timeout=300) # Ensure tips eventually agree
-        self.mocktime_all(0)
+        self.connect_nodes(0, 1)
+        self.connect_nodes(1, 2)
+        self.connect_nodes(1, 3)
+        self.sync_blocks(timeout=300)
 
 
     def run_test(self):
+        # Genesis matches the test clock, so CanDirectFetch is true and a
+        # low-work header chain is downloaded as full blocks. Direct fetch
+        # requires the tip to be within 20 spacings. Move past that window
+        # so a short chain stays headers-only.
+        self.mocktime_all(int(time.time()) + 20 * 925 + 60)
         self.test_chains_sync_when_long_enough()
 
         self.test_large_reorgs_can_succeed()

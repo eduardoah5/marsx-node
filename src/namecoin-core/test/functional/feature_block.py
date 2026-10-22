@@ -150,7 +150,7 @@ class FullBlockTest(BitcoinTestFramework):
 
         # MAX_SCRIPT_SIZE + 1 wasn't added to the utxo set
         tx.vin[0] = min_size_unspendable_output
-        assert_raises_rpc_error(-25, f'TestBlockValidity failed: bad-txns-inputs-missingorspent, Failed to fetch name input coin in transaction {tx.txid_hex}', self.generateblock, self.nodes[0],  output="raw(55)", transactions=[tx.serialize().hex()])
+        assert_raises_rpc_error(-25, f'TestBlockValidity failed: bad-txns-inputs-missingorspent, CheckTxInputs: inputs missing/spent in transaction {tx.txid_hex}', self.generateblock, self.nodes[0],  output="raw(55)", transactions=[tx.serialize().hex()])
 
         # collect spendable outputs now to avoid cluttering the code later on
         out = []
@@ -1195,7 +1195,7 @@ class FullBlockTest(BitcoinTestFramework):
         self.move_tip(88)
         self.log.info("Reject a block with an invalid block header version")
         b_v1 = self.next_block('b_v1', version=1)
-        self.send_blocks([b_v1], success=False, force_send=True, reject_reason='bad-version(0x00010001)', reconnect=True)
+        self.send_blocks([b_v1], success=False, force_send=True, reject_reason=f'bad-version(0x{b_v1.nVersion & 0xffffffff:08x})', reconnect=True)
 
         self.move_tip(87)
         b_cb34 = self.next_block('b_cb34')

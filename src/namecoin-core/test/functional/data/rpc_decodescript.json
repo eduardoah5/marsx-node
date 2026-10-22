@@ -2,7 +2,7 @@
     [
         "5120eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
         {
-            "asm": "OP_NAME_NEW eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "asm": "1 eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
             "address": "rmx1pamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhqg8q47p",
             "desc": "rawtr(eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee)#jk7c6kys",
             "type": "witness_v1_taproot"
@@ -11,7 +11,7 @@
     [
         "5102eeee",
         {
-            "asm": "OP_NAME_NEW eeee",
+            "asm": "1 -28398",
             "address": "rmx1pamhqpy6a03",
             "desc": "addr(rmx1pamhqpy6a03)#jd3hw6yj",
             "type": "witness_unknown"

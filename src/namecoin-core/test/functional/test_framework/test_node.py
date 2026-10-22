@@ -276,9 +276,19 @@ class TestNode():
             extra_args = list(extra_args)
 
         # Keep the node clock at or after genesis. See the time.time() shift
-        # in test_framework.py. An explicit -mocktime= wins. A previous
-        # setmocktime() is reused across restarts.
-        if not any(str(arg).startswith("-mocktime") for arg in extra_args):
+        # in test_framework.py. An explicit -mocktime= wins and must stay
+        # put: the auto thread would replace it with time.time(), which is
+        # only the genesis floor. A previous setmocktime() is reused across
+        # restarts when the caller does not pass -mocktime.
+        explicit_mocktime = None
+        for arg in extra_args:
+            text = str(arg)
+            if text.startswith("-mocktime="):
+                explicit_mocktime = int(text.split("=", 1)[1])
+        if explicit_mocktime is not None:
+            self.mocktime = explicit_mocktime
+            self._auto_mocktime = False
+        else:
             if self.mocktime is None:
                 self.mocktime = int(time.time())
                 self._auto_mocktime = True

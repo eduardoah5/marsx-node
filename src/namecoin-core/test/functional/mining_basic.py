@@ -33,6 +33,7 @@ from test_framework.messages import (
     MAX_BLOCK_WEIGHT,
     MAX_SEQUENCE_NONFINAL,
     MINIMUM_BLOCK_RESERVED_WEIGHT,
+    VERSION_AUXPOW,
     VERSION_CHAIN_START,
     ser_uint256,
     WITNESS_SCALE_FACTOR,
@@ -52,7 +53,10 @@ from test_framework.wallet import (
 )
 
 
-DIFFICULTY_ADJUSTMENT_INTERVAL = 144
+# MarsX retargets every 2,880 blocks on every network, including regtest.
+# Regtest still does not change difficulty (fPowNoRetargeting). The BIP94
+# timewarp check uses this interval, so the test has to reach a real boundary.
+DIFFICULTY_ADJUSTMENT_INTERVAL = 2880
 MAX_FUTURE_BLOCK_TIME = 2 * 3600
 MAX_TIMEWARP = 600
 VERSIONBITS_TOP_BITS = 0x20000000
@@ -79,10 +83,17 @@ class MiningTest(BitcoinTestFramework):
         assert_equal(mining_info['currentblocktx'], 0)
         assert_equal(mining_info['currentblockweight'], DEFAULT_BLOCK_RESERVED_WEIGHT)
 
+        # The chain is ~33 hours ahead of a peer that is still at genesis.
+        # Those peers would reject the next block as time-too-new.
+        for n in self.nodes:
+            n.setmocktime(t)
+
         self.log.info('test blockversion')
         self.restart_node(0, extra_args=[f'-mocktime={t}', '-blockversion=133'])
         self.connect_nodes(0, 1)
-        assert_equal(133, self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'] % VERSION_CHAIN_START)
+        # -blockversion sets the low 8 bits. Bit 8 is AuxPoW and bits 9-15 are
+        # BIP9 signals, so the low 16 bits are not the bare override.
+        assert_equal(133, self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'] % VERSION_AUXPOW)
         self.restart_node(0, extra_args=[f'-mocktime={t}'])
         self.connect_nodes(0, 1)
         assert_equal(CHAIN_ID, self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'] // VERSION_CHAIN_START)
@@ -434,6 +445,10 @@ class MiningTest(BitcoinTestFramework):
         block.nNonce = 0
         block.vtx = [coinbase_tx]
         block.hashMerkleRoot = block.calc_merkle_root()
+        # getblocktemplate sets the auxpow bit. Serializing that header
+        # requires a parent; proof of work is checked later by solve().
+        if block.is_auxpow() and block.auxpow is None:
+            block.attach_auxpow(grind=False)
 
         self.log.info("getblocktemplate: segwit rule must be set")
         assert_raises_rpc_error(-8, "getblocktemplate must be called with the segwit rule set", node.getblocktemplate, {})
