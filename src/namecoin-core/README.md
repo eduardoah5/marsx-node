@@ -15,7 +15,9 @@ What is MarsX?
   AuxPoW header with Bitcoin as the parent chain. Standalone mining is not allowed.
 - **AuxPoW chain ID:** `0x4D58` (ASCII "MX")
 - **Block spacing:** 925 seconds (about 1/96 sol, roughly 15.4 minutes)
-- **Difficulty retarget:** every 2,880 blocks, with at most a ±10% change
+- **Difficulty retarget:** every 2,880 blocks, with at most a ±10% change.
+  Testnet and testnet4 minimum difficulty is compact nBits `0x207fffff`, confirmed.
+  Genesis hashes are unchanged. Mainnet starting difficulty is still open.
 - **Supply:** 1,000,000 MarsX, issued over 5 eras of 170,000 blocks each
   (1.74985, 1.39988, 1.11990400, 0.89592320 and 0.71673856 per block; the
   final reward block, height 850,000, adds a 9.72080 bonus). Reward blocks

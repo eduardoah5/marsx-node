@@ -11,6 +11,39 @@
 #include <uint256.h>
 #include <util/check.h>
 
+#include <cstdint>
+
+/** Floor of value * numerator / denominator.
+ *
+ * numerator and denominator are retarget timespans. At the 0x207fffff floor,
+ * value * numerator does not fit in 256 bits, and a wrapping multiply would
+ * retarget to a nonsense target. Split out the remainder so the result matches
+ * the full product whenever that product fits, and return the maximum 256-bit
+ * value when it does not (the caller then clamps to powLimit).
+ */
+static arith_uint256 MulDiv(const arith_uint256& value, int64_t numerator, int64_t denominator)
+{
+    assert(numerator > 0 && denominator > 0);
+    assert(static_cast<uint64_t>(numerator) <= 0xffffffffu);
+    assert(static_cast<uint64_t>(denominator) <= 0xffffffffu);
+    const uint32_t num = static_cast<uint32_t>(numerator);
+    const arith_uint256 den{static_cast<uint32_t>(denominator)};
+    const arith_uint256 quot = value / den;
+    arith_uint256 rem = value;
+    rem -= quot * den;
+    const arith_uint256 max_u256{~arith_uint256{0}};
+    if (quot > max_u256 / arith_uint256{num}) {
+        return max_u256;
+    }
+    arith_uint256 result = quot;
+    result *= num;
+    arith_uint256 extra = rem;
+    extra *= num;
+    extra /= den;
+    result += extra;
+    return result;
+}
+
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
 {
     assert(pindexLast != nullptr);
@@ -91,8 +124,7 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
         bnNew.SetCompact(pindexLast->nBits);
     }
 
-    bnNew *= nActualTimespan;
-    bnNew /= params.nPowTargetTimespan;
+    bnNew = MulDiv(bnNew, nActualTimespan, params.nPowTargetTimespan);
 
     if (bnNew > bnPowLimit)
         bnNew = bnPowLimit;
@@ -117,8 +149,7 @@ bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t heig
         // Calculate the largest difficulty value possible:
         arith_uint256 largest_difficulty_target;
         largest_difficulty_target.SetCompact(old_nbits);
-        largest_difficulty_target *= largest_timespan;
-        largest_difficulty_target /= params.nPowTargetTimespan;
+        largest_difficulty_target = MulDiv(largest_difficulty_target, largest_timespan, params.nPowTargetTimespan);
 
         if (largest_difficulty_target > pow_limit) {
             largest_difficulty_target = pow_limit;
@@ -133,8 +164,7 @@ bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t heig
         // Calculate the smallest difficulty value possible:
         arith_uint256 smallest_difficulty_target;
         smallest_difficulty_target.SetCompact(old_nbits);
-        smallest_difficulty_target *= smallest_timespan;
-        smallest_difficulty_target /= params.nPowTargetTimespan;
+        smallest_difficulty_target = MulDiv(smallest_difficulty_target, smallest_timespan, params.nPowTargetTimespan);
 
         if (smallest_difficulty_target > pow_limit) {
             smallest_difficulty_target = pow_limit;

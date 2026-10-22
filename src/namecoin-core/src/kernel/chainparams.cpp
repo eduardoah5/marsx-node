@@ -216,10 +216,11 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        // Private-testnet floor. Easier than mainnet so one Antminer S9
-        // (~14 TH/s) finds a block immediately. Do not copy this onto mainnet.
-        // Exact nBits is TBD.
-        consensus.powLimit = uint256{"0000000fffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
+        // Minimum difficulty, confirmed 22 October 2026. Compact nBits
+        // 0x207fffff (target 7fffff0000…), the easiest compact target, the
+        // same encoding Bitcoin regtest uses. Genesis nBits stays 0x1d0fffff
+        // so the genesis hash does not change. Do not copy this onto mainnet.
+        consensus.powLimit = uint256{"7fffff0000000000000000000000000000000000000000000000000000000000"};
         // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
         // (88775/96 ~ 924.74 s). Retarget every 2,880 blocks, clamped to ±10%.
         consensus.nPowTargetTimespan = 925 * 2880;
@@ -263,6 +264,8 @@ public:
         m_assumed_blockchain_size = 1;
         m_assumed_chain_state_size = 1;
 
+        // Genesis nBits stays 0x1d0fffff. powLimit is easier, and this
+        // header was already mined, so the hash is left unchanged.
         genesis = CreateMarsXGenesisBlock(0x1d0fffff, 86513801u);
         consensus.hashGenesisBlock = genesis.GetHash();
         assert(consensus.hashGenesisBlock == uint256{"0000000bb1ac0e8a85d7637033487fc895b117167aa1abe8487e11efa2b3c4a0"});
@@ -326,8 +329,9 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        // Same easy floor as testnet. Do not copy this onto mainnet. TBD.
-        consensus.powLimit = uint256{"0000000fffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
+        // Same minimum difficulty as testnet: compact 0x207fffff. Confirmed
+        // 22 October 2026. Do not copy this onto mainnet.
+        consensus.powLimit = uint256{"7fffff0000000000000000000000000000000000000000000000000000000000"};
         // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
         // (88775/96 ~ 924.74 s). Retarget every 2,880 blocks, clamped to ±10%.
         consensus.nPowTargetTimespan = 925 * 2880;
@@ -372,8 +376,9 @@ public:
         m_assumed_blockchain_size = 31;
         m_assumed_chain_state_size = 2;
 
-        // Same header as mainnet: testnet4's powLimit currently matches mainnet.
-        // Easing that limit later still accepts this block.
+        // Genesis header stays the mainnet header (nBits 0x1d00ffff). The
+        // powLimit above is easier, and this block's target is still under
+        // that limit, so the genesis hash is unchanged.
         genesis = CreateMarsXGenesisBlock(0x1d00ffff, 3675410845u);
         consensus.hashGenesisBlock = genesis.GetHash();
         assert(consensus.hashGenesisBlock == uint256{"00000000ae2920dc45fb93bece076f9c17479e6c8210e5260abb76599fe9821b"});

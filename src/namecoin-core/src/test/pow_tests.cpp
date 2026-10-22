@@ -14,6 +14,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <vector>
+
 BOOST_FIXTURE_TEST_SUITE(pow_tests, BasicTestingSetup)
 
 static unsigned int TargetAfterTimespan(unsigned int old_nbits, int64_t actual_timespan, int64_t target_timespan, const uint256& pow_limit)
@@ -194,11 +196,11 @@ void sanity_check_chainparams(const ArgsManager& args, ChainType chain_type)
     BOOST_CHECK(!over);
     BOOST_CHECK(UintToArith256(consensus.powLimit) >= pow_compact);
 
-    // check max target * (11/10)*nPowTargetTimespan doesn't overflow -- see pow.cpp:CalculateNextWorkRequired()
+    // The 0x207fffff floor times 11/10 of the retarget span does not fit in
+    // 256 bits. CalculateNextWorkRequired scales with a quotient and a
+    // remainder instead of a wrapping multiply, then clamps to powLimit.
     if (!consensus.fPowNoRetargeting) {
-        arith_uint256 targ_max{UintToArith256(uint256{"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"})};
-        targ_max /= consensus.nPowTargetTimespan * 11 / 10;
-        BOOST_CHECK(UintToArith256(consensus.powLimit) < targ_max);
+        BOOST_CHECK(UintToArith256(consensus.powLimit) > 0);
     }
 }
 
@@ -230,14 +232,54 @@ BOOST_AUTO_TEST_CASE(testnet_pow_limit_easier_than_mainnet)
     const arith_uint256 main_limit{UintToArith256(main->GetConsensus().powLimit)};
     const arith_uint256 test_limit{UintToArith256(test->GetConsensus().powLimit)};
     const arith_uint256 test4_limit{UintToArith256(test4->GetConsensus().powLimit)};
-    // A larger limit is easier. The private-testnet floor stays strictly
-    // easier than mainnet, and must not be copied onto mainnet.
+    // Compact 0x207fffff, target 7fffff0000…. Easier than mainnet, and the
+    // same value on testnet and testnet4. Do not copy it onto mainnet.
+    const uint256 floor{"7fffff0000000000000000000000000000000000000000000000000000000000"};
+    BOOST_CHECK(test->GetConsensus().powLimit == floor);
+    BOOST_CHECK(test4->GetConsensus().powLimit == floor);
     BOOST_CHECK(test_limit > main_limit);
     BOOST_CHECK(test4_limit == test_limit);
-    // One Antminer S9 (~14 TH/s) finds this target in well under 925 s.
-    const arith_uint256 s9_hashes_per_block{arith_uint256{14000000000000ULL} * 925};
+    BOOST_CHECK_EQUAL(test_limit.GetCompact(), 0x207fffffu);
+    // Genesis headers stay as mined. Their targets are still under the floor.
+    BOOST_CHECK_EQUAL(test->GenesisBlock().nBits, 0x1d0fffffu);
+    BOOST_CHECK_EQUAL(test4->GenesisBlock().nBits, 0x1d00ffffu);
+    BOOST_CHECK(test->GenesisBlock().GetHash() == uint256{"0000000bb1ac0e8a85d7637033487fc895b117167aa1abe8487e11efa2b3c4a0"});
+    BOOST_CHECK(test4->GenesisBlock().GetHash() == uint256{"00000000ae2920dc45fb93bece076f9c17479e6c8210e5260abb76599fe9821b"});
+    // (2^256-1)/target is 2, so 14 TH/s expects a block in well under a microsecond.
     const arith_uint256 work{(~arith_uint256{0}) / test_limit};
-    BOOST_CHECK(work < s9_hashes_per_block);
+    BOOST_CHECK(work == arith_uint256{2});
+}
+
+/* A full-speed retarget from the floor must get about 10% harder, not wrap. */
+static void CheckFloorRetarget(const Consensus::Params& consensus)
+{
+    const int interval = consensus.DifficultyAdjustmentInterval();
+    std::vector<CBlockIndex> blocks(static_cast<size_t>(interval));
+    for (int i = 0; i < interval; ++i) {
+        blocks[i].pprev = i ? &blocks[i - 1] : nullptr;
+        blocks[i].nHeight = i;
+        blocks[i].nBits = 0x207fffff;
+        blocks[i].nTime = 1'000'000;
+    }
+    const arith_uint256 limit{UintToArith256(consensus.powLimit)};
+
+    blocks.back().nTime = 1'000'000 + consensus.nPowTargetTimespan * 11 / 10;
+    const unsigned int eased = CalculateNextWorkRequired(&blocks.back(), blocks.front().nTime, consensus);
+    BOOST_CHECK_EQUAL(eased, limit.GetCompact());
+
+    blocks.back().nTime = 1'000'000 + consensus.nPowTargetTimespan * 9 / 10;
+    const unsigned int hardened = CalculateNextWorkRequired(&blocks.back(), blocks.front().nTime, consensus);
+    arith_uint256 hardened_target;
+    hardened_target.SetCompact(hardened);
+    BOOST_CHECK(hardened_target < limit);
+    // 9/10 of the floor, before compact rounding, is still far above half.
+    BOOST_CHECK(hardened_target * 2 > limit);
+}
+
+BOOST_AUTO_TEST_CASE(testnet_pow_limit_retarget_does_not_wrap)
+{
+    CheckFloorRetarget(CreateChainParams(*m_node.args, ChainType::TESTNET)->GetConsensus());
+    CheckFloorRetarget(CreateChainParams(*m_node.args, ChainType::TESTNET4)->GetConsensus());
 }
 
 BOOST_AUTO_TEST_CASE(ChainParams_SIGNET_sanity)

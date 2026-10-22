@@ -66,7 +66,7 @@ Genesis does not count toward the 850,000 reward blocks (confirmed). Reward bloc
 - Merge-mining with Bitcoin through standard AuxPoW is confirmed. It stays standard, with no extras on top. That choice is miner-friendly: predictable work for existing Bitcoin ASICs, steady difficulty, and no surprise rule changes that would orphan blocks.
 - Node RPCs include `createauxblock`, `submitauxblock`, and `getblocktemplate`.
 
-Test-network minimum difficulty is low enough that a single Antminer S9 can find blocks quickly. Mainnet must not launch at that test-network difficulty. The mainnet starting difficulty and any launch ramp are unresolved. See [Open questions](#open-questions).
+Testnet and testnet4 minimum difficulty is compact nBits `0x207fffff` (target `7fffff0000…`), confirmed 22 October 2026. That is the easiest compact target, the same encoding Bitcoin uses for regtest. Genesis headers are unchanged: testnet stays nBits `0x1d0fffff` and testnet4 stays nBits `0x1d00ffff`, and both hashes stay as mined. At 14 TH/s (one Antminer S9) this floor takes about 2 hashes, roughly 1.4×10⁻¹³ seconds, so a block is near-instant. The earlier aim of "seconds to a minute" is not what this floor does. A retarget can change the timespan by at most 10 percent, so the fastest the target can shrink is a factor of 9/10 per 2,880 blocks (difficulty rises by 10/9). Reaching an expected ~925 seconds at 14 TH/s takes 346 such periods (about 996,480 blocks): after 345 periods the expected time is about 873 seconds, and after 346 it is about 970 seconds. Mainnet must not launch at this floor. The mainnet starting difficulty and any launch ramp are unresolved. See [Open questions](#open-questions).
 
 ## Blocks
 
@@ -208,7 +208,7 @@ The following are locked forever and are outside governance changes:
 ## Open questions
 
 1. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
-2. **Mainnet starting difficulty.** The starting difficulty and any launch ramp. Mainnet must not launch at the test-network floor (a single Antminer S9 finding blocks quickly).
+2. **Mainnet starting difficulty.** The starting difficulty and any launch ramp. Mainnet must not launch at the test-network floor (`0x207fffff`, where one Antminer S9 solves near-instantly). Testnet and testnet4 minimum difficulty is confirmed and is no longer open.
 3. **Network constants.** Who runs the DNS seeder, and fixed seed addresses. Network ports are confirmed (22 October 2026) and are no longer open: mainnet P2P 9333 / RPC 9332, testnet 19333 / 19332, testnet4 19343 / 19342, signet 19353 / 19352, and regtest 19443 / 19442. The onion port is the peer port plus one. Network magic is confirmed and is no longer open: mainnet `4D415253` (MARS), testnet `4D415254` (MART), testnet4 `4D415255` (MARU), regtest `4D415252` (MARR), and signet `49BE89F4` (derived). See [Network](#network). DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. Seed sets must stay distinct from Bitcoin's.
 4. **AuxPoW chain ID.** Confirmed `0x4D58` (ASCII "MX") on every network.
 5. **Concurrent proposals.** A limit of 5 concurrent proposals has been suggested and is not settled. The proposal deposit is none (confirmed). The settled rule remains that there is no per-person cap and no council.
