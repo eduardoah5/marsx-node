@@ -4183,8 +4183,17 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
     assert(pindexPrev != nullptr);
     const int nHeight = pindexPrev->nHeight + 1;
 
-    // Disallow legacy blocks after merge-mining start.
+    // Genesis is the only block without AuxPoW. Every later block must carry
+    // a valid parent header. nLegacyBlocksBefore == 0 also rejects version-1
+    // blocks; this check covers chain-id blocks that omit the auxpow flag.
     const Consensus::Params& consensusParams = chainman.GetConsensus();
+    if (nHeight >= 1 && !block.IsAuxpow()) {
+        return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER,
+                             "missing-auxpow",
+                             "block must include AuxPoW");
+    }
+
+    // Disallow legacy blocks after merge-mining start.
     if (!consensusParams.AllowLegacyBlocks(nHeight) && block.IsLegacy())
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER,
                              "late-legacy-block",

@@ -59,8 +59,8 @@ Whether the genesis block is one of the 850,000 reward blocks, and whether its o
 ## Proof of work and merge-mining
 
 - Proof of work is double SHA-256.
-- AuxPoW merge-mining (Namecoin-style) with Bitcoin or other SHA-256 parents is required and consensus-valid from genesis.
-- Standalone mining is valid as well. A block may carry a parent proof or stand on its own double-SHA256 work.
+- AuxPoW merge-mining (Namecoin-style) with Bitcoin or other SHA-256 parents is required on every block after genesis. Genesis is the only block without an AuxPoW header.
+- Standalone double-SHA256 blocks are not valid at height 1 or later.
 - MarsX difficulty is independent of the parent chain's difficulty.
 - MarsX uses AuxPoW chain ID `0x4D58` (ASCII "MX"), confirmed on every network, so parent-chain work cannot be replayed onto another merge-mined chain.
 - Merge-mining with Bitcoin through standard AuxPoW is confirmed. It stays standard, with no extras on top. That choice is miner-friendly: predictable work for existing Bitcoin ASICs, steady difficulty, and no surprise rule changes that would orphan blocks.

@@ -15,7 +15,7 @@ The full settled specification is in [docs/SPEC.md](docs/SPEC.md).
 - Supply: exactly 1,000,000 MarsX. Issuance ends in 2051, about 24.9 years after launch.
 - Block interval: 1/96 of a Mars sol. A sol is 88,775 seconds, so the target spacing is about 924.74 seconds (about 15.4 minutes), and there are 96 blocks per sol.
 - Difficulty: retarget every 2,880 blocks (30 sols), with at most a 10% change up or down.
-- Proof of work: double SHA-256. Namecoin-style AuxPoW merge-mining is consensus-valid from genesis. Standalone mining remains valid.
+- Proof of work: double SHA-256. Namecoin-style AuxPoW is required on every block after genesis. Genesis is the only block without an AuxPoW header.
 - Blocks: 1 MB raw / 4,000,000 weight units. Coinbase maturity is 100 blocks (about 25.7 hours).
 - Addresses: Bech32 and Bech32m. Human-readable parts are `mx` (mainnet), `tmx` (testnet), and `rmx` (regtest). Amounts use 8 decimal places (1 MarsX = 100,000,000 base units).
 - Launch: 26 October 2026. Genesis timestamp `1792972800` (2026-10-26 00:00:00 UTC).

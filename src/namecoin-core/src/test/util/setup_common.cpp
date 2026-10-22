@@ -394,13 +394,12 @@ TestChain100Setup::TestChain100Setup(
 
     {
         LOCK(::cs_main);
-        // Regtest tip after 100 blocks on the MarsX genesis. Coinbases pay the
-        // era-1 subsidy and the block version carries AuxPoW chain id 0x4D58.
-        // Testdummy signalling starts after the first 144-block period, so this
-        // tip is still the base version.
-        assert(
-            m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString() ==
-            "7a6a7569318ede8ec67f875a7e0485e96238da42154a1e622f42a3b9a230f400");
+        // Regtest tip after 100 AuxPoW blocks on the MarsX genesis. Coinbases
+        // pay the era-1 subsidy. Testdummy signalling starts after the first
+        // 144-block period, so this tip is still the base version plus the
+        // auxpow bit. The genesis hash itself is unchanged.
+        assert(m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString() ==
+               "e2ed060715441234b039ac3df914cc7b0884d57682236cb26bf390fb0e3b2b65");
     }
 }
 
@@ -431,7 +430,8 @@ CBlock TestChain100Setup::CreateBlock(
     }
     RegenerateCommitments(block, *Assert(m_node.chainman));
 
-    while (!CheckProofOfWork(block.GetHash(), block.nBits, m_node.chainman->GetConsensus())) ++block.nNonce;
+    // Height >= 1 must be AuxPoW. Grind the dummy parent, not this header.
+    Assert(CAuxPow::mineDummyParent(block, m_node.chainman->GetConsensus()));
 
     return block;
 }

@@ -129,8 +129,8 @@ public:
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.nAuxpowStartHeight = 0;
         consensus.fStrictChainId = true;
-        // Standalone SHA-256 blocks stay valid. -1 means every height.
-        consensus.nLegacyBlocksBefore = -1;
+        // No standalone blocks. Genesis is the only header without AuxPoW.
+        consensus.nLegacyBlocksBefore = 0;
 
         // Mainnet message start. Eduardo confirmed ASCII "MARS".
         pchMessageStart[0] = 0x4d;
@@ -242,7 +242,7 @@ public:
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
-        consensus.nLegacyBlocksBefore = -1;
+        consensus.nLegacyBlocksBefore = 0;
 
         // TBD: ASCII "MART". Must stay distinct from mainnet "MARS".
         pchMessageStart[0] = 0x4d;
@@ -329,7 +329,7 @@ public:
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
-        consensus.nLegacyBlocksBefore = -1;
+        consensus.nLegacyBlocksBefore = 0;
         consensus.nMinDifficultySince = 0;
 
         // Bit 13 is in the free range 9-15. Bit 8 is AuxPoW; bits 16-31 are the chain id.
@@ -494,7 +494,7 @@ public:
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
-        consensus.nLegacyBlocksBefore = -1;
+        consensus.nLegacyBlocksBefore = 0;
 
         // Message start is the first 4 bytes of sha256d(serialized signet
         // challenge), so each challenge gets its own magic. marsxd -signet logs
@@ -594,7 +594,7 @@ public:
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
-        consensus.nLegacyBlocksBefore = -1;
+        consensus.nLegacyBlocksBefore = 0;
 
         // TBD: ASCII "MARR". Must stay distinct from mainnet "MARS".
         pchMessageStart[0] = 0x4d;

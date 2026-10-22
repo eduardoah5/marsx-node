@@ -169,7 +169,7 @@ struct Params {
     int32_t nAuxpowChainId;
     int nAuxpowStartHeight;
     bool fStrictChainId;
-    int nLegacyBlocksBefore; // -1 for "always allow"
+    int nLegacyBlocksBefore; // 0 rejects version-1 blocks; -1 would allow them at every height
 
 
     /**

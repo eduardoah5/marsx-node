@@ -5,6 +5,7 @@
 
 #include <bitcoin-build-config.h> // IWYU pragma: keep
 
+#include <auxpow.h>
 #include <chain.h>
 #include <chainparams.h>
 #include <chainparamsbase.h>
@@ -20,6 +21,7 @@
 #include <interfaces/mining.h>
 #include <key_io.h>
 #include <net.h>
+#include <streams.h>
 #include <node/context.h>
 #include <node/miner.h>
 #include <node/warnings.h>
@@ -623,7 +625,8 @@ static RPCHelpMan getblocktemplate()
         "    https://github.com/bitcoin/bips/blob/master/bip-0022.mediawiki\n"
         "    https://github.com/bitcoin/bips/blob/master/bip-0023.mediawiki\n"
         "    https://github.com/bitcoin/bips/blob/master/bip-0009.mediawiki#getblocktemplate_changes\n"
-        "    https://github.com/bitcoin/bips/blob/master/bip-0145.mediawiki\n",
+        "    https://github.com/bitcoin/bips/blob/master/bip-0145.mediawiki\n"
+        "MarsX blocks after genesis are AuxPoW. The template includes a dummy parent in \"auxpow\". Proof of work is on that parent header; changing this block's nonce invalidates the parent commitment.\n",
         {
             {"template_request", RPCArg::Type::OBJ, RPCArg::Optional::NO, "Format of the template",
             {
@@ -647,7 +650,8 @@ static RPCHelpMan getblocktemplate()
             RPCResult{"If the proposal was not accepted with mode=='proposal'", RPCResult::Type::STR, "", "According to BIP22"},
             RPCResult{"Otherwise", RPCResult::Type::OBJ, "", "",
             {
-                {RPCResult::Type::NUM, "version", "The preferred block version"},
+                {RPCResult::Type::NUM, "version", "The preferred block version, including the AuxPoW bit"},
+                {RPCResult::Type::STR_HEX, "auxpow", "Dummy AuxPoW parent for this template. Mine the parent header nonce, not the block nonce."},
                 {RPCResult::Type::ARR, "rules", "specific block rules that are to be enforced",
                 {
                     {RPCResult::Type::STR, "", "name of a rule the client must understand to some extent; see BIP 9 for format"},
@@ -985,7 +989,16 @@ static RPCHelpMan getblocktemplate()
         }
     }
 
+    // Attach a dummy parent after version bits are applied so the parent
+    // commits to the final header, including the transaction merkle root.
+    // Miners grind the parent nonce. Changing this header invalidates it.
+    block.hashMerkleRoot = BlockMerkleRoot(block);
+    CAuxPow::initAuxPow(block);
+    DataStream auxpow_ss{};
+    auxpow_ss << *block.auxpow;
+
     result.pushKV("version", block.nVersion);
+    result.pushKV("auxpow", HexStr(auxpow_ss));
     result.pushKV("rules", std::move(aRules));
     result.pushKV("vbavailable", std::move(vbavailable));
     result.pushKV("vbrequired", 0);

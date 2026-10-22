@@ -11,11 +11,13 @@
 #include <consensus/merkle.h>
 #include <hash.h>
 #include <logging.h>
+#include <pow.h>
 #include <primitives/block.h>
 #include <script/script.h>
 #include <util/strencodings.h>
 
 #include <algorithm>
+#include <limits>
 #include <vector>
 
 /** Byte vector used by AuxPoW coinbase scripts. Bitcoin v31 keeps this
@@ -239,4 +241,17 @@ CAuxPow::initAuxPow (CBlockHeader& header)
   header.SetAuxpow (std::move (apow));
 
   return result;
+}
+
+bool
+CAuxPow::mineDummyParent (CBlockHeader& header, const Consensus::Params& params)
+{
+  CPureBlockHeader& parent = initAuxPow (header);
+  while (!CheckProofOfWork (parent.GetHash (), header.nBits, params)) {
+    if (parent.nNonce == std::numeric_limits<uint32_t>::max ()) {
+      return false;
+    }
+    ++parent.nNonce;
+  }
+  return true;
 }

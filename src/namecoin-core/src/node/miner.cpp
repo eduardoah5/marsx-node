@@ -5,6 +5,7 @@
 
 #include <node/miner.h>
 
+#include <auxpow.h>
 #include <chain.h>
 #include <chainparams.h>
 #include <coins.h>
@@ -227,6 +228,11 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
     UpdateTime(pblock, chainparams.GetConsensus(), pindexPrev);
     pblock->nBits          = GetNextWorkRequired(pindexPrev, pblock, chainparams.GetConsensus());
     pblock->nNonce         = 0;
+    pblock->hashMerkleRoot = BlockMerkleRoot(*pblock);
+    // CreateNewBlock only builds blocks after genesis. Those must carry
+    // AuxPoW. The parent is not mined here; TestBlockValidity skips proof
+    // of work. Callers that change the header have to rebuild the parent.
+    CAuxPow::initAuxPow(*pblock);
 
     if (m_options.test_block_validity) {
         // if nHeight <= 16, and include_dummy_extranonce=false this will fail due to bad-cb-length.
