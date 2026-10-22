@@ -65,8 +65,8 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
     if (params.fPowNoRetargeting)
         return pindexLast->nBits;
 
-    // Limit adjustment step to 10% in either direction.
-    // TBD: 925-second spacing is the integer stand-in for 88775/96 (~924.74 s).
+    // Limit adjustment step to 10% in either direction. Confirmed.
+    // 925-second spacing is the confirmed integer stand-in for 88775/96 (~924.74 s).
     int64_t nActualTimespan = pindexLast->GetBlockTime() - nFirstBlockTime;
     const int64_t nMinTimespan = params.nPowTargetTimespan * 9 / 10;
     const int64_t nMaxTimespan = params.nPowTargetTimespan * 11 / 10;

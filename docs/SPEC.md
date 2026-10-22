@@ -17,10 +17,10 @@ Amounts below are MarsX unless marked as base units. Consensus amounts are integ
 ## Consensus and timing
 
 - One Mars sol is 88,775 seconds.
-- Target block spacing is 1/96 sol, which is 88,775 / 96 ≈ 924.74 seconds (about 15.4 minutes).
+- Target block spacing is 925 seconds, confirmed. 925 is the integer stand-in for 1/96 sol (88,775 / 96 ≈ 924.74 seconds, about 15.4 minutes).
 - There are 96 blocks per sol.
-- Difficulty retargets every 2,880 blocks, which is 30 sols.
-- Each retarget may raise or lower difficulty by at most 10% of the previous difficulty.
+- Difficulty retargets every 2,880 blocks, which is 30 sols. That interval is confirmed.
+- Each retarget may raise or lower difficulty by at most 10% of the previous difficulty. That clamp is confirmed.
 - Launch is 26 October 2026. Issuance runs until 2051, about 24.9 years after launch.
 - A Mars year for governance is 668 sols, which is 64,128 blocks.
 

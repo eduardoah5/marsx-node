@@ -13,8 +13,8 @@ The full settled specification is in [docs/SPEC.md](docs/SPEC.md).
 - Config file: `marsx.conf`
 - User agent: `/MarsX:10.26.2026/` (confirmed)
 - Supply: exactly 1,000,000 MarsX. Issuance ends in 2051, about 24.9 years after launch.
-- Block interval: 1/96 of a Mars sol. A sol is 88,775 seconds, so the target spacing is about 924.74 seconds (about 15.4 minutes), and there are 96 blocks per sol.
-- Difficulty: retarget every 2,880 blocks (30 sols), with at most a 10% change up or down.
+- Block interval: 925 seconds, confirmed. That integer stands in for 1/96 of a Mars sol (88,775 / 96 ≈ 924.74 seconds, about 15.4 minutes). There are 96 blocks per sol.
+- Difficulty: retarget every 2,880 blocks (30 sols), with at most a 10% change up or down. Both are confirmed.
 - Proof of work: double SHA-256. Namecoin-style AuxPoW is required on every block after genesis. Genesis is the only block without an AuxPoW header.
 - Blocks: 1 MB raw / 4,000,000 weight units. Coinbase maturity is 100 blocks (about 25.7 hours).
 - Addresses: Bech32 and Bech32m. Human-readable parts are `mx` (mainnet), `tmx` (testnet), and `rmx` (regtest). Amounts use 8 decimal places (1 MarsX = 100,000,000 base units).
