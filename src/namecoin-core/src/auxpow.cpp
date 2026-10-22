@@ -16,6 +16,11 @@
 #include <util/strencodings.h>
 
 #include <algorithm>
+#include <vector>
+
+/** Byte vector used by AuxPoW coinbase scripts. Bitcoin v31 keeps this
+ *  typedef local to the script implementation; AuxPoW still needs it. */
+using valtype = std::vector<unsigned char>;
 
 namespace
 {

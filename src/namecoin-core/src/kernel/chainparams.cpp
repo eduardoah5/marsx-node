@@ -311,8 +311,6 @@ public:
             .commitment_period = 673,
             .redownload_buffer_size = 14460, // 14460/673 = ~21.5 commitments
         };
-
-        assert(mapHistoricBugs.empty());
     }
 
 };
@@ -700,8 +698,6 @@ public:
             .commitment_period = 275,
             .redownload_buffer_size = 7017, // 7017/275 = ~25.5 commitments
         };
-
-        assert(mapHistoricBugs.empty());
     }
 
 };

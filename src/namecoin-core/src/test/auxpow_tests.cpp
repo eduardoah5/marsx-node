@@ -25,6 +25,9 @@
 #include <algorithm>
 #include <vector>
 
+/** Byte vector used by AuxPoW coinbase scripts. See auxpow.cpp. */
+using valtype = std::vector<unsigned char>;
+
 /* No space between BOOST_AUTO_TEST_SUITE and '(', so that extraction of
    the test-suite name works with grep as done in the Makefile.  */
 BOOST_AUTO_TEST_SUITE(auxpow_tests)

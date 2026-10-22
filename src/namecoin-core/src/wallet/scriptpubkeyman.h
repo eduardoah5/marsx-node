@@ -131,11 +131,6 @@ public:
 
     virtual std::unique_ptr<SigningProvider> GetSolvingProvider(const CScript& script) const { return nullptr; }
 
-    /** Returns a signing provider for the given script that includes private
-     *  keys.  This is something we need for Namecoin's deterministic salts
-     *  but which the upstream interface can't provide.  */
-    virtual std::unique_ptr<SigningProvider> GetSigningProviderWithKeys(const CScript& script) const { return nullptr; }
-
     /** Whether this ScriptPubKeyMan can provide a SigningProvider (via GetSolvingProvider) that, combined with
       * sigdata, can produce solving data.
       */
@@ -218,7 +213,6 @@ public:
     bool CheckDecryptionKey(const CKeyingMaterial& master_key) override;
     std::unordered_set<CScript, SaltedSipHasher> GetScriptPubKeys() const override;
     std::unique_ptr<SigningProvider> GetSolvingProvider(const CScript& script) const override;
-    std::unique_ptr<SigningProvider> GetSigningProviderWithKeys(const CScript& script) const override;
     uint256 GetID() const override { return uint256::ONE; }
 
     // FillableSigningProvider overrides
@@ -380,8 +374,6 @@ public:
     bool CanGetAddresses(bool internal = false) const override;
 
     std::unique_ptr<SigningProvider> GetSolvingProvider(const CScript& script) const override;
-
-    std::unique_ptr<SigningProvider> GetSigningProviderWithKeys(const CScript& script) const override;
 
     bool CanProvide(const CScript& script, SignatureData& sigdata) override;
 
