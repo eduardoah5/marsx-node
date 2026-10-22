@@ -60,9 +60,10 @@ static CBlock CreateGenesisBlock(const CScript& genesisInputScript, const CScrip
  * Timestamp 1792972800 is 2026-10-26 00:00:00 UTC. The coinbase message is
  * "10/26/2026 Mars doesn't care if you're ready". scriptSig starts with OP_0
  * (BIP34 height 0) so a later buried-deployment height of 0 does not force a
- * re-mine. The output is OP_RETURN, and ConnectBlock skips the genesis
- * transaction, so the reward is unspendable. Height 0 is still inside the
- * 850,000-block issuance window. TBD.
+ * re-mine. The genesis coinbase is unspendable (confirmed): the output is
+ * OP_RETURN, and ConnectBlock skips the genesis transaction. Height 0 is
+ * still inside the 850,000-block issuance window. Whether that count is the
+ * settled reading stays open.
  *
  * nVersion is base version 4 with confirmed AuxPoW chain id 0x4D58.
  * The top 16 bits stay 0x4D58 (0x4D580004).

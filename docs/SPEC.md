@@ -54,7 +54,7 @@ The settled hundredths-place era totals for eras 4 and 5 are 152,306.94 and 121,
 
 The final reward block pays its era-5 subsidy and adds the 9.72080 bonus (972,080,000 base units). That brings the minted supply to 100,000,000,000,000 base units, which is exactly 1,000,000.00000000 MarsX. Every later block has subsidy 0.
 
-Whether the genesis block is one of the 850,000 reward blocks, and whether its output is spendable, is unresolved. See [Open questions](#open-questions).
+Whether the genesis block counts toward the 850,000 reward blocks is unresolved. The genesis coinbase is unspendable (confirmed). See [Open questions](#open-questions).
 
 ## Proof of work and merge-mining
 
@@ -88,7 +88,7 @@ Test-network minimum difficulty is low enough that a single Antminer S9 can find
 - Genesis block timestamp: `1792972800`, which is 2026-10-26 00:00:00 UTC.
 - Coinbase message: `10/26/2026 Mars doesn't care if you're ready`.
 - The genesis output pays 1.74985 MarsX (174,985,000 base units), equal to the era-1 per-block reward.
-- The genesis nonce is found by mining. This skeleton does not fix a nonce.
+- The genesis coinbase is unspendable (confirmed). The output is OP_RETURN, it is not added to the UTXO set, and it has no pubkey. The mined nonce and hash stay as they are.
 
 The `10/26/2026` prefix in the coinbase message is self-asserted. See [Open questions](#open-questions).
 
@@ -189,7 +189,7 @@ The following are locked forever and are outside governance changes:
 
 ## Open questions
 
-1. **Genesis and the reward schedule.** Whether the genesis block counts toward the 850,000 reward blocks, and whether the genesis output is spendable.
+1. **Genesis and the reward schedule.** Whether the genesis block counts toward the 850,000 reward blocks is unresolved. The genesis coinbase is unspendable (confirmed).
 2. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
 3. **Mainnet starting difficulty.** The starting difficulty and any launch ramp. Mainnet must not launch at the test-network floor (a single Antminer S9 finding blocks quickly).
 4. **Network constants.** Non-mainnet magic bytes and ports, who runs the DNS seeder, and fixed seed addresses. DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. The default signet challenge and its derived magic `49 be 89 f4` are set. Values must not reuse Bitcoin's.
