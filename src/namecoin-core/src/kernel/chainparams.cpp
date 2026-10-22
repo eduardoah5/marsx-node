@@ -255,8 +255,9 @@ public:
         pchMessageStart[1] = 0x41;
         pchMessageStart[2] = 0x52;
         pchMessageStart[3] = 0x54;
-        // TBD: P2P port. Kept distinct from mainnet 9333.
-        nDefaultPort = 18334;
+        // Testnet P2P port. Eduardo confirmed 19333 (22 October 2026).
+        // The default onion port is this value plus one (19334).
+        nDefaultPort = 19333;
         nPruneAfterHeight = 1000;
         m_assumed_blockchain_size = 1;
         m_assumed_chain_state_size = 1;
@@ -362,8 +363,9 @@ public:
         pchMessageStart[1] = 0x41;
         pchMessageStart[2] = 0x52;
         pchMessageStart[3] = 0x55;
-        // TBD: P2P port. Kept distinct from mainnet 9333.
-        nDefaultPort = 48333;
+        // Testnet4 P2P port. Eduardo confirmed 19343 (22 October 2026).
+        // The default onion port is this value plus one (19344).
+        nDefaultPort = 19343;
         nPruneAfterHeight = 1000;
         m_assumed_blockchain_size = 31;
         m_assumed_chain_state_size = 2;
@@ -518,8 +520,9 @@ public:
         assert((pchMessageStart != MessageStartChars{0x4d, 0x41, 0x52, 0x55}));
         assert((pchMessageStart != MessageStartChars{0x4d, 0x41, 0x52, 0x52}));
 
-        // TBD: P2P port. Kept distinct from mainnet 9333.
-        nDefaultPort = 38334;
+        // Signet P2P port. Eduardo confirmed 19353 (22 October 2026).
+        // The default onion port is this value plus one (19354).
+        nDefaultPort = 19353;
         nPruneAfterHeight = 1000;
 
         genesis = CreateMarsXGenesisBlock(0x1e0377ae, 18901717u);
@@ -607,8 +610,9 @@ public:
         pchMessageStart[1] = 0x41;
         pchMessageStart[2] = 0x52;
         pchMessageStart[3] = 0x52;
-        // TBD: P2P port. Kept distinct from mainnet 9333.
-        nDefaultPort = 18444;
+        // Regtest P2P port. Eduardo confirmed 19443 (22 October 2026).
+        // The default onion port is this value plus one (19444).
+        nDefaultPort = 19443;
         nPruneAfterHeight = opts.fastprune ? 100 : 1000;
         m_assumed_blockchain_size = 0;
         m_assumed_chain_state_size = 0;

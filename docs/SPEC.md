@@ -113,7 +113,15 @@ Network magic is confirmed (22 October 2026). The bytes already in the code stay
 - Regtest: `4D415252` (ASCII "MARR")
 - Signet: `49BE89F4`, derived from the default challenge (the `49 be 89 f4` value above)
 
-Mainnet P2P port 9333 and RPC port 9332 are set. Non-mainnet ports are still TODO. Ports and seed sets must stay distinct from Bitcoin's. None of these networks reuses a Bitcoin magic value.
+Network ports are confirmed (22 October 2026). The onion port is the peer port plus one.
+
+- Mainnet: P2P 9333, onion 9334, RPC 9332
+- Testnet: P2P 19333, onion 19334, RPC 19332
+- Testnet4: P2P 19343, onion 19344, RPC 19342
+- Signet: P2P 19353, onion 19354, RPC 19352
+- Regtest: P2P 19443, onion 19444, RPC 19442
+
+Mainnet 9333 and 9332 are also Litecoin's. They collide only if both daemons listen on one host. Seed sets must stay distinct from Bitcoin's. None of these networks reuses a Bitcoin magic value.
 
 The test network uses the low minimum difficulty described under [Proof of work and merge-mining](#proof-of-work-and-merge-mining).
 
@@ -201,7 +209,7 @@ The following are locked forever and are outside governance changes:
 
 1. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
 2. **Mainnet starting difficulty.** The starting difficulty and any launch ramp. Mainnet must not launch at the test-network floor (a single Antminer S9 finding blocks quickly).
-3. **Network constants.** Non-mainnet ports, who runs the DNS seeder, and fixed seed addresses. Network magic is confirmed and is no longer open: mainnet `4D415253` (MARS), testnet `4D415254` (MART), testnet4 `4D415255` (MARU), regtest `4D415252` (MARR), and signet `49BE89F4` (derived). See [Network](#network). DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. Ports and seed sets must not reuse Bitcoin's.
+3. **Network constants.** Who runs the DNS seeder, and fixed seed addresses. Network ports are confirmed (22 October 2026) and are no longer open: mainnet P2P 9333 / RPC 9332, testnet 19333 / 19332, testnet4 19343 / 19342, signet 19353 / 19352, and regtest 19443 / 19442. The onion port is the peer port plus one. Network magic is confirmed and is no longer open: mainnet `4D415253` (MARS), testnet `4D415254` (MART), testnet4 `4D415255` (MARU), regtest `4D415252` (MARR), and signet `49BE89F4` (derived). See [Network](#network). DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. Seed sets must stay distinct from Bitcoin's.
 4. **AuxPoW chain ID.** Confirmed `0x4D58` (ASCII "MX") on every network.
 5. **Concurrent proposals.** A limit of 5 concurrent proposals has been suggested and is not settled. The proposal deposit is none (confirmed). The settled rule remains that there is no per-person cap and no council.
 6. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.

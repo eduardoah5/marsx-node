@@ -32,11 +32,11 @@ requests when multiple wallets are in use.
 ### Examples
 
 ```sh
-# Get block count from the / endpoint when rpcuser=alice and rpcport=38336
-$ curl --user alice --data-binary '{"jsonrpc": "2.0", "id": "0", "method": "getblockcount", "params": []}' -H 'content-type: application/json' localhost:38336/
+# Get block count from the / endpoint when rpcuser=alice and rpcport=19352
+$ curl --user alice --data-binary '{"jsonrpc": "2.0", "id": "0", "method": "getblockcount", "params": []}' -H 'content-type: application/json' localhost:19352/
 
-# Get balance from the /wallet/walletname endpoint when rpcuser=alice, rpcport=38336 and rpcwallet=desc-wallet
-$ curl --user alice --data-binary '{"jsonrpc": "2.0", "id": "0", "method": "getbalance", "params": []}' -H 'content-type: application/json' localhost:38336/wallet/desc-wallet
+# Get balance from the /wallet/walletname endpoint when rpcuser=alice, rpcport=19352 and rpcwallet=desc-wallet
+$ curl --user alice --data-binary '{"jsonrpc": "2.0", "id": "0", "method": "getbalance", "params": []}' -H 'content-type: application/json' localhost:19352/wallet/desc-wallet
 
 ```
 

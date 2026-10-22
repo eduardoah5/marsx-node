@@ -93,8 +93,21 @@ Onion incoming port (peer-to-peer port + 1).
 .B 9332
 JSON-RPC port.
 .PP
-Testnet, testnet4, signet, and regtest ports are distinct placeholders and are
-.B TBD\fR.
+Testnet, testnet4, signet, and regtest ports are confirmed (22 October 2026).
+Onion is the peer port plus one.
+.TP
+.B testnet
+Peer-to-peer 19333, onion 19334, JSON-RPC 19332.
+.TP
+.B testnet4
+Peer-to-peer 19343, onion 19344, JSON-RPC 19342.
+.TP
+.B signet
+Peer-to-peer 19353, onion 19354, JSON-RPC 19352.
+.TP
+.B regtest
+Peer-to-peer 19443, onion 19444, JSON-RPC 19442.
+.PP
 9333 is also Litecoin's mainnet peer-to-peer port and 9332 is also Litecoin's
 RPC port. They do not collide across networks, but they do if both daemons
 listen on one host.

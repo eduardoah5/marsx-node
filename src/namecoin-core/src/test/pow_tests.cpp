@@ -5,6 +5,7 @@
 #include <arith_uint256.h>
 #include <chain.h>
 #include <chainparams.h>
+#include <chainparamsbase.h>
 #include <pow.h>
 #include <test/util/random.h>
 #include <test/util/common.h>
@@ -242,6 +243,32 @@ BOOST_AUTO_TEST_CASE(testnet_pow_limit_easier_than_mainnet)
 BOOST_AUTO_TEST_CASE(ChainParams_SIGNET_sanity)
 {
     sanity_check_chainparams(*m_node.args, ChainType::SIGNET);
+}
+
+/* Peer ports live on CChainParams. RPC ports live on CBaseChainParams.
+   The onion listen port is the peer port plus one (see init.cpp). */
+BOOST_AUTO_TEST_CASE(network_default_ports)
+{
+    const auto port_of = [&](ChainType chain) {
+        return CreateChainParams(*m_node.args, chain)->GetDefaultPort();
+    };
+    BOOST_CHECK_EQUAL(port_of(ChainType::MAIN), 9333);
+    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET), 19333);
+    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET4), 19343);
+    BOOST_CHECK_EQUAL(port_of(ChainType::SIGNET), 19353);
+    BOOST_CHECK_EQUAL(port_of(ChainType::REGTEST), 19443);
+
+    BOOST_CHECK_EQUAL(port_of(ChainType::MAIN) + 1, 9334);
+    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET) + 1, 19334);
+    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET4) + 1, 19344);
+    BOOST_CHECK_EQUAL(port_of(ChainType::SIGNET) + 1, 19354);
+    BOOST_CHECK_EQUAL(port_of(ChainType::REGTEST) + 1, 19444);
+
+    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::MAIN)->RPCPort(), 9332);
+    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::TESTNET)->RPCPort(), 19332);
+    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::TESTNET4)->RPCPort(), 19342);
+    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::SIGNET)->RPCPort(), 19352);
+    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::REGTEST)->RPCPort(), 19442);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

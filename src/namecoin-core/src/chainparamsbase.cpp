@@ -34,11 +34,10 @@ const CBaseChainParams& BaseParams()
 }
 
 /**
- * JSON-RPC listen ports.
- * Mainnet 9332 is confirmed. It is also Litecoin's RPC port: fine across
- * networks, and a conflict if both listen on one host.
- * Testnet 18336, testnet4 48336, signet 38336, and regtest 18443 are
- * placeholders (TBD) and stay distinct from mainnet.
+ * JSON-RPC listen ports. Eduardo confirmed these on 22 October 2026.
+ * Mainnet 9332 is also Litecoin's RPC port: fine across networks, and a
+ * conflict if both listen on one host.
+ * Testnet 19332, testnet4 19342, signet 19352, and regtest 19442.
  */
 std::unique_ptr<CBaseChainParams> CreateBaseChainParams(const ChainType chain)
 {
@@ -46,17 +45,13 @@ std::unique_ptr<CBaseChainParams> CreateBaseChainParams(const ChainType chain)
     case ChainType::MAIN:
         return std::make_unique<CBaseChainParams>("", 9332);
     case ChainType::TESTNET:
-        // TBD
-        return std::make_unique<CBaseChainParams>("testnet3", 18336);
+        return std::make_unique<CBaseChainParams>("testnet3", 19332);
     case ChainType::TESTNET4:
-        // TBD
-        return std::make_unique<CBaseChainParams>("testnet4", 48336);
+        return std::make_unique<CBaseChainParams>("testnet4", 19342);
     case ChainType::SIGNET:
-        // TBD
-        return std::make_unique<CBaseChainParams>("signet", 38336);
+        return std::make_unique<CBaseChainParams>("signet", 19352);
     case ChainType::REGTEST:
-        // TBD
-        return std::make_unique<CBaseChainParams>("regtest", 18443);
+        return std::make_unique<CBaseChainParams>("regtest", 19442);
     }
     assert(false);
 }

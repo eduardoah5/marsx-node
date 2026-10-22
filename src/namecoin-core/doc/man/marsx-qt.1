@@ -246,9 +246,9 @@ Default duration (in seconds) of manually configured bans (default:
 Bind to given address and always listen on it (default: 0.0.0.0). Use
 [host]:port notation for IPv6. Append =onion to tag any incoming
 connections to that address and port as incoming Tor connections
-(default: 127.0.0.1:9334=onion, testnet3: 127.0.0.1:18335=onion,
-testnet4: 127.0.0.1:48334=onion, signet: 127.0.0.1:38335=onion,
-regtest: 127.0.0.1:18445=onion)
+(default: 127.0.0.1:9334=onion, testnet3: 127.0.0.1:19334=onion,
+testnet4: 127.0.0.1:19344=onion, signet: 127.0.0.1:19354=onion,
+regtest: 127.0.0.1:19444=onion)
 .HP
 \fB\-cjdnsreachable\fR
 .IP
@@ -367,8 +367,8 @@ Support filtering of blocks and transaction with bloom filters (default:
 .HP
 \fB\-port=\fR<port>
 .IP
-Listen for connections on <port> (default: 9333, testnet3: 18334,
-testnet4: 48333, signet: 38334, regtest: 18444). Not relevant for
+Listen for connections on <port> (default: 9333, testnet3: 19333,
+testnet4: 19343, signet: 19353, regtest: 19443). Not relevant for
 I2P (see doc/i2p.md). If set to a value x, the default onion
 listening port will be set to x+1.
 .HP
@@ -817,7 +817,7 @@ Password for JSON\-RPC connections
 \fB\-rpcport=\fR<port>
 .IP
 Listen for JSON\-RPC connections on <port> (default: 9332, testnet3:
-18336, testnet4: 48336, signet: 38336, regtest: 18443)
+19332, testnet4: 19342, signet: 19352, regtest: 19442)
 .HP
 \fB\-rpcthreads=\fR<n>
 .IP
