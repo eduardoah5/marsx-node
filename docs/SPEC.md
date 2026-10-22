@@ -164,10 +164,10 @@ The four stages total 772 blocks, which is about 8.04 sols (772 / 96 ≈ 8.0417)
 Soft forks activate by version-bit signaling after the exit window.
 
 - A two-week signaling window is about 1,308 blocks at the target spacing (14 × 86,400 / (88,775 / 96) ≈ 1,308.04). If at least 80% of blocks in that window signal, the soft fork activates.
-- If the signaled share is in the 50%–79.9% band, a coin-stake fallback opens. The fallback uses the same proposal and the same release hash. It waits 2 sols, then holds a 100-block force vote. The force vote passes at 80% of the staked coins that vote and uses the standard quorum. If it passes, a grace period of 7 sols (672 blocks) runs and the change then becomes mandatory. If it fails, the old rules stay in force and a 5-sol cooldown applies.
+- If the signaled share is in the 50%–79.9% band, a coin-stake fallback opens. The fallback uses the same proposal and the same release hash. It waits 2 sols (192 blocks). That wait is confirmed (whitepaper §9.8). It then holds a 100-block force vote. The force vote passes at 80% of the staked coins that vote and uses the standard quorum. If it passes, a grace period of 7 sols (672 blocks) runs and the change then becomes mandatory. The 7-sol grace stays open. If it fails, the old rules stay in force and a 5-sol cooldown applies.
 - If the signaled share is under 50%, there is no fallback. The old rules keep running, and there is no penalty.
 
-The choice between a 1,308-block window and a 1,344-block window (14 sols), and confirmation of the 2-sol wait and the 7-sol grace, are unresolved. See [Open questions](#open-questions). Chain-split risk of a mandatory activation is also unresolved there.
+The choice between a 1,308-block window and a 1,344-block window (14 sols), and the 7-sol grace, are unresolved. See [Open questions](#open-questions). The 2-sol (192-block) wait after a 50%–79.9% signaling window is confirmed. Chain-split risk of a mandatory activation is also unresolved there.
 
 ## Payments and Lightning
 
@@ -194,7 +194,7 @@ The following are locked forever and are outside governance changes:
 4. **Network constants.** Non-mainnet magic bytes and ports, who runs the DNS seeder, and fixed seed addresses. DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. The default signet challenge and its derived magic `49 be 89 f4` are set. Values must not reuse Bitcoin's.
 5. **AuxPoW chain ID.** Confirmed `0x4D58` (ASCII "MX") on every network.
 6. **Signaling window length.** About 1,308 blocks (two Earth weeks at the target spacing) versus 1,344 blocks (14 sols).
-7. **Fallback timing.** The 2-sol wait and the 7-sol (672-block) grace on the coin-stake fallback are unconfirmed.
+7. **Fallback grace.** The 7-sol (672-block) grace after a passed coin-stake force vote is unconfirmed.
 8. **Proposal deposit and concurrency.** A refundable proposal deposit, and a limit of 5 concurrent proposals, have been suggested. Neither is a settled rule. The settled rule remains that there is no per-person cap and no council.
 9. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
 10. **Pool concentration.** Merge-mining may concentrate hash rate in pools that already mine the parent chain.
