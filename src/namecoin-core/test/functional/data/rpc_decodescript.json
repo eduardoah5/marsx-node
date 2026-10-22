@@ -3,7 +3,7 @@
         "5120eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
         {
             "asm": "OP_NAME_NEW eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
-            "address": "ncrt1pamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhqlpz448",
+            "address": "rmx1pamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhqg8q47p",
             "desc": "rawtr(eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee)#jk7c6kys",
             "type": "witness_v1_taproot"
         }
@@ -12,8 +12,8 @@
         "5102eeee",
         {
             "asm": "OP_NAME_NEW eeee",
-            "address": "ncrt1pamhqhj40xj",
-            "desc": "addr(ncrt1pamhqhj40xj)#r7d68n9p",
+            "address": "rmx1pamhqpy6a03",
+            "desc": "addr(rmx1pamhqpy6a03)#jd3hw6yj",
             "type": "witness_unknown"
         }
     ],
@@ -21,8 +21,8 @@
         "0020eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
         {
             "asm": "0 eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
-            "address": "ncrt1qamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhq4kzudm",
-            "desc": "addr(ncrt1qamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhq4kzudm)#m5rgcqmc",
+            "address": "rmx1qamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhqzsquxa",
+            "desc": "addr(rmx1qamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhqzsquxa)#mvw8zyw6",
             "type": "witness_v0_scripthash",
             "p2sh": "2MwGk8mw1GBP6U9D5X8gTvgvXpuknmAK3fo"
         }
@@ -69,9 +69,9 @@
             "p2sh": "2N34iiGoUUkVSPiaaTFpJjB1FR9TXQu3PGM",
             "segwit": {
                 "asm": "0 96c2368fc30514a438a8bd909f93c49a1549d77198ccbdb792043b666cb24f42",
-                "desc": "addr(ncrt1qjmprdr7rq522gw9ghkgfly7yng25n4m3nrxtmdujqsakvm9jfapqt95d4y)#j9hsz6yw",
+                "desc": "addr(rmx1qjmprdr7rq522gw9ghkgfly7yng25n4m3nrxtmdujqsakvm9jfapqurkd7z)#26c8hgfq",
                 "hex": "002096c2368fc30514a438a8bd909f93c49a1549d77198ccbdb792043b666cb24f42",
-                "address": "ncrt1qjmprdr7rq522gw9ghkgfly7yng25n4m3nrxtmdujqsakvm9jfapqt95d4y",
+                "address": "rmx1qjmprdr7rq522gw9ghkgfly7yng25n4m3nrxtmdujqsakvm9jfapqurkd7z",
                 "type": "witness_v0_scripthash",
                 "p2sh-segwit": "2MtoejEictTQ6XtmHYzoYttt35Ec6krqFKN"
             }

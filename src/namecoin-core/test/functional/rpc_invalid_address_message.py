@@ -11,16 +11,16 @@ from test_framework.util import (
     assert_raises_rpc_error,
 )
 
-BECH32_VALID = 'ncrt1qtmp74ayg7p24uslctssvjm06q5phz4yrvy646e'
-BECH32_VALID_UNKNOWN_WITNESS = 'ncrt1p424q83tmyz'
-BECH32_VALID_CAPITALS = 'ncrt1qtmp74ayg7p24uslctssvjm06q5phz4yrvy646e'.upper()
-BECH32_VALID_MULTISIG = 'ncrt1qdg3myrgvzw7ml9q0ejxhlkyxm7vl9r56yzkfgvzclrf4hkpx9yfq26p9uq'
+BECH32_VALID = 'rmx1qtmp74ayg7p24uslctssvjm06q5phz4yr3hsj0f'
+BECH32_VALID_UNKNOWN_WITNESS = 'rmx1p424q38yfdp'
+BECH32_VALID_CAPITALS = 'rmx1qtmp74ayg7p24uslctssvjm06q5phz4yr3hsj0f'.upper()
+BECH32_VALID_MULTISIG = 'rmx1qdg3myrgvzw7ml9q0ejxhlkyxm7vl9r56yzkfgvzclrf4hkpx9yfqaur9hx'
 
-BECH32_INVALID_BECH32 = 'ncrt1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqsqfwjg'
-BECH32_INVALID_BECH32M = 'ncrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kmve7tc'
-BECH32_INVALID_VERSION = 'ncrt130xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqegrqzx'
-BECH32_INVALID_SIZE = 'ncrt1s0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7v8n0nx0muaewav254vs3uv'
-BECH32_INVALID_V0_SIZE = 'ncrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kqq53wzvl'
+BECH32_INVALID_BECH32 = 'rmx1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vq8xtwew'
+BECH32_INVALID_BECH32M = 'rmx1qw508d6qejxtdg4y5r3zarvary0c5xw7kxlne7g'
+BECH32_INVALID_VERSION = 'rmx130xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqwwpqfq'
+BECH32_INVALID_SIZE = 'rmx1s0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7v8n0nx0muaewav253tapn8'
+BECH32_INVALID_V0_SIZE = 'rmx1qw508d6qejxtdg4y5r3zarvary0c5xw7kqq6aey80'
 BECH32_INVALID_PREFIX = 'bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k7grplx'
 BECH32_TOO_LONG = 'ncrt1q049edschfnwystcqnsvyfpj23mpsg3jcedq9xv049edschfnwystcqnsvyfpj23mpsg3jcedq9xv049edschfnwystcqnsvyfpj23m'
 BECH32_ONE_ERROR = 'ncrt1qtmp74aug7p24uslctssvjm06q5phz4yrvy646e'

@@ -41,7 +41,7 @@ using util::SplitString;
 using util::TrimString;
 
 const std::string UNIX_EPOCH_TIME = "UNIX epoch time";
-const std::string EXAMPLE_ADDRESS[2] = {"nc1qkunnuwx82hj7pf48x88c7u78g7jf6dc9uyqxl8", "nc1qtgkrpwsqslf6fdzu3rd42099xzy3pmvyzlmh7t"};
+const std::string EXAMPLE_ADDRESS[2] = {"mx1qv9skzctpv9skzctpv9skzctpv9skzctplekk6j", "mx1qvf3xycnzvf3xycnzvf3xycnzvf3xycnzwasn3y"};
 
 std::string GetAllOutputTypes()
 {
