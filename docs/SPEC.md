@@ -115,6 +115,8 @@ Launch operator: Eduardo is the initial operator and sole miner of MarsX for the
 
 Consensus code does not restrict who can mine. The sole-miner period is operational: nodes and seeds stay unpublished or private. It is not enforced on-chain.
 
+Who runs the first nodes is Satoshi-style, the same as Bitcoin (confirmed, 22 October 2026). The original node runs from Eduardo's machine. The network grows from people who choose to run nodes themselves. No one is assigned or appointed.
+
 ## Governance
 
 Staking is a lock transaction. Voting weight is 1 coin = 1 vote. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 10 sols. Unstaking takes effect after a delay of 1 sol. Vote weight is snapshotted at the start of the notice period for that proposal.
