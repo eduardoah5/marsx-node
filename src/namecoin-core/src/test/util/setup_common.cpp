@@ -396,6 +396,8 @@ TestChain100Setup::TestChain100Setup(
         LOCK(::cs_main);
         // Regtest tip after 100 blocks on the MarsX genesis. Coinbases pay the
         // era-1 subsidy and the block version carries AuxPoW chain id 0x4D58.
+        // Testdummy signalling starts after the first 144-block period, so this
+        // tip is still the base version.
         assert(
             m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString() ==
             "7a6a7569318ede8ec67f875a7e0485e96238da42154a1e622f42a3b9a230f400");

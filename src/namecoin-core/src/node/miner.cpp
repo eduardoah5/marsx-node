@@ -137,16 +137,20 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
     assert(pindexPrev != nullptr);
     nHeight = pindexPrev->nHeight + 1;
 
-    const int32_t nChainId = chainparams.GetConsensus ().nAuxpowChainId;
+    const int32_t nChainId = chainparams.GetConsensus().nAuxpowChainId;
     pblock->SetBaseVersion(4, nChainId);
-    // FIXME: Active version bits after the always-auxpow fork!
-    //pblock->nVersion = m_chainstate.m_chainman.m_versionbitscache.ComputeBlockVersion(pindexPrev, chainparams.GetConsensus());
 
     // -regtest only: allow overriding block.nVersion with
     // -blockversion=N to test forking scenarios
     if (chainparams.MineBlocksOnDemand()) {
         pblock->SetBaseVersion(gArgs.GetIntArg("-blockversion", pblock->GetBaseVersion()), nChainId);
     }
+
+    // BIP9 bits 9-15, applied after SetBaseVersion so the chain id stays put.
+    // Bits 16-31 are the AuxPoW chain id and collide with the usual top bits.
+    constexpr int32_t MARSX_SIGNAL_MASK = 0xFE00;
+    const int32_t signaled = m_chainstate.m_chainman.m_versionbitscache.ComputeBlockVersion(pindexPrev, chainparams.GetConsensus());
+    pblock->nVersion |= signaled & MARSX_SIGNAL_MASK;
 
     pblock->nTime = TicksSinceEpoch<std::chrono::seconds>(NodeClock::now());
     m_lock_time_cutoff = pindexPrev->GetMedianTimePast();

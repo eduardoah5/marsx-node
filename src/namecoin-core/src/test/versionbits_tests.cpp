@@ -481,4 +481,26 @@ BOOST_FIXTURE_TEST_CASE(versionbits_computeblockversion, BlockVersionTest)
     }
 }
 
+BOOST_AUTO_TEST_CASE(marsx_auxpow_versionbits)
+{
+    const auto params = CreateChainParams(*m_node.args, ChainType::REGTEST);
+    const auto& dep = params->GetConsensus().vDeployments[Consensus::DEPLOYMENT_TESTDUMMY];
+    BOOST_CHECK_EQUAL(dep.bit, 13);
+    BOOST_CHECK_EQUAL(dep.period, 144);
+    BOOST_CHECK_EQUAL(dep.threshold, 116);
+    VersionBitsConditionChecker checker(dep);
+    const int32_t base = 0x4D580004;
+    BOOST_CHECK(checker.Condition(base | (1 << 13)));
+    BOOST_CHECK(!checker.Condition(base));
+    // Bit 2 is outside the 9-15 signal range, so a chain-id block does not count.
+    BOOST_CHECK(!checker.Condition(base | (1 << 2)));
+    // Classic BIP9 top bits still count, including for the versionbits unit tests.
+    BOOST_CHECK(checker.Condition(VERSIONBITS_TOP_BITS | (1 << 13)));
+
+    const auto main = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const auto& main_dep = main->GetConsensus().vDeployments[Consensus::DEPLOYMENT_TESTDUMMY];
+    BOOST_CHECK_EQUAL(main_dep.period, 1308);
+    BOOST_CHECK_EQUAL(main_dep.threshold, 1047);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

@@ -302,16 +302,17 @@ private:
     const Consensus::Params& m_params;
     std::array<ThresholdConditionCache, Consensus::MAX_VERSION_BITS_DEPLOYMENTS>& m_caches;
     int m_bit;
-    int period{2016};
-    int threshold{1815}; // 90% threshold used in BIP 341
+    // 80% of 1,308 blocks (14 sols at the 925 s spacing). TBD vs 1,344.
+    int period{1308};
+    int threshold{1047};
 
 public:
     explicit WarningBitsConditionChecker(const CChainParams& chainparams, std::array<ThresholdConditionCache, Consensus::MAX_VERSION_BITS_DEPLOYMENTS>& caches, int bit)
     : m_params{chainparams.GetConsensus()}, m_caches{caches}, m_bit(bit)
     {
-        if (chainparams.IsTestChain()) {
-            period = chainparams.GetConsensus().DifficultyAdjustmentInterval();
-            threshold = period * 3 / 4; // 75% for test nets per BIP9 suggestion
+        if (chainparams.MineBlocksOnDemand()) {
+            period = 144;
+            threshold = 116; // 80% of 144
         }
     }
 
@@ -322,10 +323,12 @@ public:
 
     bool Condition(const CBlockIndex* pindex) const override
     {
-        return pindex->nHeight >= m_params.MinBIP9WarningHeight &&
-               ((pindex->nVersion & VERSIONBITS_TOP_MASK) == VERSIONBITS_TOP_BITS) &&
-               ((pindex->nVersion >> m_bit) & 1) != 0 &&
-               ((::ComputeBlockVersion(pindex->pprev, m_params, m_caches) >> m_bit) & 1) == 0;
+        if (pindex->nHeight < m_params.MinBIP9WarningHeight) return false;
+        if (((pindex->nVersion >> m_bit) & 1) == 0) return false;
+        if (((::ComputeBlockVersion(pindex->pprev, m_params, m_caches) >> m_bit) & 1) != 0) return false;
+        if ((pindex->nVersion & VERSIONBITS_TOP_MASK) == VERSIONBITS_TOP_BITS) return true;
+        const int32_t chain_id = pindex->nVersion >> 16;
+        return chain_id == Consensus::Params::MARSX_AUXPOW_CHAIN_ID && m_bit >= 9 && m_bit <= 15;
     }
 };
 } // anonymous namespace
