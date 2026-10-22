@@ -92,7 +92,7 @@ MAGIC_BYTES = {
     "test": b"\x4d\x41\x52\x54",      # testnet, ASCII "MART" (TBD)
     "testnet4": b"\x4d\x41\x52\x55",  # testnet4, ASCII "MARU" (TBD)
     "regtest": b"\x4d\x41\x52\x52",   # regtest, ASCII "MARR" (TBD)
-    "signet": b"\x0a\x03\xcf\x40",    # default signet challenge, sha256d-derived (TBD)
+    "signet": b"\x49\xbe\x89\xf4",    # default signet challenge, sha256d-derived (verified)
 }
 
 # Constants for the auxpow block version.

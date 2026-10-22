@@ -24,7 +24,7 @@ UTXO_DUMP_MAGIC = b'utxo\xff'
 UTXO_DUMP_VERSION = 2
 NET_MAGIC_BYTES = {
     b"\x4d\x41\x52\x53": "Mainnet",   # ASCII "MARS" (confirmed)
-    b"\x0a\x03\xcf\x40": "Signet",    # default signet challenge (TBD)
+    b"\x49\xbe\x89\xf4": "Signet",    # default signet challenge (verified)
     b"\x4d\x41\x52\x54": "Testnet",   # ASCII "MART" (TBD)
     b"\x4d\x41\x52\x55": "Testnet4",  # ASCII "MARU" (TBD)
     b"\x4d\x41\x52\x52": "Regtest",   # ASCII "MARR" (TBD)

@@ -26,7 +26,8 @@ What is MarsX?
   `10/26/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
 - **Soft-fork signaling:** a window of 1,344 blocks (14 sols) with an 80% threshold
 - **Network:** user agent `/MarsX:10.26.2026/`, mainnet magic `4D 41 52 53`
-  (ASCII "MARS"), P2P port 9333, RPC port 9332
+  (ASCII "MARS"), P2P port 9333, RPC port 9332. Default signet magic is
+  `49 be 89 f4`, derived from the signet challenge.
 - **DNS seed:** mainnet `seed.marsx2051.com`; testnet and testnet4
   `testnet-seed.marsx2051.com`. Those hostnames still need DNS records and a
   running seeder. `4d61727358.com` (hex ASCII of "MarsX") is a reserved backup

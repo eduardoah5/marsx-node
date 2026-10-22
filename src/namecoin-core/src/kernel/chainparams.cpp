@@ -420,23 +420,22 @@ public:
         vSeeds.clear(); // Signet has no MarsX DNS seed.
 
         if (!options.challenge) {
-            /* FIXME: Adjust the default signet challenge to something else if
-               we want to use signet for Namecoin.  */
-            bin = "512103ad5e0edad18cb1f0fc0d28a3d4f1f3e445640337489abb10404f2d1e086be430210359ef5021964fe22d6f8e05b2463c9540ce96883fe3b278760f048f5189f2e6c452ae"_hex_v_u8;
+            // Default MarsX signet challenge: 1-of-2 bare multisig, BIP325.
+            // Public keys only. The script contains no text.
+            // 036abdb95b080502ee2d4e564fdb7e1d08c011d8ca58dc450263791485109c5061
+            // 02d1df615947433506e044d9c3a5af5ad386a460d98a5dd4009b96a068a075a2db
+            bin = "5121036abdb95b080502ee2d4e564fdb7e1d08c011d8ca58dc450263791485109c50612102d1df615947433506e044d9c3a5af5ad386a460d98a5dd4009b96a068a075a2db52ae"_hex_v_u8;
+            // No default seeds and no assumevalid from the previous challenge.
             // MarsX seed nodes TBD — add here.
-            //vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_signet), std::end(chainparams_seed_signet));
-            //vSeeds.emplace_back("seed.signet.bitcoin.sprovoost.nl.");
-            //vSeeds.emplace_back("seed.signet.achownodes.xyz."); // Ava Chow, only supports x1, x5, x9, x49, x809, x849, xd, x400, x404, x408, x448, xc08, xc48, x40c
 
             consensus.nMinimumChainWork = uint256{};
             consensus.defaultAssumeValid = uint256{};
-            m_assumed_blockchain_size = 24;
-            m_assumed_chain_state_size = 4;
+            m_assumed_blockchain_size = 0;
+            m_assumed_chain_state_size = 0;
             chainTxData = ChainTxData{
-                // Data from RPC: getchaintxstats 4096 00000008414aab61092ef93f1aacc54cf9e9f16af29ddad493b908a01ff5c329
-                .nTime    = 1772055248,
-                .tx_count = 28676833,
-                .dTxRate  = 0.06736623436338929,
+                0,
+                0,
+                0,
             };
         } else {
             bin = *options.challenge;
@@ -497,11 +496,13 @@ public:
         consensus.fStrictChainId = true;
         consensus.nLegacyBlocksBefore = -1;
 
-        // Message start is the first 4 bytes of sha256d(signet challenge), so each
-        // challenge gets its own magic. The default challenge yields 0a 03 cf 40,
-        // which does not match mainnet "MARS" or the testnet/testnet4/regtest
-        // placeholders. TBD: a fixed MARS-family signet magic, if wanted, would
-        // replace this derivation and make every custom signet share one magic.
+        // Message start is the first 4 bytes of sha256d(serialized signet
+        // challenge), so each challenge gets its own magic. marsxd -signet logs
+        // "Signet derived magic (message start): 49be89f4" for this default.
+        // That is 49 be 89 f4. It does not match mainnet "MARS" or the
+        // testnet/testnet4/regtest placeholders. TBD: a fixed MARS-family
+        // signet magic, if wanted, would replace this derivation and make
+        // every custom signet share one magic.
         HashWriter h{};
         h << consensus.signet_challenge;
         uint256 hash = h.GetHash();

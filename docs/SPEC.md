@@ -99,6 +99,8 @@ DNS seed domain `marsx2051.com` is confirmed. These hostnames still need DNS rec
 - Testnet and testnet4 DNS seed: `testnet-seed.marsx2051.com`
 - Signet has no DNS seed. Regtest keeps only the local placeholder `dummySeed.invalid`.
 - `4d61727358.com` is the hex ASCII of "MarsX". Eduardo owns it as a reserved backup domain. It is not an active seed.
+- The default signet challenge is a 1-of-2 bare multisig. The script is only the challenge and contains no text. Public keys: `036abdb95b080502ee2d4e564fdb7e1d08c011d8ca58dc450263791485109c5061` and `02d1df615947433506e044d9c3a5af5ad386a460d98a5dd4009b96a068a075a2db`. Challenge hex: `5121036abdb95b080502ee2d4e564fdb7e1d08c011d8ca58dc450263791485109c50612102d1df615947433506e044d9c3a5af5ad386a460d98a5dd4009b96a068a075a2db52ae`.
+- Signet magic is the first 4 bytes of SHA256d of the serialized challenge. `marsxd -signet` logs `49be89f4` (`49 be 89 f4`). Signet has no assumevalid block and no default seed from the previous challenge.
 
 Fixed seed nodes are empty. The lists say `MarsX seed nodes TBD — add here`.
 
@@ -183,7 +185,7 @@ The following are locked forever and are outside governance changes:
 1. **Genesis and the reward schedule.** Whether the genesis block counts toward the 850,000 reward blocks, and whether the genesis output is spendable.
 2. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
 3. **Mainnet starting difficulty.** The starting difficulty and any launch ramp. Mainnet must not launch at the test-network floor (a single Antminer S9 finding blocks quickly).
-4. **Network constants.** Non-mainnet magic bytes and ports, who runs the DNS seeder, and fixed seed addresses. DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. Values must not reuse Bitcoin's.
+4. **Network constants.** Non-mainnet magic bytes and ports, who runs the DNS seeder, and fixed seed addresses. DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. The default signet challenge and its derived magic `49 be 89 f4` are set. Values must not reuse Bitcoin's.
 5. **AuxPoW chain ID.** Confirmed `0x4D58` (ASCII "MX") on every network.
 6. **Signaling window length.** About 1,308 blocks (two Earth weeks at the target spacing) versus 1,344 blocks (14 sols).
 7. **Fallback timing.** The 2-sol wait and the 7-sol (672-block) grace on the coin-stake fallback are unconfirmed.
