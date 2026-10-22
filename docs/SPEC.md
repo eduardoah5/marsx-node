@@ -108,6 +108,12 @@ Non-mainnet magic bytes and ports are still TODO. Mainnet magic is `MARS`, P2P p
 
 The test network uses the low minimum difficulty described under [Proof of work and merge-mining](#proof-of-work-and-merge-mining).
 
+## Launch and operations
+
+Launch operator: Eduardo is the initial operator and sole miner of MarsX for the first weeks or months after launch. He will run a node and mine the first coins himself to test the chain before opening it to others. When to let other miners in is a later decision (open).
+
+Consensus code does not restrict who can mine. The sole-miner period is operational: nodes and seeds stay unpublished or private. It is not enforced on-chain.
+
 ## Governance
 
 Staking is a lock transaction. Voting weight is 1 coin = 1 vote. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 10 sols. Unstaking takes effect after a delay of 1 sol. Vote weight is snapshotted at the start of the notice period for that proposal.
@@ -193,3 +199,4 @@ The following are locked forever and are outside governance changes:
 9. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
 10. **Pool concentration.** Merge-mining may concentrate hash rate in pools that already mine the parent chain.
 11. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
+12. **Other miners.** When to let miners other than the launch operator onto the chain is open. See [Launch and operations](#launch-and-operations).
