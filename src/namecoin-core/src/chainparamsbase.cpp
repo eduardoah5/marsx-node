@@ -34,21 +34,28 @@ const CBaseChainParams& BaseParams()
 }
 
 /**
- * Port numbers for incoming Tor connections (8536, 18536, 38536, 48536, 18445) have
- * been chosen arbitrarily to keep ranges of used ports tight.
+ * JSON-RPC listen ports.
+ * Mainnet 9332 is confirmed. It is also Litecoin's RPC port: fine across
+ * networks, and a conflict if both listen on one host.
+ * Testnet 18336, testnet4 48336, signet 38336, and regtest 18443 are
+ * placeholders (TBD) and stay distinct from mainnet.
  */
 std::unique_ptr<CBaseChainParams> CreateBaseChainParams(const ChainType chain)
 {
     switch (chain) {
     case ChainType::MAIN:
-        return std::make_unique<CBaseChainParams>("", 8336);
+        return std::make_unique<CBaseChainParams>("", 9332);
     case ChainType::TESTNET:
+        // TBD
         return std::make_unique<CBaseChainParams>("testnet3", 18336);
     case ChainType::TESTNET4:
+        // TBD
         return std::make_unique<CBaseChainParams>("testnet4", 48336);
     case ChainType::SIGNET:
+        // TBD
         return std::make_unique<CBaseChainParams>("signet", 38336);
     case ChainType::REGTEST:
+        // TBD
         return std::make_unique<CBaseChainParams>("regtest", 18443);
     }
     assert(false);
