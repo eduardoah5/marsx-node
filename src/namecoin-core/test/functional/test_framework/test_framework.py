@@ -20,6 +20,26 @@ import sys
 import tempfile
 import time
 
+# MarsX genesis is 2026-10-26 00:00:00 UTC (TIME_GENESIS_BLOCK). A machine
+# clock earlier than that cannot mine: the block time is at least the
+# genesis median time, which is then rejected as more than two hours in
+# the future. Shift this process's time.time() forward so tests and
+# setmocktime() agree with the chain. Differences between calls are unchanged.
+# Stay at genesis, not days ahead of it. A clock far past the tip makes a
+# fresh regtest node look like it is still in initial block download, and
+# blocks stamped near genesis are not relayed. Tests that need an older tip
+# move the mock clock forward themselves.
+_MARSX_GENESIS_TIME = 1792972800
+_MARSX_CLOCK_FLOOR = _MARSX_GENESIS_TIME
+_marsx_time_offset = max(0, _MARSX_CLOCK_FLOOR - int(time.time()))
+if _marsx_time_offset:
+    _marsx_real_time = time.time
+
+    def _marsx_time():
+        return _marsx_real_time() + _marsx_time_offset
+
+    time.time = _marsx_time
+
 from .address import create_deterministic_address_bcrt1_p2tr_op_true
 from .authproxy import JSONRPCException
 from . import coverage

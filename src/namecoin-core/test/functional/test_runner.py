@@ -396,13 +396,22 @@ BASE_SCRIPTS = [
     'auxpow_mining.py --segwit',
     'auxpow_invalidpow.py',
     'auxpow_zerohash.py',
+    'feature_marsx.py',
+]
 
-    # name tests
+# Namecoin name RPCs were removed. The scripts remain in the tree so the
+# fork diff stays reviewable, and they are listed in SKIPPED.
+
+# Tests that are currently being skipped (e. g., because of BIP9).
+SKIPPED = [
+    'feature_signet.py',
+    'feature_versionbits_warning.py',
+    'mempool_cluster.py',
+    'mining_mainnet.py',
     'name_allowexpired.py',
     'name_ant_workflow.py',
     'name_byhash.py',
-    # FIXME: Fix for descriptor wallets:
-    #'name_deterministic_salt.py',
+    'name_deterministic_salt.py',
     'name_encodings.py',
     'name_expiration.py',
     'name_immature_inputs.py',
@@ -411,7 +420,6 @@ BASE_SCRIPTS = [
     'name_listunspent.py',
     'name_longsalt.py',
     'name_multisig.py',
-    'name_multisig.py --bip16-active',
     'name_multiupdate.py',
     'name_novalue.py',
     'name_pending.py',
@@ -425,15 +433,6 @@ BASE_SCRIPTS = [
     'name_txnqueue.py',
     'name_utxo.py',
     'name_wallet.py',
-]
-
-# Tests that are currently being skipped (e. g., because of BIP9).
-SKIPPED = [
-    'feature_signet.py',
-    'feature_versionbits_warning.py',
-    'mempool_cluster.py',
-    'mining_mainnet.py',
-    'name_deterministic_salt.py',
     'tool_bitcoin.py',
 ]
 

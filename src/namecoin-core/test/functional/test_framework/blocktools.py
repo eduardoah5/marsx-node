@@ -174,7 +174,9 @@ def script_BIP34_coinbase_height(height):
     return CScript([CScriptNum(height)])
 
 
-# MarsX era rewards in base units. Height 0 is era 1. Matches MarsXBlockSubsidy.
+# MarsX era rewards in base units. Matches MarsXBlockSubsidy.
+# Reward heights are 1..850,000. Genesis (height 0) pays 0 here.
+# Era 1 is 1..170,000. The +9.72080 bonus is at height 850,000.
 MARSX_ERA_LENGTH = 170_000
 MARSX_ERA_SUBSIDY = (
     174_985_000,
@@ -188,11 +190,15 @@ MARSX_SUBSIDY_BLOCK_COUNT = MARSX_ERA_LENGTH * len(MARSX_ERA_SUBSIDY)
 
 
 def marsx_subsidy(height):
-    """Nominal MarsX block subsidy, including the final-block bonus."""
-    if height < 0 or height >= MARSX_SUBSIDY_BLOCK_COUNT:
+    """Nominal MarsX block subsidy, including the final-block bonus.
+
+    Height 0 and every height above 850,000 return 0. The genesis coinbase
+    is still serialized with the era-1 amount; that value is not this function.
+    """
+    if height <= 0 or height > MARSX_SUBSIDY_BLOCK_COUNT:
         return 0
-    value = MARSX_ERA_SUBSIDY[height // MARSX_ERA_LENGTH]
-    if height == MARSX_SUBSIDY_BLOCK_COUNT - 1:
+    value = MARSX_ERA_SUBSIDY[(height - 1) // MARSX_ERA_LENGTH]
+    if height == MARSX_SUBSIDY_BLOCK_COUNT:
         value += MARSX_FINAL_BLOCK_BONUS
     return value
 

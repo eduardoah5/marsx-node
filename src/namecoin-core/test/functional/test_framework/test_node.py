@@ -16,6 +16,7 @@ import platform
 import re
 import subprocess
 import tempfile
+import threading
 import time
 import urllib.parse
 import collections
@@ -210,6 +211,11 @@ class TestNode():
         self.p2ps = []
 
         self.mocktime = None
+        # When True, a background thread moves mock time with the shifted
+        # wall clock. A frozen mock clock never fires transaction-relay
+        # timers. An explicit setmocktime() or -mocktime= stops the thread.
+        self._auto_mocktime = False
+        self._mocktime_thread = None
 
     AddressKeyPair = collections.namedtuple('AddressKeyPair', ['address', 'key'])
     PRIV_KEYS = [
@@ -265,7 +271,18 @@ class TestNode():
     def start(self, extra_args=None, *, cwd=None, stdout=None, stderr=None, env=None, **kwargs):
         """Start the node."""
         if extra_args is None:
-            extra_args = self.extra_args
+            extra_args = list(self.extra_args or [])
+        else:
+            extra_args = list(extra_args)
+
+        # Keep the node clock at or after genesis. See the time.time() shift
+        # in test_framework.py. An explicit -mocktime= wins. A previous
+        # setmocktime() is reused across restarts.
+        if not any(str(arg).startswith("-mocktime") for arg in extra_args):
+            if self.mocktime is None:
+                self.mocktime = int(time.time())
+                self._auto_mocktime = True
+            extra_args = [f"-mocktime={int(self.mocktime)}"] + extra_args
 
         # If listening and no -bind is given, then bitcoind would bind P2P ports on
         # 0.0.0.0:P and 127.0.0.1:P+1 (for incoming Tor connections), where P is
@@ -382,9 +399,11 @@ class TestNode():
                 # Set rpc_connected even if we are in use_cli mode so that we know we can call self.stop() if needed.
                 self.rpc_connected = True
                 if self.use_cli:
+                    self._start_mocktime_thread()
                     return
                 self._rpc = rpc
                 self.url = self._rpc.rpc_url
+                self._start_mocktime_thread()
                 return
             except JSONRPCException as e:
                 # Suppress these as they are expected during initialization.
@@ -453,13 +472,50 @@ class TestNode():
         assert called_by_framework, "Direct call of this mining RPC is discouraged. Please use one of the self.generate* methods on the test framework, which sync the nodes to avoid intermittent test issues. You may use sync_fun=self.no_op to disable the sync explicitly."
         return self.__getattr__('generatetodescriptor')(*args, **kwargs)
 
+    def _start_mocktime_thread(self):
+        if not self._auto_mocktime:
+            return
+        if self._mocktime_thread is not None and self._mocktime_thread.is_alive():
+            return
+        self._mocktime_thread = threading.Thread(target=self._advance_mocktime, name=f"mocktime-{self.index}", daemon=True)
+        self._mocktime_thread.start()
+
+    def _advance_mocktime(self):
+        """Keep NodeClock moving so relay timers elapse.
+
+        The MarsX genesis is ahead of the host clock, so the node is started
+        with -mocktime. Mock time does not advance on its own.
+        """
+        while self._auto_mocktime and self.running:
+            time.sleep(1)
+            if not self._auto_mocktime or not self.running or not self.rpc_connected:
+                continue
+            stamp = int(time.time())
+            if self.mocktime is not None and stamp <= int(self.mocktime):
+                continue
+            try:
+                # Do not call self.setmocktime(): that turns auto mode off.
+                self.__getattr__("setmocktime")(stamp)
+                self.mocktime = stamp
+            except Exception:
+                return
+
     def setmocktime(self, timestamp):
-        """Wrapper for setmocktime RPC, sets self.mocktime"""
+        """Wrapper for setmocktime RPC, sets self.mocktime.
+
+        setmocktime(0) normally restores the host clock. The host clock is
+        before the MarsX genesis, so restore the shifted test clock instead
+        and let it keep advancing.
+        """
         if timestamp == 0:
-            # setmocktime(0) resets to system time.
-            self.mocktime = None
-        else:
+            timestamp = int(time.time())
+            self._auto_mocktime = True
             self.mocktime = timestamp
+            result = self.__getattr__('setmocktime')(timestamp)
+            self._start_mocktime_thread()
+            return result
+        self._auto_mocktime = False
+        self.mocktime = timestamp
         return self.__getattr__('setmocktime')(timestamp)
 
     def get_wallet_rpc(self, wallet_name):
