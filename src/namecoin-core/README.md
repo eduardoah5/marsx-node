@@ -26,6 +26,7 @@ What is MarsX?
 - **Genesis:** timestamp `1792972800` (Oct 26, 2026 00:00 UTC), message
   `10/26/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
 - **Soft-fork signaling:** a window of 1,344 blocks (14 sols) with an 80% threshold
+- **Failed-vote cooldown:** 5 sols (480 blocks), confirmed. The same proposal waits that long before it can be submitted again.
 - **Network:** user agent `/MarsX:10.26.2026/`, mainnet magic `4D 41 52 53`
   (ASCII "MARS"), P2P port 9333, RPC port 9332. Default signet magic is
   `49 be 89 f4`, derived from the signet challenge.

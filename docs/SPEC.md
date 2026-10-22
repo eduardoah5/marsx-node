@@ -145,7 +145,7 @@ The quorum starts at 10% of staked coins in era 1 and rises by 2.5 percentage po
 
 **Qualification.** A qualification vote passes at 51% of the staked coins that vote. On the security fast track the qualification window is 1 sol.
 
-**Failed votes.** A failed vote expires. There is no penalty. The same proposal may be submitted again after a cooldown of 5 sols.
+**Failed votes.** A failed vote expires. There is no penalty. The same proposal may be submitted again after a cooldown of 5 sols, which is 480 blocks (96 blocks per sol). That cooldown is confirmed (Eduardo, 22 October 2026). It replaces the earlier suggestion of no waiting period.
 
 ### Security fast track
 
@@ -165,10 +165,10 @@ The four stages total 772 blocks, which is about 8.04 sols (772 / 96 ≈ 8.0417)
 Soft forks activate by version-bit signaling after the exit window.
 
 - The signaling window is 1,344 blocks (14 sols), confirmed. If at least 1,076 blocks in that window signal (80% of 1,344, rounded up from 1,075.2), the soft fork activates. Regtest uses 116 of 144.
-- If the signaled share is in the 50%–79.9% band, a coin-stake fallback opens. The fallback uses the same proposal and the same release hash. It waits 2 sols (192 blocks). That wait is confirmed (whitepaper §9.8). It then holds a 100-block force vote. The force vote passes at 80% of the staked coins that vote and uses the standard quorum. If it passes, a grace period of 7 sols (672 blocks) runs and the change then becomes mandatory. That grace is confirmed (whitepaper §9.8). If it fails, the old rules stay in force and a 5-sol cooldown applies.
+- If the signaled share is in the 50%–79.9% band, a coin-stake fallback opens. The fallback uses the same proposal and the same release hash. It waits 2 sols (192 blocks). That wait is confirmed (whitepaper §9.8). It then holds a 100-block force vote. The force vote passes at 80% of the staked coins that vote and uses the standard quorum. If it passes, a grace period of 7 sols (672 blocks) runs and the change then becomes mandatory. That grace is confirmed (whitepaper §9.8). If it fails, the old rules stay in force and a cooldown of 5 sols (480 blocks) applies. That cooldown is confirmed.
 - If the signaled share is under 50%, there is no fallback. The old rules keep running, and there is no penalty.
 
-The 2-sol (192-block) wait after a 50%–79.9% signaling window is confirmed. The 7-sol (672-block) grace after a passed force vote is confirmed. Chain-split risk of a mandatory activation is unresolved. See [Open questions](#open-questions).
+The 2-sol (192-block) wait after a 50%–79.9% signaling window is confirmed. The 7-sol (672-block) grace after a passed force vote is confirmed. The cooldown after a failed vote is 5 sols (480 blocks) and is confirmed. Chain-split risk of a mandatory activation is unresolved. See [Open questions](#open-questions).
 
 ## Payments and Lightning
 
