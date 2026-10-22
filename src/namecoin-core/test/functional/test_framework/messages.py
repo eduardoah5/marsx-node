@@ -88,10 +88,11 @@ TX_MIN_STANDARD_VERSION = 1
 TX_MAX_STANDARD_VERSION = 3
 
 MAGIC_BYTES = {
-    "mainnet": b"\xf9\xbe\xb4\xfe",   # mainnet
-    "test": b"\xfa\xbf\xb5\xfe",  # testnet
-    "regtest": b"\xfa\xbf\xb5\xda",   # regtest
-    "signet": b"\x0a\x03\xcf\x40",    # signet
+    "mainnet": b"\x4d\x41\x52\x53",   # mainnet, ASCII "MARS" (confirmed)
+    "test": b"\x4d\x41\x52\x54",      # testnet, ASCII "MART" (TBD)
+    "testnet4": b"\x4d\x41\x52\x55",  # testnet4, ASCII "MARU" (TBD)
+    "regtest": b"\x4d\x41\x52\x52",   # regtest, ASCII "MARR" (TBD)
+    "signet": b"\x0a\x03\xcf\x40",    # default signet challenge, sha256d-derived (TBD)
 }
 
 # Constants for the auxpow block version.

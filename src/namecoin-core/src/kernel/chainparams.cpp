@@ -132,15 +132,11 @@ public:
         // Standalone SHA-256 blocks stay valid. -1 means every height.
         consensus.nLegacyBlocksBefore = -1;
 
-        /**
-         * The message start string is designed to be unlikely to occur in normal data.
-         * The characters are rarely used upper ASCII, not valid as UTF-8, and produce
-         * a large 32-bit integer with any alignment.
-         */
-        pchMessageStart[0] = 0xf9;
-        pchMessageStart[1] = 0xbe;
-        pchMessageStart[2] = 0xb4;
-        pchMessageStart[3] = 0xfe;
+        // Mainnet message start. Eduardo confirmed ASCII "MARS".
+        pchMessageStart[0] = 0x4d;
+        pchMessageStart[1] = 0x41;
+        pchMessageStart[2] = 0x52;
+        pchMessageStart[3] = 0x53;
         nDefaultPort = 8334;
         nPruneAfterHeight = 100000;
         m_assumed_blockchain_size = 9;
@@ -249,10 +245,11 @@ public:
         consensus.fStrictChainId = true;
         consensus.nLegacyBlocksBefore = -1;
 
-        pchMessageStart[0] = 0xfa;
-        pchMessageStart[1] = 0xbf;
-        pchMessageStart[2] = 0xb5;
-        pchMessageStart[3] = 0xfe;
+        // TBD: ASCII "MART". Must stay distinct from mainnet "MARS".
+        pchMessageStart[0] = 0x4d;
+        pchMessageStart[1] = 0x41;
+        pchMessageStart[2] = 0x52;
+        pchMessageStart[3] = 0x54;
         nDefaultPort = 18334;
         nPruneAfterHeight = 1000;
         m_assumed_blockchain_size = 1;
@@ -363,10 +360,11 @@ public:
         consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000000000009a0fe15d0177d086304"};
         consensus.defaultAssumeValid = uint256{"0000000002368b1e4ee27e2e85676ae6f9f9e69579b29093e9a82c170bf7cf8a"}; // 123613
 
-        pchMessageStart[0] = 0x1c;
-        pchMessageStart[1] = 0x16;
-        pchMessageStart[2] = 0x3f;
-        pchMessageStart[3] = 0x28;
+        // TBD: ASCII "MARU". Must stay distinct from mainnet "MARS".
+        pchMessageStart[0] = 0x4d;
+        pchMessageStart[1] = 0x41;
+        pchMessageStart[2] = 0x52;
+        pchMessageStart[3] = 0x55;
         nDefaultPort = 48333;
         nPruneAfterHeight = 1000;
         m_assumed_blockchain_size = 31;
@@ -513,11 +511,19 @@ public:
         consensus.fStrictChainId = true;
         consensus.nLegacyBlocksBefore = -1;
 
-        // message start is defined as the first 4 bytes of the sha256d of the block script
+        // Message start is the first 4 bytes of sha256d(signet challenge), so each
+        // challenge gets its own magic. The default challenge yields 0a 03 cf 40,
+        // which does not match mainnet "MARS" or the testnet/testnet4/regtest
+        // placeholders. TBD: a fixed MARS-family signet magic, if wanted, would
+        // replace this derivation and make every custom signet share one magic.
         HashWriter h{};
         h << consensus.signet_challenge;
         uint256 hash = h.GetHash();
         std::copy_n(hash.begin(), 4, pchMessageStart.begin());
+        assert((pchMessageStart != MessageStartChars{0x4d, 0x41, 0x52, 0x53}));
+        assert((pchMessageStart != MessageStartChars{0x4d, 0x41, 0x52, 0x54}));
+        assert((pchMessageStart != MessageStartChars{0x4d, 0x41, 0x52, 0x55}));
+        assert((pchMessageStart != MessageStartChars{0x4d, 0x41, 0x52, 0x52}));
 
         nDefaultPort = 38334;
         nPruneAfterHeight = 1000;
@@ -612,10 +618,11 @@ public:
         consensus.fStrictChainId = true;
         consensus.nLegacyBlocksBefore = -1;
 
-        pchMessageStart[0] = 0xfa;
-        pchMessageStart[1] = 0xbf;
-        pchMessageStart[2] = 0xb5;
-        pchMessageStart[3] = 0xda;
+        // TBD: ASCII "MARR". Must stay distinct from mainnet "MARS".
+        pchMessageStart[0] = 0x4d;
+        pchMessageStart[1] = 0x41;
+        pchMessageStart[2] = 0x52;
+        pchMessageStart[3] = 0x52;
         nDefaultPort = 18444;
         nPruneAfterHeight = opts.fastprune ? 100 : 1000;
         m_assumed_blockchain_size = 0;
