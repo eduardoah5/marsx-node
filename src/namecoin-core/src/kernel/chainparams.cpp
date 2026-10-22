@@ -213,7 +213,7 @@ public:
 
         /* These transactions have name outputs but a non-Namecoin tx version.
            They contain NAME_NEWs, which are fine, and also NAME_FIRSTUPDATE.
-           The latter are not interpreted by namecoind, thus also ignore
+           The latter are not interpreted by marsxd, thus also ignore
            them for us here.  */
         addBug(98423, uint256{"bff3ed6873e5698b97bf0c28c29302b59588590b747787c7d1ef32decdabe0d1"}, BUG_FULLY_IGNORE);
         addBug(98424, uint256{"e9b211007e5cac471769212ca0f47bb066b81966a8e541d44acf0f8a1bd24976"}, BUG_FULLY_IGNORE);

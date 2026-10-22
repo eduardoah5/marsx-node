@@ -15,13 +15,13 @@ BEGIN
         BLOCK "040904E4" // U.S. English - multilingual (hex)
         BEGIN
             VALUE "CompanyName",        CLIENT_NAME " project"
-            VALUE "FileDescription",    "namecoind (Namecoin node with a JSON-RPC server)"
+            VALUE "FileDescription",    "marsxd (MarsX node with a JSON-RPC server)"
             VALUE "FileVersion",        CLIENT_VERSION_STRING
-            VALUE "InternalName",       "namecoind"
+            VALUE "InternalName",       "marsxd"
             VALUE "LegalCopyright",     COPYRIGHT_STR
             VALUE "LegalTrademarks1",   "Distributed under the MIT software license, see the accompanying file COPYING or http://www.opensource.org/licenses/mit-license.php."
-            VALUE "OriginalFilename",   "namecoind.exe"
-            VALUE "ProductName",        "namecoind"
+            VALUE "OriginalFilename",   "marsxd.exe"
+            VALUE "ProductName",        "marsxd"
             VALUE "ProductVersion",     CLIENT_VERSION_STRING
         END
     END

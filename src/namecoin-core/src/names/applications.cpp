@@ -119,7 +119,7 @@ NamespaceFromName (const std::string& name)
             // length of an identifier under the Namecoin consensus rules.
 
             // Same as d/ regex but without IDN prefix.
-            // TODO: this doesn't exactly match the https://wiki.namecoin.org spec.
+            // TODO: this doesn't exactly match the https://wiki.marsx.org spec.
             std::regex identityPattern("[a-z0-9]+(-[a-z0-9]+)*");
             if (!std::regex_match (label, identityPattern))
             {

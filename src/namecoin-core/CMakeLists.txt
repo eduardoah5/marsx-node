@@ -26,7 +26,7 @@ get_directory_property(precious_variables CACHE_VARIABLES)
 #=============================
 # Project / Package metadata
 #=============================
-set(CLIENT_NAME "Namecoin Core")
+set(CLIENT_NAME "MarsX")
 set(CLIENT_VERSION_MAJOR 31)
 set(CLIENT_VERSION_MINOR 1)
 set(CLIENT_VERSION_BUILD 0)
@@ -50,10 +50,10 @@ set(CMAKE_TRY_COMPILE_PLATFORM_VARIABLES
   CMAKE_CXX_LINK_EXECUTABLE
 )
 
-project(NamecoinCore
+project(MarsX
   VERSION ${CLIENT_VERSION_MAJOR}.${CLIENT_VERSION_MINOR}.${CLIENT_VERSION_BUILD}
-  DESCRIPTION "Namecoin client software"
-  HOMEPAGE_URL "https://namecoin.org/"
+  DESCRIPTION "MarsX client software"
+  HOMEPAGE_URL "https://github.com/eduardoah5/marsx-node"
   LANGUAGES NONE
 )
 
@@ -64,7 +64,7 @@ endif()
 
 set(COPYRIGHT_HOLDERS "The %s developers")
 set(COPYRIGHT_HOLDERS_FINAL "The ${CLIENT_NAME} developers")
-set(CLIENT_BUGREPORT "https://github.com/namecoin/namecoin-core/issues")
+set(CLIENT_BUGREPORT "https://github.com/eduardoah5/marsx-node/issues")
 
 #=============================
 # Language setup
@@ -99,18 +99,18 @@ endif()
 #=============================
 include(CMakeDependentOption)
 # When adding a new option, end the <help_text> with a full stop for consistency.
-option(BUILD_BITCOIN_BIN "Build namecoin executable." ON)
-option(BUILD_DAEMON "Build namecoind executable." ON)
-option(BUILD_GUI "Build namecoin-qt executable." OFF)
-option(BUILD_CLI "Build namecoin-cli executable." ON)
+option(BUILD_BITCOIN_BIN "Build marsx executable." ON)
+option(BUILD_DAEMON "Build marsxd executable." ON)
+option(BUILD_GUI "Build marsx-qt executable." OFF)
+option(BUILD_CLI "Build marsx-cli executable." ON)
 
-option(BUILD_TESTS "Build test_namecoin and other unit test executables." ON)
-option(BUILD_TX "Build namecoin-tx executable." ${BUILD_TESTS})
-option(BUILD_UTIL "Build namecoin-util executable." ${BUILD_TESTS})
+option(BUILD_TESTS "Build test_marsx and other unit test executables." ON)
+option(BUILD_TX "Build marsx-tx executable." ${BUILD_TESTS})
+option(BUILD_UTIL "Build marsx-util executable." ${BUILD_TESTS})
 
-option(BUILD_UTIL_CHAINSTATE "Build experimental namecoin-chainstate executable." OFF)
-option(BUILD_KERNEL_LIB "Build experimental namecoinkernel library." ${BUILD_UTIL_CHAINSTATE})
-cmake_dependent_option(BUILD_KERNEL_TEST "Build tests for the experimental namecoinkernel library." ON "BUILD_KERNEL_LIB" OFF)
+option(BUILD_UTIL_CHAINSTATE "Build experimental marsx-chainstate executable." OFF)
+option(BUILD_KERNEL_LIB "Build experimental marsxkernel library." ${BUILD_UTIL_CHAINSTATE})
+cmake_dependent_option(BUILD_KERNEL_TEST "Build tests for the experimental marsxkernel library." ON "BUILD_KERNEL_LIB" OFF)
 
 option(ENABLE_WALLET "Enable wallet." ON)
 if(ENABLE_WALLET)
@@ -125,7 +125,7 @@ if(ENABLE_WALLET)
     endif()
   endif()
 endif()
-cmake_dependent_option(BUILD_WALLET_TOOL "Build namecoin-wallet tool." ${BUILD_TESTS} "ENABLE_WALLET" OFF)
+cmake_dependent_option(BUILD_WALLET_TOOL "Build marsx-wallet tool." ${BUILD_TESTS} "ENABLE_WALLET" OFF)
 
 option(REDUCE_EXPORTS "Attempt to reduce exported symbols in the resulting executables." OFF)
 option(CMAKE_COMPILE_WARNING_AS_ERROR "Treat compiler warnings as errors." OFF)
@@ -153,7 +153,7 @@ endif()
 
 cmake_dependent_option(WITH_DBUS "Enable DBus support." ON "NOT CMAKE_SYSTEM_NAME MATCHES \"(Windows|Darwin)\" AND BUILD_GUI" OFF)
 
-cmake_dependent_option(ENABLE_IPC "Build multiprocess namecoin-node and namecoin-gui executables in addition to monolithic namecoind and namecoin-qt executables." ON "NOT WIN32" OFF)
+cmake_dependent_option(ENABLE_IPC "Build multiprocess marsx-node and marsx-gui executables in addition to monolithic marsxd and marsx-qt executables." ON "NOT WIN32" OFF)
 cmake_dependent_option(WITH_EXTERNAL_LIBMULTIPROCESS "Build with external libmultiprocess library instead of with local git subtree when ENABLE_IPC is enabled. This is not normally recommended, but can be useful for developing libmultiprocess itself." OFF "ENABLE_IPC" OFF)
 if(ENABLE_IPC AND WITH_EXTERNAL_LIBMULTIPROCESS)
   find_package(Libmultiprocess REQUIRED COMPONENTS Lib)
@@ -162,7 +162,7 @@ if(ENABLE_IPC AND WITH_EXTERNAL_LIBMULTIPROCESS)
   )
 endif()
 
-cmake_dependent_option(BUILD_GUI_TESTS "Build test_namecoin-qt executable." ON "BUILD_GUI;BUILD_TESTS" OFF)
+cmake_dependent_option(BUILD_GUI_TESTS "Build test_marsx-qt executable." ON "BUILD_GUI;BUILD_TESTS" OFF)
 if(BUILD_GUI)
   set(qt_components Core Gui Widgets LinguistTools)
   if(ENABLE_WALLET)
@@ -181,7 +181,7 @@ if(BUILD_GUI)
   unset(qt_components)
 endif()
 
-option(BUILD_BENCH "Build bench_namecoin executable." OFF)
+option(BUILD_BENCH "Build bench_marsx executable." OFF)
 option(BUILD_FUZZ_BINARY "Build fuzz binary." OFF)
 option(BUILD_FOR_FUZZING "Build for fuzzing. Enabling this will disable all other targets and override BUILD_FUZZ_BINARY." OFF)
 
@@ -630,27 +630,27 @@ message("\n")
 message("Configure summary")
 message("=================")
 message("Executables:")
-message("  namecoin ............................. ${BUILD_BITCOIN_BIN}")
-message("  namecoind ............................ ${BUILD_DAEMON}")
+message("  marsx ................................ ${BUILD_BITCOIN_BIN}")
+message("  marsxd ............................ ${BUILD_DAEMON}")
 if(BUILD_DAEMON AND ENABLE_IPC)
   set(bitcoin_daemon_status ON)
 else()
   set(bitcoin_daemon_status OFF)
 endif()
-message("  namecoin-node (multiprocess) ......... ${bitcoin_daemon_status}")
-message("  namecoin-qt (GUI) .................... ${BUILD_GUI}")
+message("  marsx-node (multiprocess) ......... ${bitcoin_daemon_status}")
+message("  marsx-qt (GUI) .................... ${BUILD_GUI}")
 if(BUILD_GUI AND ENABLE_IPC)
   set(bitcoin_gui_status ON)
 else()
   set(bitcoin_gui_status OFF)
 endif()
-message("  namecoin-gui (GUI, multiprocess) ..... ${bitcoin_gui_status}")
-message("  namecoin-cli ......................... ${BUILD_CLI}")
-message("  namecoin-tx .......................... ${BUILD_TX}")
-message("  namecoin-util ........................ ${BUILD_UTIL}")
-message("  namecoin-wallet ...................... ${BUILD_WALLET_TOOL}")
-message("  namecoin-chainstate (experimental) ... ${BUILD_UTIL_CHAINSTATE}")
-message("  libnamecoinkernel (experimental) ..... ${BUILD_KERNEL_LIB}")
+message("  marsx-gui (GUI, multiprocess) ..... ${bitcoin_gui_status}")
+message("  marsx-cli ......................... ${BUILD_CLI}")
+message("  marsx-tx .......................... ${BUILD_TX}")
+message("  marsx-util ........................ ${BUILD_UTIL}")
+message("  marsx-wallet ...................... ${BUILD_WALLET_TOOL}")
+message("  marsx-chainstate (experimental) ... ${BUILD_UTIL_CHAINSTATE}")
+message("  libmarsxkernel (experimental) ..... ${BUILD_KERNEL_LIB}")
 message("  kernel-test (experimental) .......... ${BUILD_KERNEL_TEST}")
 message("Optional features:")
 message("  wallet support ...................... ${ENABLE_WALLET}")
@@ -671,9 +671,9 @@ message("  USDT tracing ........................ ${WITH_USDT}")
 message("  QR code (GUI) ....................... ${WITH_QRENCODE}")
 message("  DBus (GUI) .......................... ${WITH_DBUS}")
 message("Tests:")
-message("  test_namecoin ........................ ${BUILD_TESTS}")
-message("  test_namecoin-qt ..................... ${BUILD_GUI_TESTS}")
-message("  bench_namecoin ....................... ${BUILD_BENCH}")
+message("  test_marsx ........................ ${BUILD_TESTS}")
+message("  test_marsx-qt ..................... ${BUILD_GUI_TESTS}")
+message("  bench_marsx ....................... ${BUILD_BENCH}")
 message("  fuzz binary ......................... ${BUILD_FUZZ_BINARY}")
 message("")
 if(CMAKE_CROSSCOMPILING)

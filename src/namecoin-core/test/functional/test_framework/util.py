@@ -31,7 +31,7 @@ SATOSHI_PRECISION = Decimal('0.00000001')
 logger = logging.getLogger("TestFramework.utils")
 
 # Added in Namecoin for easier rebranding to other projects.
-config_file = "namecoin.conf"
+config_file = "marsx.conf"
 
 # Assert functions
 ##################
@@ -323,13 +323,13 @@ def get_binary_paths(config):
     paths = types.SimpleNamespace()
     binaries = {
         "namecoin": "BITCOIN_BIN",
-        "namecoind": "BITCOIND",
-        "bench_namecoin": "BITCOIN_BENCH",
-        "namecoin-cli": "BITCOINCLI",
-        "namecoin-util": "BITCOINUTIL",
-        "namecoin-tx": "BITCOINTX",
-        "namecoin-chainstate": "BITCOINCHAINSTATE",
-        "namecoin-wallet": "BITCOINWALLET",
+        "marsxd": "BITCOIND",
+        "bench_marsx": "BITCOIN_BENCH",
+        "marsx-cli": "BITCOINCLI",
+        "marsx-util": "BITCOINUTIL",
+        "marsx-tx": "BITCOINTX",
+        "marsx-chainstate": "BITCOINCHAINSTATE",
+        "marsx-wallet": "BITCOINWALLET",
     }
     # Set paths to bitcoin core binaries allowing overrides with environment
     # variables.
@@ -613,7 +613,7 @@ def get_temp_default_datadir(temp_dir: pathlib.Path) -> tuple[dict, pathlib.Path
         if platform.system() == "Darwin":
             datadir = temp_dir / "Library/Application Support/Namecoin"
         else:
-            datadir = temp_dir / ".namecoin"
+            datadir = temp_dir / ".marsx"
     return env, datadir
 
 

@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>org.namecoin.namecoind</string>
+	<string>org.marsx.marsxd</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>/usr/local/bin/namecoind</string>
+		<string>/usr/local/bin/marsxd</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>

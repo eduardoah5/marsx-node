@@ -1,16 +1,16 @@
 # It is not recommended to modify this file in-place, because it will
 # be overwritten during package upgrades. If you want to add further
 # options or overwrite existing ones then use
-# $ systemctl edit namecoind.service
+# $ systemctl edit marsxd.service
 # See "man systemd.service" for details.
 
 # Note that almost all daemon options could be specified in
-# /etc/namecoin/namecoin.conf, but keep in mind those explicitly
+# /etc/namecoin/marsx.conf, but keep in mind those explicitly
 # specified as arguments in ExecStart= will override those in the
 # config file.
 
 [Unit]
-Description=Namecoin daemon
+Description=MarsX daemon
 Documentation=https://github.com/namecoin/namecoin-core/blob/master/doc/init.md
 
 # https://www.freedesktop.org/wiki/Software/systemd/NetworkTarget/
@@ -18,9 +18,9 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/bin/namecoind -pid=/run/namecoind/namecoind.pid \
-                             -conf=/etc/namecoin/namecoin.conf \
-                             -datadir=/var/lib/namecoind \
+ExecStart=/usr/bin/marsxd -pid=/run/marsxd/marsxd.pid \
+                             -conf=/etc/namecoin/marsx.conf \
+                             -datadir=/var/lib/marsxd \
                              -startupnotify='systemd-notify --ready' \
                              -shutdownnotify='systemd-notify --stopping'
 
@@ -32,7 +32,7 @@ ExecStartPre=!/bin/chgrp namecoin /etc/namecoin
 
 Type=notify
 NotifyAccess=all
-PIDFile=/run/namecoind/namecoind.pid
+PIDFile=/run/marsxd/marsxd.pid
 
 Restart=on-failure
 TimeoutStartSec=infinity
@@ -41,19 +41,19 @@ TimeoutStopSec=600
 # Directory creation and permissions
 ####################################
 
-# Run as namecoin:namecoin
+# Run as marsx:namecoin
 User=namecoin
 
-# /run/namecoind
-RuntimeDirectory=namecoind
+# /run/marsxd
+RuntimeDirectory=marsxd
 RuntimeDirectoryMode=0710
 
 # /etc/namecoin
 ConfigurationDirectory=namecoin
 ConfigurationDirectoryMode=0710
 
-# /var/lib/namecoind
-StateDirectory=namecoind
+# /var/lib/marsxd
+StateDirectory=marsxd
 StateDirectoryMode=0710
 
 # Hardening measures

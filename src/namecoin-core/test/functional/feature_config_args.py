@@ -436,7 +436,7 @@ class ConfArgsTest(BitcoinTestFramework):
             "be correlated to other connections over Tor. For maximum privacy set -proxyrandomize=1."))
 
     def test_ignored_conf(self):
-        self.log.info('Test error is triggered when the datadir in use contains a namecoin.conf file that would be ignored '
+        self.log.info('Test error is triggered when the datadir in use contains a marsx.conf file that would be ignored '
                       'because a conflicting -conf file argument is passed.')
         node = self.nodes[0]
         with tempfile.NamedTemporaryFile(dir=self.options.tmpdir, mode="wt", delete=False) as temp_conf:
@@ -458,8 +458,8 @@ class ConfArgsTest(BitcoinTestFramework):
         if platform.system() == "Windows":
             return
 
-        self.log.info('Test error is triggered when namecoin.conf in the default data directory sets another datadir '
-                      'and it contains a different namecoin.conf file that would be ignored')
+        self.log.info('Test error is triggered when marsx.conf in the default data directory sets another datadir '
+                      'and it contains a different marsx.conf file that would be ignored')
 
         # Create a temporary directory that will be treated as the default data
         # directory by bitcoind.
@@ -486,7 +486,7 @@ class ConfArgsTest(BitcoinTestFramework):
 
     def test_acceptstalefeeestimates_arg_support(self):
         self.log.info("Test -acceptstalefeeestimates option support")
-        conf_file = self.nodes[0].datadir_path / "namecoin.conf"
+        conf_file = self.nodes[0].datadir_path / "marsx.conf"
         for chain, chain_name in {("main", ""), ("test", "testnet3"), ("signet", "signet"), ("testnet4", "testnet4")}:
             util.write_config(conf_file, n=0, chain=chain_name, extra_config='acceptstalefeeestimates=1\n')
             self.nodes[0].assert_start_raises_init_error(expected_msg=f'Error: acceptstalefeeestimates is not supported on {chain} chain.')

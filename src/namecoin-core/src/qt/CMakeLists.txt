@@ -263,41 +263,41 @@ endif()
 
 add_subdirectory(locale)
 
-add_executable(namecoin-qt
+add_executable(marsx-qt
   main.cpp
   ../init/bitcoin-qt.cpp
 )
 
-add_windows_resources(namecoin-qt res/bitcoin-qt-res.rc)
-add_windows_application_manifest(namecoin-qt)
+add_windows_resources(marsx-qt res/bitcoin-qt-res.rc)
+add_windows_application_manifest(marsx-qt)
 
-target_link_libraries(namecoin-qt
+target_link_libraries(marsx-qt
   core_interface
   bitcoinqt
   bitcoin_node
 )
 
-import_plugins(namecoin-qt)
-install_binary_component(namecoin-qt HAS_MANPAGE)
+import_plugins(marsx-qt)
+install_binary_component(marsx-qt HAS_MANPAGE)
 if(WIN32)
-  set_target_properties(namecoin-qt PROPERTIES WIN32_EXECUTABLE TRUE)
+  set_target_properties(marsx-qt PROPERTIES WIN32_EXECUTABLE TRUE)
 endif()
 
 if(ENABLE_IPC)
-  add_executable(namecoin-gui
+  add_executable(marsx-gui
     main.cpp
     ../init/bitcoin-gui.cpp
   )
-  target_link_libraries(namecoin-gui
+  target_link_libraries(marsx-gui
     core_interface
     bitcoinqt
     bitcoin_node
     bitcoin_ipc
   )
-  import_plugins(namecoin-gui)
-  install_binary_component(namecoin-gui INTERNAL)
+  import_plugins(marsx-gui)
+  install_binary_component(marsx-gui INTERNAL)
   if(WIN32)
-    set_target_properties(namecoin-gui PROPERTIES WIN32_EXECUTABLE TRUE)
+    set_target_properties(marsx-gui PROPERTIES WIN32_EXECUTABLE TRUE)
   endif()
 endif()
 

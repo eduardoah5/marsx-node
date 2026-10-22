@@ -1,36 +1,36 @@
 #!/usr/bin/env bash
 #
-#  namecoind The namecoin core server.
+#  marsxd The namecoin core server.
 #
 #
 # chkconfig: 345 80 20
-# description: namecoind
-# processname: namecoind
+# description: marsxd
+# processname: marsxd
 #
 
 # Source function library.
 . /etc/init.d/functions
 
-# you can override defaults in /etc/sysconfig/namecoind, see below
-if [ -f /etc/sysconfig/namecoind ]; then
-        . /etc/sysconfig/namecoind
+# you can override defaults in /etc/sysconfig/marsxd, see below
+if [ -f /etc/sysconfig/marsxd ]; then
+        . /etc/sysconfig/marsxd
 fi
 
 RETVAL=0
 
-prog=namecoind
-# you can override the lockfile via BITCOIND_LOCKFILE in /etc/sysconfig/namecoind
-lockfile=${BITCOIND_LOCKFILE-/var/lock/subsys/namecoind}
+prog=marsxd
+# you can override the lockfile via BITCOIND_LOCKFILE in /etc/sysconfig/marsxd
+lockfile=${BITCOIND_LOCKFILE-/var/lock/subsys/marsxd}
 
-# namecoind defaults to /usr/bin/namecoind, override with BITCOIND_BIN
-namecoind=${BITCOIND_BIN-/usr/bin/namecoind}
+# marsxd defaults to /usr/bin/marsxd, override with BITCOIND_BIN
+marsxd=${BITCOIND_BIN-/usr/bin/marsxd}
 
-# namecoind opts default to -disablewallet, override with BITCOIND_OPTS
-namecoind_opts=${BITCOIND_OPTS--disablewallet}
+# marsxd opts default to -disablewallet, override with BITCOIND_OPTS
+marsxd_opts=${BITCOIND_OPTS--disablewallet}
 
 start() {
     echo -n $"Starting $prog: "
-    daemon $DAEMONOPTS $namecoind $namecoind_opts
+    daemon $DAEMONOPTS $marsxd $marsxd_opts
     RETVAL=$?
     echo
     [ $RETVAL -eq 0 ] && touch $lockfile

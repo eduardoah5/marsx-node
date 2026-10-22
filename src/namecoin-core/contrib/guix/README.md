@@ -1,6 +1,6 @@
-# Bootstrappable Namecoin Core Builds
+# Bootstrappable MarsX Builds
 
-This directory contains the files necessary to perform bootstrappable Namecoin
+This directory contains the files necessary to perform bootstrappable MarsX
 Core builds.
 
 [Bootstrappability][b17e] furthers our binary security guarantees by allowing us
@@ -57,7 +57,7 @@ and examples](#common-guix-build-invocation-patterns-and-examples) section below
 before starting a build. For a full list of customization options, see the
 [recognized environment variables][env-vars-list] section.*
 
-To build Namecoin Core reproducibly with all default options, invoke the
+To build MarsX reproducibly with all default options, invoke the
 following from the top of a clean repository:
 
 ```sh
@@ -80,7 +80,7 @@ crucial differences:
     * _**DETACHED_SIGS_REPO**_
 
       Set the directory where detached codesignatures can be found for the current
-      Namecoin Core version being built.
+      MarsX version being built.
 
       _REQUIRED environment variable_
 
@@ -158,8 +158,8 @@ depends tree so that you can do something like:
 env SOURCES_PATH="$HOME/depends-SOURCES_PATH" BASE_CACHE="$HOME/depends-BASE_CACHE" SDK_PATH="$HOME/macOS-SDKs" ./contrib/guix/guix-build
 ```
 
-This is especially helpful if you build both Bitcoin Core and Namecoin Core,
-since it will let Bitcoin and Namecoin share the caches and SDKs.
+This is especially helpful if you build both Bitcoin Core and MarsX,
+since it will let Bitcoin and MarsX share the caches and SDKs.
 
 Note that the paths that these environment variables point to **must be
 directories**, and **NOT symlinks to directories**.
