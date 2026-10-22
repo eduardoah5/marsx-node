@@ -679,9 +679,9 @@ public:
         m_assumeutxo_data = {
             {   // For use by unit tests
                 .height = 110,
-                .hash_serialized = AssumeutxoHash{uint256{"b952555c8ab81fec46f3d4253b7af256d766ceb39fb7752b9d18cdf4a0141327"}},
+                .hash_serialized = AssumeutxoHash{uint256{"b304299459ff9fce68b0f3223642474c179db88df69b1228240a5d60ee838d1d"}},
                 .m_chain_tx_count = 111,
-                .blockhash = uint256{"6af6e65bb41853e9258547b949f44ad1808c42657f99a2f89bce4b3d67a327d9"},
+                .blockhash = uint256{"63187c6599abafa23c5a3a1645b4ee9d6cb49d8b12764d4e9487c064affdbbc8"},
             },
             {
                 // For use by fuzz target src/test/fuzz/utxo_snapshot.cpp

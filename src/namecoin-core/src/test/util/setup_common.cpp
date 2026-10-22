@@ -394,9 +394,11 @@ TestChain100Setup::TestChain100Setup(
         LOCK(::cs_main);
         // Regtest tip after 100 blocks. Coinbases have no name outputs, and
         // the block version carries AuxPoW chain id 0x4D58.
+        // Regtest tip after 100 blocks. Coinbases pay the era-1 MarsX subsidy,
+        // and the block version carries AuxPoW chain id 0x4D58.
         assert(
             m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString() ==
-            "2f0cf91fe62e3338ac5acc162d69c71325e8df5e930a37ba3e589f82feee5824");
+            "29ad863898208d6be64e1247b08ab7e7f55075d1aa5480141ce6208c4e95cbb3");
     }
 }
 

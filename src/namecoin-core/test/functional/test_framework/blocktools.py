@@ -174,6 +174,29 @@ def script_BIP34_coinbase_height(height):
     return CScript([CScriptNum(height)])
 
 
+# MarsX era rewards in base units. Height 0 is era 1. Matches MarsXBlockSubsidy.
+MARSX_ERA_LENGTH = 170_000
+MARSX_ERA_SUBSIDY = (
+    174_985_000,
+    139_988_000,
+    111_990_400,
+    89_592_320,
+    71_673_856,
+)
+MARSX_FINAL_BLOCK_BONUS = 972_080_000
+MARSX_SUBSIDY_BLOCK_COUNT = MARSX_ERA_LENGTH * len(MARSX_ERA_SUBSIDY)
+
+
+def marsx_subsidy(height):
+    """Nominal MarsX block subsidy, including the final-block bonus."""
+    if height < 0 or height >= MARSX_SUBSIDY_BLOCK_COUNT:
+        return 0
+    value = MARSX_ERA_SUBSIDY[height // MARSX_ERA_LENGTH]
+    if height == MARSX_SUBSIDY_BLOCK_COUNT - 1:
+        value += MARSX_FINAL_BLOCK_BONUS
+    return value
+
+
 def create_coinbase(height, pubkey=None, *, script_pubkey=None, extra_output_script=None, fees=0, nValue=50, halving_period=REGTEST_RETARGET_PERIOD):
     """Create a coinbase transaction.
 
@@ -181,16 +204,21 @@ def create_coinbase(height, pubkey=None, *, script_pubkey=None, extra_output_scr
     otherwise an anyone-can-spend output.
 
     If extra_output_script is given, make a 0-value output to that
-    script. This is useful to pad block weight/sigops as needed. """
+    script. This is useful to pad block weight/sigops as needed.
+
+    nValue=50 (the historical default) selects the MarsX era subsidy.
+    Any other nValue is still interpreted as a whole-coin amount.
+    halving_period is unused and kept so existing callers still import.
+    """
+    del halving_period
     coinbase = CTransaction()
     coinbase.nLockTime = height - 1
     coinbase.vin.append(CTxIn(NULL_OUTPOINT, script_BIP34_coinbase_height(height), MAX_SEQUENCE_NONFINAL))
     coinbaseoutput = CTxOut()
-    coinbaseoutput.nValue = nValue * COIN
     if nValue == 50:
-        halvings = int(height / halving_period)
-        coinbaseoutput.nValue >>= halvings
-        coinbaseoutput.nValue += fees
+        coinbaseoutput.nValue = marsx_subsidy(height) + fees
+    else:
+        coinbaseoutput.nValue = nValue * COIN
     if pubkey is not None:
         coinbaseoutput.scriptPubKey = key_to_p2pk_script(pubkey)
     elif script_pubkey is not None:

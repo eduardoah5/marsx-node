@@ -21,49 +21,44 @@
 
 BOOST_FIXTURE_TEST_SUITE(validation_tests, TestingSetup)
 
-static void TestBlockSubsidyHalvings(const Consensus::Params& consensusParams)
-{
-    int maxHalvings = 64;
-    CAmount nInitialSubsidy = 50 * COIN;
-
-    CAmount nPreviousSubsidy = nInitialSubsidy * 2; // for height == 0
-    BOOST_CHECK_EQUAL(nPreviousSubsidy, nInitialSubsidy * 2);
-    for (int nHalvings = 0; nHalvings < maxHalvings; nHalvings++) {
-        int nHeight = nHalvings * consensusParams.nSubsidyHalvingInterval;
-        CAmount nSubsidy = GetBlockSubsidy(nHeight, consensusParams);
-        BOOST_CHECK(nSubsidy <= nInitialSubsidy);
-        BOOST_CHECK_EQUAL(nSubsidy, nPreviousSubsidy / 2);
-        nPreviousSubsidy = nSubsidy;
-    }
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(maxHalvings * consensusParams.nSubsidyHalvingInterval, consensusParams), 0);
-}
-
-static void TestBlockSubsidyHalvings(int nSubsidyHalvingInterval)
-{
-    Consensus::Params consensusParams;
-    consensusParams.nSubsidyHalvingInterval = nSubsidyHalvingInterval;
-    TestBlockSubsidyHalvings(consensusParams);
-}
-
 BOOST_AUTO_TEST_CASE(block_subsidy_test)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
-    TestBlockSubsidyHalvings(chainParams->GetConsensus()); // As in main
-    TestBlockSubsidyHalvings(150); // As in regtest
-    TestBlockSubsidyHalvings(1000); // Just another interval
+    const auto& consensus = chainParams->GetConsensus();
+
+    // Era boundaries. Height 0 is treated as the first era-1 block (TBD:
+    // genesis is unspendable, but it is included in this schedule).
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(0, consensus), MARSX_ERA_SUBSIDY[0]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_ERA_LENGTH - 1, consensus), MARSX_ERA_SUBSIDY[0]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[1]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(2 * MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[2]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(3 * MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[3]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(4 * MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[4]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT - 2, consensus), MARSX_ERA_SUBSIDY[4]);
+
+    // The 850,000th reward block pays the era-5 reward plus 9.72080.
+    const CAmount last = GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT - 1, consensus);
+    BOOST_CHECK_EQUAL(last, MARSX_ERA_SUBSIDY[4] + MARSX_FINAL_BLOCK_BONUS);
+
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT, consensus), 0);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(-1, consensus), 0);
 }
 
 BOOST_AUTO_TEST_CASE(subsidy_limit_test)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const auto& consensus = chainParams->GetConsensus();
     CAmount nSum = 0;
-    for (int nHeight = 0; nHeight < 14000000; nHeight += 1000) {
-        CAmount nSubsidy = GetBlockSubsidy(nHeight, chainParams->GetConsensus());
-        BOOST_CHECK(nSubsidy <= 50 * COIN);
-        nSum += nSubsidy * 1000;
+    for (int nHeight = 0; nHeight < MARSX_SUBSIDY_BLOCK_COUNT; ++nHeight) {
+        const CAmount nSubsidy = GetBlockSubsidy(nHeight, consensus);
+        BOOST_CHECK(MoneyRange(nSubsidy));
+        nSum += nSubsidy;
         BOOST_CHECK(MoneyRange(nSum));
     }
-    BOOST_CHECK_EQUAL(nSum, CAmount{2099999997690000});
+    // Exactly 1,000,000 MarsX, in base units.
+    BOOST_CHECK_EQUAL(nSum, CAmount{100000000000000});
+    BOOST_CHECK_EQUAL(nSum, MAX_MONEY);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT, consensus), 0);
 }
 
 BOOST_AUTO_TEST_CASE(signet_parse_tests)
@@ -142,11 +137,11 @@ BOOST_AUTO_TEST_CASE(test_assumeutxo)
     }
 
     const auto out110 = *params->AssumeutxoForHeight(110);
-    BOOST_CHECK_EQUAL(out110.hash_serialized.ToString(), "b952555c8ab81fec46f3d4253b7af256d766ceb39fb7752b9d18cdf4a0141327");
+    BOOST_CHECK_EQUAL(out110.hash_serialized.ToString(), "b304299459ff9fce68b0f3223642474c179db88df69b1228240a5d60ee838d1d");
     BOOST_CHECK_EQUAL(out110.m_chain_tx_count, 111U);
 
-    const auto out110_2 = *params->AssumeutxoForBlockhash(uint256{"6af6e65bb41853e9258547b949f44ad1808c42657f99a2f89bce4b3d67a327d9"});
-    BOOST_CHECK_EQUAL(out110_2.hash_serialized.ToString(), "b952555c8ab81fec46f3d4253b7af256d766ceb39fb7752b9d18cdf4a0141327");
+    const auto out110_2 = *params->AssumeutxoForBlockhash(uint256{"63187c6599abafa23c5a3a1645b4ee9d6cb49d8b12764d4e9487c064affdbbc8"});
+    BOOST_CHECK_EQUAL(out110_2.hash_serialized.ToString(), "b304299459ff9fce68b0f3223642474c179db88df69b1228240a5d60ee838d1d");
     BOOST_CHECK_EQUAL(out110_2.m_chain_tx_count, 111U);
 }
 
