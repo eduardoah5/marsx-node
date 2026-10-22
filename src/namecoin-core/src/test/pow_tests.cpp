@@ -216,12 +216,28 @@ BOOST_AUTO_TEST_CASE(ChainParams_TESTNET_sanity)
     sanity_check_chainparams(*m_node.args, ChainType::TESTNET);
 }
 
-/*
 BOOST_AUTO_TEST_CASE(ChainParams_TESTNET4_sanity)
 {
     sanity_check_chainparams(*m_node.args, ChainType::TESTNET4);
 }
-*/
+
+BOOST_AUTO_TEST_CASE(testnet_pow_limit_easier_than_mainnet)
+{
+    const auto main = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const auto test = CreateChainParams(*m_node.args, ChainType::TESTNET);
+    const auto test4 = CreateChainParams(*m_node.args, ChainType::TESTNET4);
+    const arith_uint256 main_limit{UintToArith256(main->GetConsensus().powLimit)};
+    const arith_uint256 test_limit{UintToArith256(test->GetConsensus().powLimit)};
+    const arith_uint256 test4_limit{UintToArith256(test4->GetConsensus().powLimit)};
+    // A larger limit is easier. The private-testnet floor stays strictly
+    // easier than mainnet, and must not be copied onto mainnet.
+    BOOST_CHECK(test_limit > main_limit);
+    BOOST_CHECK(test4_limit == test_limit);
+    // One Antminer S9 (~14 TH/s) finds this target in well under 925 s.
+    const arith_uint256 s9_hashes_per_block{arith_uint256{14000000000000ULL} * 925};
+    const arith_uint256 work{(~arith_uint256{0}) / test_limit};
+    BOOST_CHECK(work < s9_hashes_per_block);
+}
 
 BOOST_AUTO_TEST_CASE(ChainParams_SIGNET_sanity)
 {

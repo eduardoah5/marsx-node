@@ -212,6 +212,9 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
+        // Private-testnet floor. Easier than mainnet so one Antminer S9
+        // (~14 TH/s) finds a block immediately. Do not copy this onto mainnet.
+        // Exact nBits is TBD.
         consensus.powLimit = uint256{"0000000fffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
         // 925 s is the integer stand-in for 1/96 sol (88775/96 ~ 924.74 s). TBD.
         // Retarget every 2,880 blocks. 925*2880 divides evenly.
@@ -318,7 +321,8 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        consensus.powLimit = uint256{"00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
+        // Same easy floor as testnet. Do not copy this onto mainnet. TBD.
+        consensus.powLimit = uint256{"0000000fffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
         // 925 s is the integer stand-in for 1/96 sol (88775/96 ~ 924.74 s). TBD.
         // Retarget every 2,880 blocks. 925*2880 divides evenly.
         consensus.nPowTargetTimespan = 925 * 2880;
