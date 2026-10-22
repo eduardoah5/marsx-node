@@ -497,10 +497,15 @@ BOOST_AUTO_TEST_CASE(marsx_auxpow_versionbits)
     // Classic BIP9 top bits still count, including for the versionbits unit tests.
     BOOST_CHECK(checker.Condition(VERSIONBITS_TOP_BITS | (1 << 13)));
 
-    const auto main = CreateChainParams(*m_node.args, ChainType::MAIN);
-    const auto& main_dep = main->GetConsensus().vDeployments[Consensus::DEPLOYMENT_TESTDUMMY];
-    BOOST_CHECK_EQUAL(main_dep.period, 1308);
-    BOOST_CHECK_EQUAL(main_dep.threshold, 1047);
+    for (const ChainType chain_type : {ChainType::MAIN, ChainType::TESTNET, ChainType::TESTNET4, ChainType::SIGNET}) {
+        const auto params = CreateChainParams(*m_node.args, chain_type);
+        const auto& testdummy = params->GetConsensus().vDeployments[Consensus::DEPLOYMENT_TESTDUMMY];
+        const auto& taproot = params->GetConsensus().vDeployments[Consensus::DEPLOYMENT_TAPROOT];
+        BOOST_CHECK_EQUAL(testdummy.period, 1344);
+        BOOST_CHECK_EQUAL(testdummy.threshold, 1076);
+        BOOST_CHECK_EQUAL(taproot.period, 1344);
+        BOOST_CHECK_EQUAL(taproot.threshold, 1076);
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

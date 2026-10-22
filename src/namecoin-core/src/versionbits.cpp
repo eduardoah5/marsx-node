@@ -302,9 +302,9 @@ private:
     const Consensus::Params& m_params;
     std::array<ThresholdConditionCache, Consensus::MAX_VERSION_BITS_DEPLOYMENTS>& m_caches;
     int m_bit;
-    // 80% of 1,308 blocks (14 sols at the 925 s spacing). TBD vs 1,344.
-    int period{1308};
-    int threshold{1047};
+    // 80% of 1,344 blocks (14 sols). 0.8 * 1,344 = 1,075.2, rounded up to 1,076.
+    int period{1344};
+    int threshold{1076};
 
 public:
     explicit WarningBitsConditionChecker(const CChainParams& chainparams, std::array<ThresholdConditionCache, Consensus::MAX_VERSION_BITS_DEPLOYMENTS>& caches, int bit)

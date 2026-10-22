@@ -112,14 +112,16 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1047; // 80% of 1,308. TBD vs a 1,344-block window.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1308; // 14 sols at 925 s. TBD vs 1,344.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
 
         // Taproot (BIPs 340-342) is active from genesis on every MarsX network.
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
 
         // No Namecoin checkpoint. A new chain has no minimum work and no
         // assumed-valid block.
@@ -225,16 +227,16 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1047; // 80% of 1,308. TBD vs a 1,344-block window.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1308; // 14 sols at 925 s. TBD vs 1,344.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
 
         // Taproot (BIPs 340-342) is active from genesis on every MarsX network.
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1047; // 80% of 1,308. TBD vs a 1,344-block window.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1308; // 14 sols at 925 s. TBD vs 1,344.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
 
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};
@@ -337,16 +339,16 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1047; // 80% of 1,308. TBD vs a 1,344-block window.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1308; // 14 sols at 925 s. TBD vs 1,344.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
 
         // Deployment of Taproot (BIPs 340-342)
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1047; // 80% of 1,308. TBD vs a 1,344-block window.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1308; // 14 sols at 925 s. TBD vs 1,344.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
 
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};
@@ -480,16 +482,16 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1047; // 80% of 1,308. TBD vs a 1,344-block window.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1308; // 14 sols at 925 s. TBD vs 1,344.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
 
         // Activation of Taproot (BIPs 340-342)
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1047; // 80% of 1,308. TBD vs a 1,344-block window.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1308; // 14 sols at 925 s. TBD vs 1,344.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
 
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
