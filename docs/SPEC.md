@@ -121,7 +121,7 @@ Who runs the first nodes is Satoshi-style, exactly one node at launch (confirmed
 
 Staking is a lock transaction. Voting weight is 1 coin = 1 vote. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 10 sols. Unstaking takes effect after a delay of 1 sol. Vote weight is snapshotted at the start of the notice period for that proposal.
 
-There is no council. A person may submit any number of entries and proposals. A suggested deposit and a suggested cap of 5 concurrent proposals are unresolved. See [Open questions](#open-questions).
+There is no council. A person may submit any number of entries and proposals. The proposal deposit is none, confirmed 22 October 2026: no amount is locked when submitting a proposal, like Bitcoin BIPs. A suggested cap of 5 concurrent proposals is unresolved. See [Open questions](#open-questions).
 
 A proposal contains all of the following:
 
@@ -195,7 +195,7 @@ The following are locked forever and are outside governance changes:
 2. **Mainnet starting difficulty.** The starting difficulty and any launch ramp. Mainnet must not launch at the test-network floor (a single Antminer S9 finding blocks quickly).
 3. **Network constants.** Non-mainnet magic bytes and ports, who runs the DNS seeder, and fixed seed addresses. DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. The default signet challenge and its derived magic `49 be 89 f4` are set. Values must not reuse Bitcoin's.
 4. **AuxPoW chain ID.** Confirmed `0x4D58` (ASCII "MX") on every network.
-5. **Proposal deposit and concurrency.** A refundable proposal deposit, and a limit of 5 concurrent proposals, have been suggested. Neither is a settled rule. The settled rule remains that there is no per-person cap and no council.
+5. **Concurrent proposals.** A limit of 5 concurrent proposals has been suggested and is not settled. The proposal deposit is none (confirmed). The settled rule remains that there is no per-person cap and no council.
 6. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
 7. **Pool concentration.** Merge-mining may concentrate hash rate in pools that already mine the parent chain.
 8. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
