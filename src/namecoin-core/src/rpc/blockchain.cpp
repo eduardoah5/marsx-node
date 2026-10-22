@@ -2631,11 +2631,11 @@ static RPCHelpMan scanblocks()
             scan_result_abort,
         },
         RPCExamples{
-            HelpExampleCli("scanblocks", "start '[\"addr(rmx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy46yx5hu)\"]' 300000") +
-            HelpExampleCli("scanblocks", "start '[\"addr(rmx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy46yx5hu)\"]' 100 150 basic") +
+            HelpExampleCli("scanblocks", "start '[\"addr(rmarsx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy43v0pjl)\"]' 300000") +
+            HelpExampleCli("scanblocks", "start '[\"addr(rmarsx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy43v0pjl)\"]' 100 150 basic") +
             HelpExampleCli("scanblocks", "status") +
-            HelpExampleRpc("scanblocks", "\"start\", [\"addr(rmx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy46yx5hu)\"], 300000") +
-            HelpExampleRpc("scanblocks", "\"start\", [\"addr(rmx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy46yx5hu)\"], 100, 150, \"basic\"") +
+            HelpExampleRpc("scanblocks", "\"start\", [\"addr(rmarsx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy43v0pjl)\"], 300000") +
+            HelpExampleRpc("scanblocks", "\"start\", [\"addr(rmarsx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy43v0pjl)\"], 100, 150, \"basic\"") +
             HelpExampleRpc("scanblocks", "\"status\"")
         },
         [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue

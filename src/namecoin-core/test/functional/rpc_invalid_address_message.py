@@ -11,26 +11,26 @@ from test_framework.util import (
     assert_raises_rpc_error,
 )
 
-BECH32_VALID = 'rmx1qtmp74ayg7p24uslctssvjm06q5phz4yr3hsj0f'
-BECH32_VALID_UNKNOWN_WITNESS = 'rmx1p424q38yfdp'
-BECH32_VALID_CAPITALS = 'rmx1qtmp74ayg7p24uslctssvjm06q5phz4yr3hsj0f'.upper()
-BECH32_VALID_MULTISIG = 'rmx1qdg3myrgvzw7ml9q0ejxhlkyxm7vl9r56yzkfgvzclrf4hkpx9yfqaur9hx'
+BECH32_VALID = 'rmarsx1qtmp74ayg7p24uslctssvjm06q5phz4yr6le822'
+BECH32_VALID_UNKNOWN_WITNESS = 'rmarsx1p424qrln96f'
+BECH32_VALID_CAPITALS = 'rmarsx1qtmp74ayg7p24uslctssvjm06q5phz4yr6le822'.upper()
+BECH32_VALID_MULTISIG = 'rmarsx1qdg3myrgvzw7ml9q0ejxhlkyxm7vl9r56yzkfgvzclrf4hkpx9yfqlm73l0'
 
-BECH32_INVALID_BECH32 = 'rmx1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vq8xtwew'
-BECH32_INVALID_BECH32M = 'rmx1qw508d6qejxtdg4y5r3zarvary0c5xw7kxlne7g'
-BECH32_INVALID_VERSION = 'rmx130xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqwwpqfq'
-BECH32_INVALID_SIZE = 'rmx1s0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7v8n0nx0muaewav253tapn8'
-BECH32_INVALID_V0_SIZE = 'rmx1qw508d6qejxtdg4y5r3zarvary0c5xw7kqq6aey80'
+BECH32_INVALID_BECH32 = 'rmarsx1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vq9pk638'
+BECH32_INVALID_BECH32M = 'rmarsx1qw508d6qejxtdg4y5r3zarvary0c5xw7kdh6vmt'
+BECH32_INVALID_VERSION = 'rmarsx130xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqvfu5pf'
+BECH32_INVALID_SIZE = 'rmarsx1s0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7v8n0nx0muaewav253dhvrd'
+BECH32_INVALID_V0_SIZE = 'rmarsx1qw508d6qejxtdg4y5r3zarvary0c5xw7kqqlv2rwp'
 BECH32_INVALID_PREFIX = 'bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7k7grplx'
-# Regtest HRP is rmx. These were ncrt1 fixtures; a string has to start with the
-# network HRP before Bech32 errors (length, checksum, character) are reported.
-BECH32_TOO_LONG = 'rmx1' + 'q' * 104
-BECH32_ONE_ERROR = 'rmx1qtmp74aug7p24uslctssvjm06q5phz4yr3hsj0f'
-BECH32_ONE_ERROR_CAPITALS = 'rmx1qtmp74aug7p24uslctssvjm06q5phz4yr3hsj0f'.upper()
-BECH32_TWO_ERRORS = 'rmx1qtmp74ayg7p24uslctssvjm06q5phz4ys3hsj0f'
-BECH32_NO_SEPARATOR = 'rmxqtmp74ayg7p24uslctssvjm06q5phz4yr3hsj0f'
-BECH32_INVALID_CHAR = 'rmx1q04oldschfnwystcqnsvyfpj23mpsg3jcedq9xv'
-BECH32_MULTISIG_TWO_ERRORS = 'rmx1qdg3myrg8zw7ml9q0ejxhlkyxm7vl9r56yzkfgvzclrf4hkpx9yfqaur9hx'
+# Regtest HRP is rmarsx. A string has to start with the network HRP before
+# Bech32 errors (length, checksum, character) are reported.
+BECH32_TOO_LONG = 'rmarsx1' + 'q' * 104
+BECH32_ONE_ERROR = 'rmarsx1qtmp74aug7p24uslctssvjm06q5phz4yr6le822'
+BECH32_ONE_ERROR_CAPITALS = 'rmarsx1qtmp74aug7p24uslctssvjm06q5phz4yr6le822'.upper()
+BECH32_TWO_ERRORS = 'rmarsx1qtmp74ayg7p24uslctssvjm06q5phz4ys6le822'
+BECH32_NO_SEPARATOR = 'rmarsxqtmp74ayg7p24uslctssvjm06q5phz4yr6le822'
+BECH32_INVALID_CHAR = 'rmarsx1q04oldschfnwystcqnsvyfpj23mpsg3jcedq9xv'
+BECH32_MULTISIG_TWO_ERRORS = 'rmarsx1qdg3myrg8zw7ml9q0ejxhlkyxm7vl9r56yzkfgvzclrf4hkpx9yfqlm73l0'
 
 BASE58_VALID = 'mipcBbFg9gMiCh81Kj8tqqdgoZub1ZJRfn'
 BASE58_INVALID_PREFIX = '17VZNX1SN5NtKa8UQFxwQbFeFc3iqRYhem'
@@ -70,12 +70,12 @@ class InvalidAddressErrorMessageTest(BitcoinTestFramework):
         self.check_invalid(BECH32_INVALID_VERSION, 'Invalid Bech32 address witness version')
         self.check_invalid(BECH32_INVALID_V0_SIZE, "Invalid Bech32 v0 address program size (21 bytes), per BIP141")
         self.check_invalid(BECH32_TOO_LONG, 'Bech32 string too long', list(range(90, len(BECH32_TOO_LONG))))
-        self.check_invalid(BECH32_ONE_ERROR, 'Invalid Bech32 checksum', [11])
-        self.check_invalid(BECH32_TWO_ERRORS, 'Invalid Bech32 checksum', [36])
-        self.check_invalid(BECH32_ONE_ERROR_CAPITALS, 'Invalid Bech32 checksum', [11])
+        self.check_invalid(BECH32_ONE_ERROR, 'Invalid Bech32 checksum', [14])
+        self.check_invalid(BECH32_TWO_ERRORS, 'Invalid Bech32 checksum', [39])
+        self.check_invalid(BECH32_ONE_ERROR_CAPITALS, 'Invalid Bech32 checksum', [14])
         self.check_invalid(BECH32_NO_SEPARATOR, 'Missing separator')
-        self.check_invalid(BECH32_INVALID_CHAR, 'Invalid Base 32 character', [7])
-        self.check_invalid(BECH32_MULTISIG_TWO_ERRORS, 'Invalid Bech32 checksum', [12])
+        self.check_invalid(BECH32_INVALID_CHAR, 'Invalid Base 32 character', [10])
+        self.check_invalid(BECH32_MULTISIG_TWO_ERRORS, 'Invalid Bech32 checksum', [15])
 
         # Valid Bech32
         self.check_valid(BECH32_VALID)

@@ -119,12 +119,17 @@ static std::string DummyAddress(const CChainParams &params)
         // Invalid checksum, same shape as the other dummy addresses.
         addr = "tmarsx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzg5ctp";
         break;
-    case ChainType::SIGNET:
     case ChainType::TESTNET4:
-        addr = "tmx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq5y2rks";
+        // Invalid checksum. Testnet4 addresses would otherwise start with t4marsx1.
+        addr = "t4marsx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq2aldqg";
+        break;
+    case ChainType::SIGNET:
+        // Invalid checksum. Signet addresses would otherwise start with smarsx1.
+        addr = "smarsx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqlngsh";
         break;
     case ChainType::REGTEST:
-        addr = "rmx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3v0fae";
+        // Invalid checksum. Regtest addresses would otherwise start with rmarsx1.
+        addr = "rmarsx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqntja4j";
         break;
     } // no default case, so the compiler can warn about missing cases
     assert(!addr.empty());

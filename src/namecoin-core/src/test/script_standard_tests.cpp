@@ -505,9 +505,9 @@ BOOST_AUTO_TEST_CASE(bech32_hrp_per_chain)
     };
     check(ChainType::MAIN, "marsx");
     check(ChainType::TESTNET, "tmarsx");
-    check(ChainType::TESTNET4, "tmx");
-    check(ChainType::SIGNET, "tmx");
-    check(ChainType::REGTEST, "rmx");
+    check(ChainType::TESTNET4, "t4marsx");
+    check(ChainType::SIGNET, "smarsx");
+    check(ChainType::REGTEST, "rmarsx");
     SelectParams(ChainType::MAIN);
 }
 

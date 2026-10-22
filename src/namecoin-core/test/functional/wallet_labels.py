@@ -187,13 +187,13 @@ class WalletLabelsTest(BitcoinTestFramework):
         node.createwallet(wallet_name='watch_only', disable_private_keys=True)
         wallet_watch_only = node.get_wallet_rpc('watch_only')
         BECH32_VALID = {
-            '✔️_VER15_PROG40': 'rmx10qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqa9rnj3',
-            '✔️_VER16_PROG03': 'rmx1sqqqqqjyv874',
-            '✔️_VER16_PROB02': 'rmx1sqqqqz0s0xv',
+            '✔️_VER15_PROG40': 'rmarsx10qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqukh62g',
+            '✔️_VER16_PROG03': 'rmarsx1sqqqqqvhftst',
+            '✔️_VER16_PROB02': 'rmarsx1sqqqqsh8r3y',
         }
         BECH32_INVALID = {
-            '❌_VER15_PROG41': 'rmx1sqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqegdu2r',
-            '❌_VER16_PROB01': 'rmx1sqq44ya4e',
+            '❌_VER15_PROG41': 'rmarsx1sqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqew836f',
+            '❌_VER16_PROB01': 'rmarsx1sqqj3awy8',
         }
         for l in BECH32_VALID:
             ad = BECH32_VALID[l]

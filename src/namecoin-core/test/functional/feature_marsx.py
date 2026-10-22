@@ -141,7 +141,7 @@ class MarsXConsensusTest(BitcoinTestFramework):
         assert ERA1.as_tuple().exponent >= -8
 
         regtest_addr = self.nodes[0].getnewaddress()
-        assert regtest_addr.startswith("rmx1")
+        assert regtest_addr.startswith("rmarsx1")
         main_addr = program_to_witness(0, "11" * 20, main=True)
         assert main_addr.startswith("marsx1")
         # Regtest does not treat a mainnet marsx1 address as valid.
