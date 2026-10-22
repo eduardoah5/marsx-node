@@ -63,6 +63,7 @@ Whether the genesis block is one of the 850,000 reward blocks, and whether its o
 - Standalone mining is valid as well. A block may carry a parent proof or stand on its own double-SHA256 work.
 - MarsX difficulty is independent of the parent chain's difficulty.
 - MarsX uses AuxPoW chain ID `0x4D58` (ASCII "MX"), confirmed on every network, so parent-chain work cannot be replayed onto another merge-mined chain.
+- Merge-mining with Bitcoin through standard AuxPoW is confirmed. It stays standard, with no extras on top. That choice is miner-friendly: predictable work for existing Bitcoin ASICs, steady difficulty, and no surprise rule changes that would orphan blocks.
 - Node RPCs include `createauxblock`, `submitauxblock`, and `getblocktemplate`.
 
 Test-network minimum difficulty is low enough that a single Antminer S9 can find blocks quickly. Mainnet must not launch at that test-network difficulty. The mainnet starting difficulty and any launch ramp are unresolved. See [Open questions](#open-questions).
