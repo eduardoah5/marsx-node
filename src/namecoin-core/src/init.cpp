@@ -1679,8 +1679,8 @@ bool AppInitMain(NodeContext& node, interfaces::BlockAndHeaderTipInfo* tip_info)
             return InitError(strprintf(_("User Agent comment (%s) contains unsafe characters."), cmt));
         uacomments.push_back(cmt);
     }
-    // BIP14 user agent. Version token is the launch date, not CLIENT_VERSION.
-    // "MarsX 10/26/2026" is not used: spaces and slashes break BIP14 parsing.
+    // Confirmed BIP14 user agent /MarsX:10.26.2026/. The version token is the
+    // launch date, not CLIENT_VERSION.
     strSubVersion = FormatSubVersion(UA_NAME, "10.26.2026", uacomments);
     if (strSubVersion.size() > MAX_SUBVERSION_LENGTH) {
         return InitError(strprintf(_("Total length of network version string (%i) exceeds maximum length (%i). Reduce the number or size of uacomments."),

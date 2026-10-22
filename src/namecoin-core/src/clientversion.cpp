@@ -21,9 +21,8 @@ using util::Join;
  * for both marsxd and marsx-qt, to make it harder for attackers to
  * target servers or GUI users specifically.
  *
- * The BIP14 user agent is /MarsX:10.26.2026/ (launch date), not
- * CLIENT_VERSION. Eduardo asked for the literal "MarsX 10/26/2026";
- * spaces and slashes are not used because they break BIP14 parsing.
+ * The BIP14 user agent is confirmed as /MarsX:10.26.2026/ (launch date),
+ * not CLIENT_VERSION.
  */
 const std::string UA_NAME("MarsX");
 

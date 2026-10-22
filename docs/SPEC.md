@@ -10,7 +10,7 @@ MarsX is a planned fork of the current stable Bitcoin Core release. Binaries, pa
 | Binaries | `marsxd`, `marsx-cli`, `marsx-qt` |
 | Data directory | `~/.marsx` |
 | Config file | `marsx.conf` |
-| User agent | `/MarsX:x.y.z/` |
+| User agent | `/MarsX:10.26.2026/` (confirmed) |
 
 Amounts below are MarsX unless marked as base units. Consensus amounts are integer base units only (see [Addresses and units](#addresses-and-units)).
 

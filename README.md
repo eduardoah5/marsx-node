@@ -11,7 +11,7 @@ The full settled specification is in [docs/SPEC.md](docs/SPEC.md).
 - Binaries: `marsxd`, `marsx-cli`, `marsx-qt`
 - Data directory: `~/.marsx`
 - Config file: `marsx.conf`
-- User agent: `/MarsX:x.y.z/`
+- User agent: `/MarsX:10.26.2026/` (confirmed)
 - Supply: exactly 1,000,000 MarsX. Issuance ends in 2051, about 24.9 years after launch.
 - Block interval: 1/96 of a Mars sol. A sol is 88,775 seconds, so the target spacing is about 924.74 seconds (about 15.4 minutes), and there are 96 blocks per sol.
 - Difficulty: retarget every 2,880 blocks (30 sols), with at most a 10% change up or down.
