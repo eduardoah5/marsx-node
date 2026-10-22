@@ -52,11 +52,9 @@ Integer base units are authoritative. 1 MarsX = 100,000,000 base units. The era 
 
 The settled hundredths-place era totals for eras 4 and 5 are 152,306.94 and 121,845.56. The exact products are 152,306.94400000 and 121,845.55520000. Exact sum of all five eras: 99,999,027,920,000 base units = 999,990.27920000 MarsX.
 
-The final reward block pays its era-5 subsidy and adds the 9.72080 bonus (972,080,000 base units). That brings the minted supply to 100,000,000,000,000 base units, which is exactly 1,000,000.00000000 MarsX. Every later block has subsidy 0.
+The final reward block is height 850,000. It pays the era-5 subsidy and adds the 9.72080 bonus (972,080,000 base units). That brings the minted supply to 100,000,000,000,000 base units, which is exactly 1,000,000.00000000 MarsX. Every later block has subsidy 0.
 
-Genesis does not count toward the 850,000 reward blocks (confirmed). Reward blocks are heights 1 through 850,000: era 1 is 1..170,000, era 2 is 170,001..340,000, era 3 is 340,001..510,000, era 4 is 510,001..680,000, and era 5 is 680,001..850,000. The 9.72080 bonus belongs on height 850,000. The genesis coinbase stays unspendable (confirmed).
-
-`MarsXBlockSubsidy` does not use that map yet. It still pays the era reward on heights 0..849,999 (`nHeight / 170,000`) and adds the bonus at height 849,999. Height 850,000 pays 0. Those consensus values were not changed. The function sum over heights 0..849,999 is exactly 1,000,000 MarsX. ConnectBlock does not add the genesis coinbase to the UTXO set, so the spendable subsidy under the current function is 999,998.25015 MarsX. Shifting the same per-block amounts onto heights 1..850,000, with the bonus at height 850,000, also sums to 1,000,000 MarsX. The genesis coinbase value stays 1.74985, so that shift does not change the genesis hash.
+Genesis does not count toward the 850,000 reward blocks (confirmed). Reward blocks are heights 1 through 850,000: era 1 is 1..170,000, era 2 is 170,001..340,000, era 3 is 340,001..510,000, era 4 is 510,001..680,000, and era 5 is 680,001..850,000. The 9.72080 bonus is paid at height 850,000. `GetBlockSubsidy(0)` is 0. The genesis coinbase stays unspendable (confirmed). Its serialized output is still 1.74985 MarsX, so the genesis hash is unchanged, and ConnectBlock does not add that output to the UTXO set.
 
 ## Proof of work and merge-mining
 
@@ -89,7 +87,7 @@ Test-network minimum difficulty is low enough that a single Antminer S9 can find
 - Launch date: 26 October 2026.
 - Genesis block timestamp: `1792972800`, which is 2026-10-26 00:00:00 UTC.
 - Coinbase message: `10/26/2026 Mars doesn't care if you're ready`.
-- The genesis output pays 1.74985 MarsX (174,985,000 base units), equal to the era-1 per-block reward.
+- The genesis output is 1.74985 MarsX (174,985,000 base units). That value is not a reward-schedule payment. `GetBlockSubsidy(0)` is 0. The amount stays in the block so the genesis hash does not change.
 - The genesis coinbase is unspendable (confirmed). The output is OP_RETURN, it is not added to the UTXO set, and it has no pubkey. The mined nonce and hash stay as they are.
 
 The `10/26/2026` prefix in the coinbase message is self-asserted. See [Open questions](#open-questions).

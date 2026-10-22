@@ -26,22 +26,27 @@ BOOST_AUTO_TEST_CASE(block_subsidy_test)
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& consensus = chainParams->GetConsensus();
 
-    // Current code, not the confirmed height map. Confirmed reward blocks are
-    // heights 1..850,000, with the bonus at 850,000. These checks still
-    // describe heights 0..849,999, including an era-1 amount at height 0.
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(0, consensus), MARSX_ERA_SUBSIDY[0]);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_ERA_LENGTH - 1, consensus), MARSX_ERA_SUBSIDY[0]);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[1]);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(2 * MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[2]);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(3 * MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[3]);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(4 * MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[4]);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT - 2, consensus), MARSX_ERA_SUBSIDY[4]);
+    // Height 0 is genesis and pays no reward.
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(0, consensus), 0);
+    // Era 1 is heights 1..170,000. Each later era starts on the next height.
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(1, consensus), MARSX_ERA_SUBSIDY[0]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[0]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_ERA_LENGTH + 1, consensus), MARSX_ERA_SUBSIDY[1]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(2 * MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[1]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(2 * MARSX_SUBSIDY_ERA_LENGTH + 1, consensus), MARSX_ERA_SUBSIDY[2]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(3 * MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[2]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(3 * MARSX_SUBSIDY_ERA_LENGTH + 1, consensus), MARSX_ERA_SUBSIDY[3]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(4 * MARSX_SUBSIDY_ERA_LENGTH, consensus), MARSX_ERA_SUBSIDY[3]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(4 * MARSX_SUBSIDY_ERA_LENGTH + 1, consensus), MARSX_ERA_SUBSIDY[4]);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT - 1, consensus), MARSX_ERA_SUBSIDY[4]);
 
-    // The 850,000th reward block pays the era-5 reward plus 9.72080.
-    const CAmount last = GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT - 1, consensus);
+    // The bonus is paid at height 850,000, on top of the era-5 reward.
+    BOOST_CHECK_EQUAL(MARSX_SUBSIDY_BLOCK_COUNT, 850000);
+    const CAmount last = GetBlockSubsidy(850000, consensus);
     BOOST_CHECK_EQUAL(last, MARSX_ERA_SUBSIDY[4] + MARSX_FINAL_BLOCK_BONUS);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT, consensus), last);
 
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT, consensus), 0);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT + 1, consensus), 0);
     BOOST_CHECK_EQUAL(GetBlockSubsidy(-1, consensus), 0);
 }
 
@@ -50,16 +55,19 @@ BOOST_AUTO_TEST_CASE(subsidy_limit_test)
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& consensus = chainParams->GetConsensus();
     CAmount nSum = 0;
-    for (int nHeight = 0; nHeight < MARSX_SUBSIDY_BLOCK_COUNT; ++nHeight) {
+    // Heights 1..850,000. Height 0 is excluded and pays 0.
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(0, consensus), 0);
+    for (int nHeight = 1; nHeight <= MARSX_SUBSIDY_BLOCK_COUNT; ++nHeight) {
         const CAmount nSubsidy = GetBlockSubsidy(nHeight, consensus);
         BOOST_CHECK(MoneyRange(nSubsidy));
         nSum += nSubsidy;
         BOOST_CHECK(MoneyRange(nSum));
     }
-    // Exactly 1,000,000 MarsX, in base units.
+    // Exactly 1,000,000 MarsX, in base units, including the bonus at 850,000.
     BOOST_CHECK_EQUAL(nSum, CAmount{100000000000000});
     BOOST_CHECK_EQUAL(nSum, MAX_MONEY);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT, consensus), 0);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(850000, consensus), MARSX_ERA_SUBSIDY[4] + MARSX_FINAL_BLOCK_BONUS);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(MARSX_SUBSIDY_BLOCK_COUNT + 1, consensus), 0);
 }
 
 BOOST_AUTO_TEST_CASE(signet_parse_tests)

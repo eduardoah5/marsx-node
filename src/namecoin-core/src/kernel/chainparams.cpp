@@ -64,7 +64,7 @@ static CBlock CreateGenesisBlock(const CScript& genesisInputScript, const CScrip
  * OP_RETURN, and ConnectBlock skips the genesis transaction. Genesis does
  * not count toward the 850,000 reward blocks (confirmed). The coinbase value
  * below stays the era-1 amount so the genesis hash does not change.
- * MarsXBlockSubsidy still pays that amount at height 0.
+ * GetBlockSubsidy(0) is 0; this output is not a reward-schedule payment.
  *
  * nVersion is base version 4 with confirmed AuxPoW chain id 0x4D58.
  * The top 16 bits stay 0x4D58 (0x4D580004).

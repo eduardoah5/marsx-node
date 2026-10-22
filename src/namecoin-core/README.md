@@ -18,9 +18,8 @@ What is MarsX?
 - **Difficulty retarget:** every 2,880 blocks, with at most a ±10% change
 - **Supply:** 1,000,000 MarsX, issued over 5 eras of 170,000 blocks each
   (1.74985, 1.39988, 1.11990400, 0.89592320 and 0.71673856 per block; the
-  final reward block adds a 9.72080 bonus). Reward blocks are heights
-  1..850,000. Genesis does not count. The subsidy function still pays
-  heights 0..849,999. After that, miners earn fees only.
+  final reward block, height 850,000, adds a 9.72080 bonus). Reward blocks
+  are heights 1..850,000. Genesis does not count. After that, miners earn fees only.
 - **Units:** ticker `MarsX`, 8 decimal places
 - **Addresses:** Bech32 with the `mx` prefix (`tmx` testnet, `rmx` regtest).
   Taproot is active from genesis.
