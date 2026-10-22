@@ -46,12 +46,10 @@ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHead
         return pindexLast->nBits;
     }
 
-    /* Adapt the retargeting interval after merge-mining start
-       according to the changed Namecoin rules.  */
+    // One difficulty window, counting the first block of the period.
+    // Namecoin lengthened this lookback after its AuxPoW start. MarsX
+    // does not.
     int nBlocksBack = params.DifficultyAdjustmentInterval() - 1;
-    if (pindexLast->nHeight >= params.nAuxpowStartHeight
-        && (pindexLast->nHeight + 1 > params.DifficultyAdjustmentInterval()))
-        nBlocksBack = params.DifficultyAdjustmentInterval();
 
     // Go back by what we want to be 14 days worth of blocks
     int nHeightFirst = pindexLast->nHeight - nBlocksBack;

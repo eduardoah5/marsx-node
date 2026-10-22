@@ -392,12 +392,11 @@ TestChain100Setup::TestChain100Setup(
 
     {
         LOCK(::cs_main);
-        // Regtest tip after 100 blocks on the Namecoin genesis and chain id,
-        // with no name transactions in the coinbases. The previous Namecoin
-        // hash included those name outputs.
+        // Regtest tip after 100 blocks. Coinbases have no name outputs, and
+        // the block version carries AuxPoW chain id 0x4D58.
         assert(
             m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString() ==
-            "0aa0fbd9de018e4458aee9c9e7e9dac28ce376bb723f408c3c7a0f93cd8bad5c");
+            "2f0cf91fe62e3338ac5acc162d69c71325e8df5e930a37ba3e589f82feee5824");
     }
 }
 

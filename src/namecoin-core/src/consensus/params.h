@@ -159,6 +159,13 @@ struct Params {
         return std::numeric_limits<int>::max();
     }
 
+    /**
+     * AuxPoW chain id written into the block version.
+     * 0x4D58 is ASCII "MX". TBD: confirm this id is unused by other
+     * merge-mined chains before mainnet.
+     */
+    static constexpr int32_t MARSX_AUXPOW_CHAIN_ID{0x4D58};
+
     /** Auxpow parameters */
     int32_t nAuxpowChainId;
     int nAuxpowStartHeight;

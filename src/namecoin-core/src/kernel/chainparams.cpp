@@ -126,10 +126,11 @@ public:
         consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000000a88f4530bb8eaceaffde5c50"};
         consensus.defaultAssumeValid = uint256{"46c38b14b25fef782cc454cac284b720f58ad414d2c323a980ede420da6affcf"}; // 815'000
 
-        consensus.nAuxpowChainId = 0x0001;
-        consensus.nAuxpowStartHeight = 19200;
+        consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
+        consensus.nAuxpowStartHeight = 0;
         consensus.fStrictChainId = true;
-        consensus.nLegacyBlocksBefore = 19200;
+        // Standalone SHA-256 blocks stay valid. -1 means every height.
+        consensus.nLegacyBlocksBefore = -1;
 
         /**
          * The message start string is designed to be unlikely to occur in normal data.
@@ -244,8 +245,8 @@ public:
         consensus.defaultAssumeValid = uint256{"bc66fc22b8a2988bdc519c4c6aa431bb57201e5102ad8b8272fcde2937b4d2f7"}; // 233,100
 
         consensus.nAuxpowStartHeight = 0;
-        consensus.nAuxpowChainId = 0x0001;
-        consensus.fStrictChainId = false;
+        consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
+        consensus.fStrictChainId = true;
         consensus.nLegacyBlocksBefore = -1;
 
         pchMessageStart[0] = 0xfa;
@@ -338,6 +339,11 @@ public:
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.enforce_BIP94 = true;
         consensus.fPowNoRetargeting = false;
+        consensus.nAuxpowStartHeight = 0;
+        consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
+        consensus.fStrictChainId = true;
+        consensus.nLegacyBlocksBefore = -1;
+        consensus.nMinDifficultySince = 0;
 
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
@@ -503,9 +509,9 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 2016;
 
         consensus.nAuxpowStartHeight = 0;
-        consensus.nAuxpowChainId = 0x0001;
+        consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
-        consensus.nLegacyBlocksBefore = 0;
+        consensus.nLegacyBlocksBefore = -1;
 
         // message start is defined as the first 4 bytes of the sha256d of the block script
         HashWriter h{};
@@ -602,9 +608,9 @@ public:
         consensus.defaultAssumeValid = uint256{};
 
         consensus.nAuxpowStartHeight = 0;
-        consensus.nAuxpowChainId = 0x0001;
+        consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
-        consensus.nLegacyBlocksBefore = 0;
+        consensus.nLegacyBlocksBefore = -1;
 
         pchMessageStart[0] = 0xfa;
         pchMessageStart[1] = 0xbf;
@@ -661,7 +667,7 @@ public:
                 .height = 110,
                 .hash_serialized = AssumeutxoHash{uint256{"b952555c8ab81fec46f3d4253b7af256d766ceb39fb7752b9d18cdf4a0141327"}},
                 .m_chain_tx_count = 111,
-                .blockhash = uint256{"5a106e913a3526ddaa7083773dccde1d76804aec0084e977684731967b858616"},
+                .blockhash = uint256{"6af6e65bb41853e9258547b949f44ad1808c42657f99a2f89bce4b3d67a327d9"},
             },
             {
                 // For use by fuzz target src/test/fuzz/utxo_snapshot.cpp
