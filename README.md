@@ -1,0 +1,25 @@
+# MarsX
+
+MarsX is a planned Bitcoin Core fork with a fixed supply of exactly 1,000,000 MarsX. This repository is the documentation-only skeleton for that node. It holds the settled parameters and placeholders. It does not contain Bitcoin Core source.
+
+**Status: pre-alpha, skeleton only.**
+
+The full settled specification is in [docs/SPEC.md](docs/SPEC.md).
+
+## Parameters
+
+- Binaries: `marsxd`, `marsx-cli`, `marsx-qt`
+- Data directory: `~/.marsx`
+- Config file: `marsx.conf`
+- User agent: `/MarsX:x.y.z/`
+- Supply: exactly 1,000,000 MarsX. Issuance ends in 2051, about 24.9 years after launch.
+- Block interval: 1/96 of a Mars sol. A sol is 88,775 seconds, so the target spacing is about 924.74 seconds (about 15.4 minutes), and there are 96 blocks per sol.
+- Difficulty: retarget every 2,880 blocks (30 sols), with at most a 10% change up or down.
+- Proof of work: double SHA-256. Namecoin-style AuxPoW merge-mining is consensus-valid from genesis. Standalone mining remains valid.
+- Blocks: 1 MB raw / 4,000,000 weight units. Coinbase maturity is 100 blocks (about 25.7 hours).
+- Addresses: Bech32 and Bech32m. Human-readable parts are `mx` (mainnet), `tmx` (testnet), and `rmx` (regtest). Amounts use 8 decimal places (1 MarsX = 100,000,000 base units).
+- Launch: 26 October 2026. Genesis timestamp `1792972800` (2026-10-26 00:00:00 UTC).
+
+Node source will live in [`src/`](src/README.md), forked from the current stable Bitcoin Core release. Network magic bytes, ports, and seeds are still TODO and must be distinct from Bitcoin.
+
+Licensed under the MIT License (see [LICENSE](LICENSE)).

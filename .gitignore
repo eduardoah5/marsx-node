@@ -1,0 +1,117 @@
+# MarsX — C++ Bitcoin Core-style autotools / CMake build artifacts.
+# Documentation and the MIT LICENSE stay tracked.
+
+# Build directories
+/build/
+/build-*/
+/out/
+/cmake-build-*/
+/CMakeFiles/
+**/CMakeFiles/
+/Testing/
+**/Testing/
+autom4te.cache/
+.deps/
+.libs/
+
+# Autotools / CMake generated files
+Makefile
+Makefile.in
+aclocal.m4
+config.cache
+config.log
+config.status
+config.guess
+config.sub
+configure
+configure~
+libtool
+stamp-h1
+stamp-h1.in
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+compile_commands.json
+CMakeUserPresets.json
+CMakeLists.txt.user
+*.pc
+
+# Object files, libraries, and other compiler output
+*.o
+*.obj
+*.lo
+*.la
+*.lai
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.out
+*.dirstamp
+*.gcda
+*.gcno
+*.gcov
+*.gcov.*
+*.info
+
+# Node binaries
+marsxd
+marsx-cli
+marsx-qt
+
+# depends/ build outputs (packaged sources under depends/ stay eligible to commit)
+depends/built/
+depends/work/
+depends/sources/
+depends/sdk-sources/
+depends/hosts/
+depends/x86_64*/
+depends/i686*/
+depends/mips*/
+depends/arm*/
+depends/aarch64*/
+depends/riscv32*/
+depends/riscv64*/
+depends/*.tar.gz
+depends/*.zip
+depends/*.log
+
+# Test caches and generated test output
+test/cache/
+**/test/cache/
+qa/cache/
+qa/pull-tester/tests_config.py
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.trs
+
+# Editor and IDE files
+*~
+*.swp
+*.swo
+*.swn
+.*.swp
+.vscode/
+.idea/
+*.kdev4
+.directory
+*.orig
+*.rej
+.project
+.cproject
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# OS junk
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
