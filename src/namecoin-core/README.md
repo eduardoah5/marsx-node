@@ -15,7 +15,7 @@ What does it do?
 
 * Securely record and transfer arbitrary names (keys).
 * Attach a value (data) to the names (up to 520 bytes, more in the future).
-* Transact namecoins, the digital currency (ℕ, NMC).
+* Transact MarsX, the digital currency.
 
 Namecoin was the first fork of Bitcoin and still is one of the most innovative altcoins. It was first to implement merged mining and a decentralized DNS. Namecoin squares Zooko's Triangle!
 

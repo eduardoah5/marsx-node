@@ -31,9 +31,9 @@ QList<BitcoinUnit> BitcoinUnits::availableUnits()
 QString BitcoinUnits::longName(Unit unit)
 {
     switch (unit) {
-    case Unit::BTC: return QString("NMC");
-    case Unit::mBTC: return QString("mNMC");
-    case Unit::uBTC: return QString::fromUtf8("µNMC");
+    case Unit::BTC: return QString("MarsX");
+    case Unit::mBTC: return QString("mMarsX");
+    case Unit::uBTC: return QString::fromUtf8("µMarsX");
     case Unit::SAT: return QString("Satoshi (sat)");
     } // no default case, so the compiler can warn about missing cases
     assert(false);
@@ -44,7 +44,7 @@ QString BitcoinUnits::shortName(Unit unit)
     switch (unit) {
     case Unit::BTC: return longName(unit);
     case Unit::mBTC: return longName(unit);
-    case Unit::uBTC: return QString("bits");
+    case Unit::uBTC: return QString::fromUtf8("µMarsX");
     case Unit::SAT: return QString("sat");
     } // no default case, so the compiler can warn about missing cases
     assert(false);
