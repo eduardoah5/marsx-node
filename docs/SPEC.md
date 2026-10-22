@@ -62,7 +62,7 @@ Whether the genesis block is one of the 850,000 reward blocks, and whether its o
 - AuxPoW merge-mining (Namecoin-style) with Bitcoin or other SHA-256 parents is required and consensus-valid from genesis.
 - Standalone mining is valid as well. A block may carry a parent proof or stand on its own double-SHA256 work.
 - MarsX difficulty is independent of the parent chain's difficulty.
-- MarsX uses a unique AuxPoW chain ID so parent-chain work cannot be replayed onto another merge-mined chain. The ID value is TODO. See [Open questions](#open-questions).
+- MarsX uses AuxPoW chain ID `0x4D58` (ASCII "MX"), confirmed on every network, so parent-chain work cannot be replayed onto another merge-mined chain.
 - Node RPCs include `createauxblock`, `submitauxblock`, and `getblocktemplate`.
 
 Test-network minimum difficulty is low enough that a single Antminer S9 can find blocks quickly. Mainnet must not launch at that test-network difficulty. The mainnet starting difficulty and any launch ramp are unresolved. See [Open questions](#open-questions).
@@ -177,7 +177,7 @@ The following are locked forever and are outside governance changes:
 2. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
 3. **Mainnet starting difficulty.** The starting difficulty and any launch ramp. Mainnet must not launch at the test-network floor (a single Antminer S9 finding blocks quickly).
 4. **Network constants.** Magic bytes, ports, and the operators of DNS and fixed seeds. Values must not reuse Bitcoin's.
-5. **AuxPoW chain ID.** The unique chain ID is required; the value is not chosen.
+5. **AuxPoW chain ID.** Confirmed `0x4D58` (ASCII "MX") on every network.
 6. **Signaling window length.** About 1,308 blocks (two Earth weeks at the target spacing) versus 1,344 blocks (14 sols).
 7. **Fallback timing.** The 2-sol wait and the 7-sol (672-block) grace on the coin-stake fallback are unconfirmed.
 8. **Proposal deposit and concurrency.** A refundable proposal deposit, and a limit of 5 concurrent proposals, have been suggested. Neither is a settled rule. The settled rule remains that there is no per-person cap and no council.

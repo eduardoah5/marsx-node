@@ -161,8 +161,7 @@ struct Params {
 
     /**
      * AuxPoW chain id written into the block version.
-     * 0x4D58 is ASCII "MX". TBD: confirm this id is unused by other
-     * merge-mined chains before mainnet.
+     * Confirmed 0x4D58 (ASCII "MX") on every network.
      */
     static constexpr int32_t MARSX_AUXPOW_CHAIN_ID{0x4D58};
 

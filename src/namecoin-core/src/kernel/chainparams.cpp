@@ -64,7 +64,8 @@ static CBlock CreateGenesisBlock(const CScript& genesisInputScript, const CScrip
  * transaction, so the reward is unspendable. Height 0 is still inside the
  * 850,000-block issuance window. TBD.
  *
- * nVersion is base version 4 with AuxPoW chain id 0x4D58.
+ * nVersion is base version 4 with confirmed AuxPoW chain id 0x4D58.
+ * The top 16 bits stay 0x4D58 (0x4D580004).
  */
 static constexpr uint32_t MARSX_GENESIS_TIME = 1792972800;
 static constexpr int32_t MARSX_GENESIS_VERSION = 0x4D580004;
