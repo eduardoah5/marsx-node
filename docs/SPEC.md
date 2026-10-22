@@ -115,7 +115,7 @@ Launch operator: Eduardo is the initial operator and sole miner of MarsX for the
 
 Consensus code does not restrict who can mine. The sole-miner period is operational: nodes and seeds stay unpublished or private. It is not enforced on-chain.
 
-Who runs the first nodes is Satoshi-style, the same as Bitcoin (confirmed, 22 October 2026). The original node runs from Eduardo's machine. The network grows from people who choose to run nodes themselves. No one is assigned or appointed.
+Who runs the first nodes is Satoshi-style, exactly one node at launch (confirmed, 22 October 2026). At launch there is exactly one node, Eduardo's own machine. No additional seed nodes run by anyone else on day one. Others may join later by choosing to run nodes; no one assigned.
 
 ## Governance
 

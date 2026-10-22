@@ -68,9 +68,10 @@ Development Status
 MarsX is pre-launch. The code is under active development on the
 `marsx-adaptation` branch. Testnet and signet parameters may still change.
 
-Who runs the first nodes is Satoshi-style, confirmed. The original node runs
-from Eduardo's machine. The network grows from people who choose to run nodes
-themselves. No one is assigned or appointed.
+Who runs the first nodes is Satoshi-style, exactly one node at launch
+(confirmed, 22 October 2026). At launch there is exactly one node, Eduardo's
+own machine. No additional seed nodes run by anyone else on day one. Others
+may join later by choosing to run nodes; no one assigned.
 
 License
 -------
