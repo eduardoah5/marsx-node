@@ -17,7 +17,7 @@ The full settled specification is in [docs/SPEC.md](docs/SPEC.md).
 - Difficulty: retarget every 2,880 blocks (30 sols), with at most a 10% change up or down. Both are confirmed.
 - Proof of work: double SHA-256. Namecoin-style AuxPoW is required on every block after genesis. Genesis is the only block without an AuxPoW header.
 - Blocks: 1 MB raw / 4,000,000 weight units. Coinbase maturity is 100 blocks (about 25.7 hours).
-- Addresses: Bech32 and Bech32m. Human-readable parts are `mx` (mainnet), `tmx` (testnet), and `rmx` (regtest). Amounts use 8 decimal places (1 MarsX = 100,000,000 base units).
+- Addresses: Bech32 and Bech32m. Human-readable parts are `mx` (mainnet), `tmx` (testnet), and `rmx` (regtest). The ticker `MarsX` is confirmed. Amounts use 8 decimal places (1 MarsX = 100,000,000 base units).
 - Launch: 26 October 2026. Genesis timestamp `1792972800` (2026-10-26 00:00:00 UTC).
 
 Node source will live in [`src/`](src/README.md), forked from the current stable Bitcoin Core release. DNS seeds are `seed.marsx2051.com` (mainnet) and `testnet-seed.marsx2051.com` (testnet and testnet4). Those hostnames still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. The default signet challenge is the 1-of-2 script in [docs/SPEC.md](docs/SPEC.md); `marsxd -signet` derives magic `49 be 89 f4`. Non-mainnet magic bytes and ports other than that derived signet magic are still TODO and must be distinct from Bitcoin.

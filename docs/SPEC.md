@@ -80,7 +80,7 @@ Test-network minimum difficulty is low enough that a single Antminer S9 can find
 - Human-readable part (HRP): `mx` on mainnet, `tmx` on testnet, `rmx` on regtest.
 - The wallet does not create or use legacy Base58 addresses.
 - Display and consensus use 8 decimal places.
-- 1 MarsX = 100,000,000 base units. Consensus values are integers in those base units.
+- The ticker is `MarsX`, confirmed. 1 MarsX = 100,000,000 base units. Consensus values are integers in those base units.
 
 ## Genesis
 
