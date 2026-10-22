@@ -51,7 +51,7 @@ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHead
     // does not.
     int nBlocksBack = params.DifficultyAdjustmentInterval() - 1;
 
-    // Go back by what we want to be 14 days worth of blocks
+    // Go back by one retarget window (2,880 blocks at the 925 s spacing).
     int nHeightFirst = pindexLast->nHeight - nBlocksBack;
     assert(nHeightFirst >= 0);
     const CBlockIndex* pindexFirst = pindexLast->GetAncestor(nHeightFirst);
@@ -65,12 +65,15 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
     if (params.fPowNoRetargeting)
         return pindexLast->nBits;
 
-    // Limit adjustment step
+    // Limit adjustment step to 10% in either direction.
+    // TBD: 925-second spacing is the integer stand-in for 88775/96 (~924.74 s).
     int64_t nActualTimespan = pindexLast->GetBlockTime() - nFirstBlockTime;
-    if (nActualTimespan < params.nPowTargetTimespan/4)
-        nActualTimespan = params.nPowTargetTimespan/4;
-    if (nActualTimespan > params.nPowTargetTimespan*4)
-        nActualTimespan = params.nPowTargetTimespan*4;
+    const int64_t nMinTimespan = params.nPowTargetTimespan * 9 / 10;
+    const int64_t nMaxTimespan = params.nPowTargetTimespan * 11 / 10;
+    if (nActualTimespan < nMinTimespan)
+        nActualTimespan = nMinTimespan;
+    if (nActualTimespan > nMaxTimespan)
+        nActualTimespan = nMaxTimespan;
 
     // Retarget
     const arith_uint256 bnPowLimit = UintToArith256(params.powLimit);
@@ -104,8 +107,8 @@ bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t heig
     if (params.fPowAllowMinDifficultyBlocks) return true;
 
     if (height % params.DifficultyAdjustmentInterval() == 0) {
-        int64_t smallest_timespan = params.nPowTargetTimespan/4;
-        int64_t largest_timespan = params.nPowTargetTimespan*4;
+        int64_t smallest_timespan = params.nPowTargetTimespan * 9 / 10;
+        int64_t largest_timespan = params.nPowTargetTimespan * 11 / 10;
 
         const arith_uint256 pow_limit = UintToArith256(params.powLimit);
         arith_uint256 observed_new_target;

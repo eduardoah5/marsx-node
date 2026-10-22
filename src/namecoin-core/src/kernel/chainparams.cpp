@@ -101,8 +101,10 @@ public:
         consensus.SegwitHeight = 475000;
         consensus.MinBIP9WarningHeight = 477016; // segwit activation height + miner confirmation window
         consensus.powLimit = uint256{"00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
-        consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
-        consensus.nPowTargetSpacing = 10 * 60;
+        // 925 s is the integer stand-in for 1/96 sol (88775/96 ~ 924.74 s). TBD.
+        // Retarget every 2,880 blocks. 925*2880 divides evenly.
+        consensus.nPowTargetTimespan = 925 * 2880;
+        consensus.nPowTargetSpacing = 925;
         consensus.fPowAllowMinDifficultyBlocks = false;
         consensus.enforce_BIP94 = false;
         consensus.fPowNoRetargeting = false;
@@ -216,8 +218,10 @@ public:
         consensus.SegwitHeight = 232000;
         consensus.MinBIP9WarningHeight = 234016; // segwit activation height + miner confirmation window
         consensus.powLimit = uint256{"0000000fffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
-        consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
-        consensus.nPowTargetSpacing = 10 * 60;
+        // 925 s is the integer stand-in for 1/96 sol (88775/96 ~ 924.74 s). TBD.
+        // Retarget every 2,880 blocks. 925*2880 divides evenly.
+        consensus.nPowTargetTimespan = 925 * 2880;
+        consensus.nPowTargetSpacing = 925;
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.nMinDifficultySince = 1394838000; // 15 Mar 2014
         consensus.fPowNoRetargeting = false;
@@ -335,8 +339,10 @@ public:
         consensus.SegwitHeight = 1;
         consensus.MinBIP9WarningHeight = 0;
         consensus.powLimit = uint256{"00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
-        consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
-        consensus.nPowTargetSpacing = 10 * 60;
+        // 925 s is the integer stand-in for 1/96 sol (88775/96 ~ 924.74 s). TBD.
+        // Retarget every 2,880 blocks. 925*2880 divides evenly.
+        consensus.nPowTargetTimespan = 925 * 2880;
+        consensus.nPowTargetSpacing = 925;
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.enforce_BIP94 = true;
         consensus.fPowNoRetargeting = false;
@@ -489,8 +495,10 @@ public:
         consensus.BIP66Height = 1;
         consensus.CSVHeight = 1;
         consensus.SegwitHeight = 1;
-        consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
-        consensus.nPowTargetSpacing = 10 * 60;
+        // 925 s is the integer stand-in for 1/96 sol (88775/96 ~ 924.74 s). TBD.
+        // Retarget every 2,880 blocks. 925*2880 divides evenly.
+        consensus.nPowTargetTimespan = 925 * 2880;
+        consensus.nPowTargetSpacing = 925;
         consensus.fPowAllowMinDifficultyBlocks = false;
         consensus.enforce_BIP94 = false;
         consensus.fPowNoRetargeting = false;
@@ -595,8 +603,9 @@ public:
         consensus.SegwitHeight = 0; // Always active unless overridden
         consensus.MinBIP9WarningHeight = 0;
         consensus.powLimit = uint256{"7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
-        consensus.nPowTargetTimespan = 24 * 60 * 60; // one day
-        consensus.nPowTargetSpacing = 10 * 60;
+        // Same 925 s spacing as the other networks. Regtest does not retarget.
+        consensus.nPowTargetTimespan = 925 * 2880;
+        consensus.nPowTargetSpacing = 925;
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.nMinDifficultySince = 0;
         consensus.enforce_BIP94 = opts.enforce_bip94;
