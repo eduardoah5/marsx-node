@@ -1,0 +1,186 @@
+# MarsX specification
+
+Status: **pre-alpha, skeleton only.** This document is the settled MarsX spec in one place. It is a design record. It is not an implementation, and this repository does not contain Bitcoin Core source.
+
+MarsX is a planned fork of the current stable Bitcoin Core release. Binaries, paths, and the user agent are:
+
+| Item | Value |
+| --- | --- |
+| Name | MarsX |
+| Binaries | `marsxd`, `marsx-cli`, `marsx-qt` |
+| Data directory | `~/.marsx` |
+| Config file | `marsx.conf` |
+| User agent | `/MarsX:x.y.z/` |
+
+Amounts below are MarsX unless marked as base units. Consensus amounts are integer base units only (see [Addresses and units](#addresses-and-units)).
+
+## Consensus and timing
+
+- One Mars sol is 88,775 seconds.
+- Target block spacing is 1/96 sol, which is 88,775 / 96 ≈ 924.74 seconds (about 15.4 minutes).
+- There are 96 blocks per sol.
+- Difficulty retargets every 2,880 blocks, which is 30 sols.
+- Each retarget may raise or lower difficulty by at most 10% of the previous difficulty.
+- Launch is 26 October 2026. Issuance runs until 2051, about 24.9 years after launch.
+- A Mars year for governance is 668 sols, which is 64,128 blocks.
+
+## Issuance
+
+The supply cap is exactly 1,000,000 MarsX. Issuance is five eras of 170,000 reward blocks each, for 850,000 reward blocks. After those blocks the subsidy is 0. Miners keep all transaction fees, and fees are their sole income after 2051.
+
+Per-block rewards and the settled era totals:
+
+| Era | Reward blocks | Reward per block | Settled era total |
+| --- | ---: | ---: | ---: |
+| 1 | 170,000 | 1.74985 | 297,474.50 |
+| 2 | 170,000 | 1.39988 | 237,979.60 |
+| 3 | 170,000 | 1.11990400 | 190,383.68 |
+| 4 | 170,000 | 0.89592320 | 152,306.94 |
+| 5 | 170,000 | 0.71673856 | 121,845.56 |
+
+The exact sum of the five era rewards, counted in integer base units, is **999,990.27920** MarsX. In the table above, the era-4 and era-5 totals are those products rounded to the hundredth of a MarsX (152,306.94 and 121,845.56). The final reward block adds a **9.72080** MarsX bonus. 999,990.27920 + 9.72080 = 1,000,000 exactly.
+
+Integer base units are authoritative. 1 MarsX = 100,000,000 base units. The era rewards convert as follows, and each era total is `reward × 170,000`:
+
+| Era | Base units per block | Exact era total (base units) | Exact era total (MarsX) |
+| --- | ---: | ---: | ---: |
+| 1 | 174,985,000 | 29,747,450,000,000 | 297,474.50000000 |
+| 2 | 139,988,000 | 23,797,960,000,000 | 237,979.60000000 |
+| 3 | 111,990,400 | 19,038,368,000,000 | 190,383.68000000 |
+| 4 | 89,592,320 | 15,230,694,400,000 | 152,306.94400000 |
+| 5 | 71,673,856 | 12,184,555,520,000 | 121,845.55520000 |
+
+The settled hundredths-place era totals for eras 4 and 5 are 152,306.94 and 121,845.56. The exact products are 152,306.94400000 and 121,845.55520000. Exact sum of all five eras: 99,999,027,920,000 base units = 999,990.27920000 MarsX.
+
+The final reward block pays its era-5 subsidy and adds the 9.72080 bonus (972,080,000 base units). That brings the minted supply to 100,000,000,000,000 base units, which is exactly 1,000,000.00000000 MarsX. Every later block has subsidy 0.
+
+Whether the genesis block is one of the 850,000 reward blocks, and whether its output is spendable, is unresolved. See [Open questions](#open-questions).
+
+## Proof of work and merge-mining
+
+- Proof of work is double SHA-256.
+- AuxPoW merge-mining (Namecoin-style) with Bitcoin or other SHA-256 parents is required and consensus-valid from genesis.
+- Standalone mining is valid as well. A block may carry a parent proof or stand on its own double-SHA256 work.
+- MarsX difficulty is independent of the parent chain's difficulty.
+- MarsX uses a unique AuxPoW chain ID so parent-chain work cannot be replayed onto another merge-mined chain. The ID value is TODO. See [Open questions](#open-questions).
+- Node RPCs include `createauxblock`, `submitauxblock`, and `getblocktemplate`.
+
+Test-network minimum difficulty is low enough that a single Antminer S9 can find blocks quickly. Mainnet must not launch at that test-network difficulty. The mainnet starting difficulty and any launch ramp are unresolved. See [Open questions](#open-questions).
+
+## Blocks
+
+- Maximum raw block size is 1 MB.
+- Maximum block weight is 4,000,000 weight units (4M).
+- Coinbase maturity is 100 blocks, about 25.7 hours at the target spacing.
+
+## Addresses and units
+
+- Wallet addresses are Bech32 and Bech32m.
+- Human-readable part (HRP): `mx` on mainnet, `tmx` on testnet, `rmx` on regtest.
+- The wallet does not create or use legacy Base58 addresses.
+- Display and consensus use 8 decimal places.
+- 1 MarsX = 100,000,000 base units. Consensus values are integers in those base units.
+
+## Genesis
+
+- Launch date: 26 October 2026.
+- Genesis block timestamp: `1792972800`, which is 2026-10-26 00:00:00 UTC.
+- Coinbase message: `10/26/2026 Mars doesn't care if you're ready`.
+- The genesis output pays 1.74985 MarsX (174,985,000 base units), equal to the era-1 per-block reward.
+- The genesis nonce is found by mining. This skeleton does not fix a nonce.
+
+The `10/26/2026` prefix in the coinbase message is self-asserted. See [Open questions](#open-questions).
+
+## Network
+
+Magic bytes, P2P and RPC ports, DNS seeds, and fixed seeds are **TODO**. Operators have not chosen them.
+
+Those constants must be distinct from Bitcoin's. Mainnet, testnet, and regtest each need their own values, and none of them may reuse a Bitcoin magic value, port, or seed set.
+
+The test network uses the low minimum difficulty described under [Proof of work and merge-mining](#proof-of-work-and-merge-mining).
+
+## Governance
+
+Staking is a lock transaction. Voting weight is 1 coin = 1 vote. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 10 sols. Unstaking takes effect after a delay of 1 sol. Vote weight is snapshotted at the start of the notice period for that proposal.
+
+There is no council. A person may submit any number of entries and proposals. A suggested deposit and a suggested cap of 5 concurrent proposals are unresolved. See [Open questions](#open-questions).
+
+A proposal contains all of the following:
+
+- the parameter or rule being changed
+- the new value
+- the rationale
+- the exact code change
+- the release hash
+
+**Standard path.** Notice lasts 2 sols. The approval vote lasts 100 blocks and passes at 80% of the staked coins that vote. A passing vote is followed by a 10-sol exit window. During the first Mars year (the guardian period: 668 sols / 64,128 blocks), a standard change passes at 95% of the staked coins that vote.
+
+**Quorum.** Quorum is a share of all staked coins, separate from the share of coins that vote:
+
+| Era | Quorum |
+| --- | ---: |
+| 1 | 10% |
+| 2 | 12.5% |
+| 3 | 15% |
+| 4 | 17.5% |
+| 5 | 20% |
+
+The quorum starts at 10% of staked coins in era 1 and rises by 2.5 percentage points each era, up to 20%. The standard approval vote uses this quorum. The coin-stake force vote uses it as well (see [Activation signaling](#activation-signaling)).
+
+**Qualification.** A qualification vote passes at 51% of the staked coins that vote. On the security fast track the qualification window is 1 sol.
+
+**Failed votes.** A failed vote expires. There is no penalty. The same proposal may be submitted again after a cooldown of 5 sols.
+
+### Security fast track
+
+The fast track applies only to an active exploit or a loss-of-funds fix. A fast-track proposal is not bundled with other changes.
+
+| Stage | Length | Pass condition |
+| --- | --- | --- |
+| Notice | 2 sols (192 blocks) | — |
+| Qualification vote | 1 sol (96 blocks) | 51% of staked coins voting |
+| Approval vote | 100 blocks | 70% of staked coins voting |
+| Delay | 4 sols (384 blocks) | — |
+
+The four stages total 772 blocks, which is about 8.04 sols (772 / 96 ≈ 8.0417). The fast track is exempt from the guardian-period 95% requirement.
+
+## Activation signaling
+
+Soft forks activate by version-bit signaling after the exit window.
+
+- A two-week signaling window is about 1,308 blocks at the target spacing (14 × 86,400 / (88,775 / 96) ≈ 1,308.04). If at least 80% of blocks in that window signal, the soft fork activates.
+- If the signaled share is in the 50%–79.9% band, a coin-stake fallback opens. The fallback uses the same proposal and the same release hash. It waits 2 sols, then holds a 100-block force vote. The force vote passes at 80% of the staked coins that vote and uses the standard quorum. If it passes, a grace period of 7 sols (672 blocks) runs and the change then becomes mandatory. If it fails, the old rules stay in force and a 5-sol cooldown applies.
+- If the signaled share is under 50%, there is no fallback. The old rules keep running, and there is no penalty.
+
+The choice between a 1,308-block window and a 1,344-block window (14 sols), and confirmation of the 2-sol wait and the 7-sol grace, are unresolved. See [Open questions](#open-questions). Chain-split risk of a mandatory activation is also unresolved there.
+
+## Payments and Lightning
+
+- Large payments should wait for 6 confirmations, about 90 minutes at the target spacing.
+- Lightning is forked from Bitcoin's existing Lightning node and wallet code.
+- The default instant-payment limit is 10 MarsX.
+- A merchant may set a different limit.
+- Wallets enforce the instant-payment limit.
+
+## Locked rules
+
+The following are locked forever and are outside governance changes:
+
+- the 1,000,000 MarsX supply cap
+- the issuance schedule (era lengths, per-block rewards, and the final-block bonus)
+- the 25-year issuance window and the 2051 end of issuance
+- the governance rules in this document
+
+## Open questions
+
+1. **Genesis and the reward schedule.** Whether the genesis block counts toward the 850,000 reward blocks, and whether the genesis output is spendable.
+2. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
+3. **Mainnet starting difficulty.** The starting difficulty and any launch ramp. Mainnet must not launch at the test-network floor (a single Antminer S9 finding blocks quickly).
+4. **Network constants.** Magic bytes, ports, and the operators of DNS and fixed seeds. Values must not reuse Bitcoin's.
+5. **AuxPoW chain ID.** The unique chain ID is required; the value is not chosen.
+6. **Signaling window length.** About 1,308 blocks (two Earth weeks at the target spacing) versus 1,344 blocks (14 sols).
+7. **Fallback timing.** The 2-sol wait and the 7-sol (672-block) grace on the coin-stake fallback are unconfirmed.
+8. **Proposal deposit and concurrency.** A refundable proposal deposit, and a limit of 5 concurrent proposals, have been suggested. Neither is a settled rule. The settled rule remains that there is no per-person cap and no council.
+9. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
+10. **Pool concentration.** Merge-mining may concentrate hash rate in pools that already mine the parent chain.
+11. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
