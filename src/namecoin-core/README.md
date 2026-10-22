@@ -1,98 +1,70 @@
-MarsX integration/staging tree
-=====================================
+MarsX Core
+==========
 
-[![Build Status](https://travis-ci.org/namecoin/namecoin-core.svg?branch=master)](https://travis-ci.org/namecoin/namecoin-core)
+MarsX is a SHA-256 proof-of-work cryptocurrency that is merge-mined with
+Bitcoin through AuxPoW. Its block time is based on the Martian day (sol),
+and it has a fixed supply of 1,000,000 MarsX with issuance ending in 2051.
 
-https://namecoin.org
+MarsX Core is the reference node and wallet. It is forked from Namecoin Core
+`nc31.1` (based on Bitcoin Core 31.1), with all Namecoin name features removed.
 
-What is Namecoin? 
-----------------
+What is MarsX?
+--------------
 
-Namecoin is a decentralized open source information registration and transfer system based on the Bitcoin cryptocurrency.
+- **Proof of work:** SHA-256. Every block after genesis must carry a valid
+  AuxPoW header with Bitcoin as the parent chain. Standalone mining is not allowed.
+- **AuxPoW chain ID:** `0x4D58` (ASCII "MX")
+- **Block spacing:** 925 seconds (about 1/96 sol, roughly 15.4 minutes)
+- **Difficulty retarget:** every 2,880 blocks, with at most a ±10% change
+- **Supply:** 1,000,000 MarsX, issued over 5 eras of 170,000 blocks each
+  (1.74985, 1.39988, 1.11990400, 0.89592320 and 0.71673856 per block; the
+  final reward block adds a 9.72080 bonus). After that, miners earn fees only.
+- **Units:** ticker `MarsX`, 8 decimal places
+- **Addresses:** Bech32 with the `mx` prefix (`tmx` testnet, `rmx` regtest).
+  Taproot is active from genesis.
+- **Genesis:** timestamp `1792972800` (Oct 26, 2026 00:00 UTC), message
+  `10/26/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
+- **Soft-fork signaling:** a window of 1,344 blocks (14 sols) with an 80% threshold
+- **Network:** user agent `/MarsX:10.26.2026/`, mainnet magic `4D 41 52 53`
+  (ASCII "MARS"), P2P port 9333, RPC port 9332
+- **DNS seed:** `marsx2051.com`. The reserved backup domain is `4d61727358.com`.
+- **Blocks:** 1 MB base size, 4M weight units, coinbase maturity 100 blocks
 
-What does it do?
-----------------
+The full consensus and governance specification is in [docs/SPEC.md](../../docs/SPEC.md).
 
-* Securely record and transfer arbitrary names (keys).
-* Attach a value (data) to the names (up to 520 bytes, more in the future).
-* Transact MarsX, the digital currency.
+Building (Windows via WSL2 Ubuntu)
+----------------------------------
 
-Namecoin was the first fork of Bitcoin and still is one of the most innovative altcoins. It was first to implement merged mining and a decentralized DNS. Namecoin squares Zooko's Triangle!
+```
+wsl --install -d Ubuntu
+sudo apt install build-essential cmake pkgconf python3 libevent-dev libboost-dev libsqlite3-dev capnproto libcapnp-dev
+cmake -B build
+cmake --build build -j2
+```
 
-What can it be used for?
-----------------
+Add the Qt 6 development packages if you want the `marsx-qt` GUI. The first
+build takes 30–60 minutes and needs about 10–15 GB of disk. See
+[docs/BUILD-WSL2.md](../../docs/BUILD-WSL2.md) for details.
 
-* Protect free-speech rights online by making the web more resistant to censorship.
-* Access websites using the .bit domain (with TLS/SSL).
-* Store identity information such as email, GPG key, BTC address, TLS fingerprints, Bitmessage address, etc.
-* Human readable Tor .onion names/domains.
-* File signatures, Voting, bonds/stocks,/shares, web of trust, escrow and notary services (to be implemented).
+Running
+-------
 
-For more information, as well as an immediately useable, binary version of
-the MarsX software, see https://www.marsx.org/download.
+```
+./build/bin/marsxd -daemon
+./build/bin/marsx-cli getblockchaininfo
+```
+
+Data lives in `~/.marsx`, and the config file is `marsx.conf`.
+
+Development Status
+------------------
+
+MarsX is pre-launch. The code is under active development on the
+`marsx-adaptation` branch. Testnet and signet parameters may still change.
 
 License
 -------
 
-MarsX is released under the terms of the MIT license. See [COPYING](COPYING) for more
-information or see https://opensource.org/license/MIT.
-
-Development Process
--------------------
-
-The `master` branch is regularly built (see doc/build-*.md for instructions) and tested, but is not guaranteed to be
-completely stable. [Tags](https://github.com/namecoin/namecoin-core/tags) are created
-regularly to indicate new official, stable release versions of MarsX.
-
-The contribution workflow is described in [CONTRIBUTING.md](CONTRIBUTING.md)
-and useful hints for developers can be found in [doc/developer-notes.md](doc/developer-notes.md).
-
-The developer [forum](https://forum.marsx.info/viewforum.php?f=4)
-should be used to discuss complicated or controversial changes before working
-on a patch set.
-
-Developer IRC can be found on Freenode at #namecoin-dev.
-
-Testing
--------
-
-Testing and code review is the bottleneck for development; we get more pull
-requests than we can review and test on short notice. Please be patient and help out by testing
-other people's pull requests, and remember this is a security-critical project where any mistake might cost people
-lots of money.
-
-### Automated Testing
-
-Developers are strongly encouraged to write [unit tests](src/test/README.md) for new code, and to
-submit new unit tests for old code. Unit tests can be compiled and run
-(assuming they weren't disabled during the generation of the build system) with: `ctest`. Further details on running
-and extending unit tests can be found in [/src/test/README.md](/src/test/README.md).
-
-There are also [regression and integration tests](/test), written
-in Python.
-These tests can be run (if the [test dependencies](/test) are installed) with: `build/test/functional/test_runner.py`
-(assuming `build` is your build directory).
-
-The CI (Continuous Integration) systems make sure that every pull request is tested on Windows, Linux, and macOS.
-The CI must pass on all commits before merge to avoid unrelated CI failures on new pull requests.
-
-### Manual Quality Assurance (QA) Testing
-
-Changes should be tested by somebody other than the developer who wrote the
-code. This is especially important for large or high-risk changes. It is useful
-to add a test plan to the pull request description if testing the changes is
-not straightforward.
-
-Translations
-------------
-
-**Translation workflow is not yet set up for MarsX.  For strings which are common to Bitcoin Core, see below.**
-
-Changes to translations as well as new translations can be submitted to
-[Bitcoin Core's Transifex page](https://explore.transifex.com/bitcoin/bitcoin/).
-
-Translations are periodically pulled from Transifex and merged into the git repository. See the
-[translation process](doc/translation_process.md) for details on how this works.
-
-**Important**: We do not accept translation changes as GitHub pull requests because the next
-pull from Transifex would automatically overwrite them again.
+MarsX Core is released under the terms of the MIT license. See
+[COPYING](COPYING) for details. It includes code from Bitcoin Core and
+Namecoin Core, which are also MIT licensed.
