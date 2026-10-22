@@ -55,28 +55,27 @@ static CBlock CreateGenesisBlock(const CScript& genesisInputScript, const CScrip
 }
 
 /**
- * Build the genesis block. Note that the output of its generation
- * transaction cannot be spent since it did not originally exist in the
- * database.
+ * MarsX genesis, shared by every network. nBits and nonce differ.
+ *
+ * Timestamp 1792972800 is 2026-10-26 00:00:00 UTC. The coinbase message is
+ * "10/26/2026 Mars doesn't care if you're ready". scriptSig starts with OP_0
+ * (BIP34 height 0) so a later buried-deployment height of 0 does not force a
+ * re-mine. The output is OP_RETURN, and ConnectBlock skips the genesis
+ * transaction, so the reward is unspendable. Height 0 is still inside the
+ * 850,000-block issuance window. TBD.
+ *
+ * nVersion is base version 4 with AuxPoW chain id 0x4D58.
  */
-static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits, int32_t nVersion, const CAmount& genesisReward)
-{
-    const char* pszTimestamp = "... choose what comes next.  Lives of your own, or a return to chains. -- V";
-    const CScript genesisInputScript = CScript() << 0x1c007fff << CScriptNum(522) << std::vector<unsigned char>((const unsigned char*)pszTimestamp, (const unsigned char*)pszTimestamp + strlen(pszTimestamp));
-    const CScript genesisOutputScript = CScript() << ParseHex("04b620369050cd899ffbbc4e8ee51e8c4534a855bb463439d63d235d4779685d8b6f4870a238cf365ac94fa13ef9a2a22cd99d0d5ee86dcabcafce36c7acf43ce5") << OP_CHECKSIG;
-    return CreateGenesisBlock(genesisInputScript, genesisOutputScript, nTime, nNonce, nBits, nVersion, genesisReward);
-}
+static constexpr uint32_t MARSX_GENESIS_TIME = 1792972800;
+static constexpr int32_t MARSX_GENESIS_VERSION = 0x4D580004;
 
-/**
- * Build genesis block for testnet.  In Namecoin, it has a changed timestamp
- * and output script (it uses Bitcoin's).
- */
-static CBlock CreateTestnetGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits, int32_t nVersion, const CAmount& genesisReward)
+static CBlock CreateMarsXGenesisBlock(uint32_t nBits, uint32_t nNonce)
 {
-    const char* pszTimestamp = "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks";
-    const CScript genesisInputScript = CScript() << 0x1d00ffff << CScriptNum(4) << std::vector<unsigned char>((const unsigned char*)pszTimestamp, (const unsigned char*)pszTimestamp + strlen(pszTimestamp));
-    const CScript genesisOutputScript = CScript() << "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"_hex_v_u8 << OP_CHECKSIG;
-    return CreateGenesisBlock(genesisInputScript, genesisOutputScript, nTime, nNonce, nBits, nVersion, genesisReward);
+    const char* pszTimestamp = "10/26/2026 Mars doesn't care if you're ready";
+    const std::vector<unsigned char> msg((const unsigned char*)pszTimestamp, (const unsigned char*)pszTimestamp + strlen(pszTimestamp));
+    const CScript genesisInputScript = CScript() << OP_0 << msg;
+    const CScript genesisOutputScript = CScript() << OP_RETURN << msg;
+    return CreateGenesisBlock(genesisInputScript, genesisOutputScript, MARSX_GENESIS_TIME, nNonce, nBits, MARSX_GENESIS_VERSION, MARSX_ERA_SUBSIDY[0]);
 }
 
 /**
@@ -147,10 +146,10 @@ public:
         m_assumed_blockchain_size = 9;
         m_assumed_chain_state_size = 1;
 
-        genesis = CreateGenesisBlock(1303000001, 0xa21ea192u, 0x1c007fff, 1, 50 * COIN);
+        genesis = CreateMarsXGenesisBlock(0x1d00ffff, 3675410845u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"000000000062b72c5e2ceb45fbc8587e807c155b0da735e6483dfba2f0a9c770"});
-        assert(genesis.hashMerkleRoot == uint256{"41c62dbd9068c89a449525e3cd5ac61b20ece28c3c38b3f35b2161f0e6d3cb0d"});
+        assert(consensus.hashGenesisBlock == uint256{"00000000ae2920dc45fb93bece076f9c17479e6c8210e5260abb76599fe9821b"});
+        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
         // Note that of those which support the service bits prefix, most only support a subset of
         // possible options.
@@ -263,10 +262,10 @@ public:
         m_assumed_blockchain_size = 1;
         m_assumed_chain_state_size = 1;
 
-        genesis = CreateTestnetGenesisBlock(1296688602, 0x16ec0bff, 0x1d07fff8, 1, 50 * COIN);
+        genesis = CreateMarsXGenesisBlock(0x1d0fffff, 86513801u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"00000007199508e34a9ff81e6ec0c477a4cccff2a4767a8eee39c11db367b008"});
-        assert(genesis.hashMerkleRoot == uint256{"4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"});
+        assert(consensus.hashGenesisBlock == uint256{"0000000bb1ac0e8a85d7637033487fc895b117167aa1abe8487e11efa2b3c4a0"});
+        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
         vFixedSeeds.clear();
         vSeeds.clear();
@@ -382,11 +381,12 @@ public:
         m_assumed_blockchain_size = 31;
         m_assumed_chain_state_size = 2;
 
-        /* FIXME: Update below and in general testnet4 */
-        genesis = CreateTestnetGenesisBlock(1296688602, 0x16ec0bff, 0x1d07fff8, 1, 50 * COIN);
+        // Same header as mainnet: testnet4's powLimit currently matches mainnet.
+        // Easing that limit later still accepts this block.
+        genesis = CreateMarsXGenesisBlock(0x1d00ffff, 3675410845u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"00000007199508e34a9ff81e6ec0c477a4cccff2a4767a8eee39c11db367b008"});
-        assert(genesis.hashMerkleRoot == uint256{"4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"});
+        assert(consensus.hashGenesisBlock == uint256{"00000000ae2920dc45fb93bece076f9c17479e6c8210e5260abb76599fe9821b"});
+        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
         vFixedSeeds.clear();
         vSeeds.clear();
@@ -544,10 +544,10 @@ public:
         nDefaultPort = 38334;
         nPruneAfterHeight = 1000;
 
-        genesis = CreateTestnetGenesisBlock(1598918400, 52613770, 0x1e0377ae, 1, 50 * COIN);
+        genesis = CreateMarsXGenesisBlock(0x1e0377ae, 18901717u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"00000008819873e925422c1ff0f99f7cc9bbb232af63a077a480a3633bee1ef6"});
-        assert(genesis.hashMerkleRoot == uint256{"4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"});
+        assert(consensus.hashGenesisBlock == uint256{"0000032d5b4eff5d863dbb9e0373d12977d4690ffbec5a83f887c35211f21770"});
+        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
         m_assumeutxo_data = {
             {
@@ -676,10 +676,10 @@ public:
             consensus.vDeployments[deployment_pos].min_activation_height = version_bits_params.min_activation_height;
         }
 
-        genesis = CreateTestnetGenesisBlock(1296688602, 2, 0x207fffff, 1, 50 * COIN);
+        genesis = CreateMarsXGenesisBlock(0x207fffff, 0);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206"});
-        assert(genesis.hashMerkleRoot == uint256{"4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"});
+        assert(consensus.hashGenesisBlock == uint256{"338887375bb0655f5bab1c86dc5484da1f0b1d3ae27323dd4b7c85378bde59ae"});
+        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
         vFixedSeeds.clear(); //!< Regtest mode doesn't have any fixed seeds.
         vSeeds.clear();

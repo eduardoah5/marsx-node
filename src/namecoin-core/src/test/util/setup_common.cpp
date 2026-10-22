@@ -382,7 +382,9 @@ TestChain100Setup::TestChain100Setup(
     TestOpts opts)
     : TestingSetup{ChainType::REGTEST, opts}
 {
-    SetMockTime(1598887952);
+    // At or after the MarsX genesis (2026-10-26 00:00:00 UTC). An earlier
+    // clock makes the first mined block time-too-new.
+    SetMockTime(1792972800);
     constexpr std::array<unsigned char, 32> vchKey = {
         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}};
     coinbaseKey.Set(vchKey.begin(), vchKey.end(), true);
@@ -392,13 +394,11 @@ TestChain100Setup::TestChain100Setup(
 
     {
         LOCK(::cs_main);
-        // Regtest tip after 100 blocks. Coinbases have no name outputs, and
-        // the block version carries AuxPoW chain id 0x4D58.
-        // Regtest tip after 100 blocks. Coinbases pay the era-1 MarsX subsidy,
-        // and the block version carries AuxPoW chain id 0x4D58.
+        // Regtest tip after 100 blocks on the MarsX genesis. Coinbases pay the
+        // era-1 subsidy and the block version carries AuxPoW chain id 0x4D58.
         assert(
             m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString() ==
-            "29ad863898208d6be64e1247b08ab7e7f55075d1aa5480141ce6208c4e95cbb3");
+            "7a6a7569318ede8ec67f875a7e0485e96238da42154a1e622f42a3b9a230f400");
     }
 }
 
