@@ -38,8 +38,12 @@ void TestChainstateManager::ResetIbd()
 
 void TestChainstateManager::JumpOutOfIbd()
 {
-    Assert(IsInitialBlockDownload());
-    m_cached_is_ibd = false;
+    // Callers only need the latched-false state. MarsX ships
+    // nMinimumChainWork = 0, so a regtest node whose tip is recent has
+    // already left IBD before the test asks to jump out.
+    if (IsInitialBlockDownload()) {
+        m_cached_is_ibd = false;
+    }
     Assert(!IsInitialBlockDownload());
 }
 
