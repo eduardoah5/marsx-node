@@ -68,6 +68,11 @@ std::shared_ptr<CBlock> MinerTestingSetup::Block(const uint256& prev_hash)
     static int i = 0;
     static uint64_t time = Params().GenesisBlock().nTime;
 
+    // Genesis is 2026-10-26. CreateNewBlock calls UpdateTime(), which uses
+    // max(now, MTP+1). A wall clock before that date makes MTP+1 time-too-new,
+    // so advance the mock clock before the template is built.
+    SetMockTime(std::chrono::seconds{static_cast<int64_t>(time + 1)});
+
     BlockAssembler::Options options;
     options.coinbase_output_script = CScript{} << i++ << OP_TRUE;
     options.include_dummy_extranonce = true;
@@ -75,9 +80,6 @@ std::shared_ptr<CBlock> MinerTestingSetup::Block(const uint256& prev_hash)
     auto pblock = std::make_shared<CBlock>(ptemplate->block);
     pblock->hashPrevBlock = prev_hash;
     pblock->nTime = ++time;
-    // Genesis is 2026-10-26. A wall clock that has not reached that date
-    // rejects these timestamps as time-too-new, so follow the block time.
-    SetMockTime(std::chrono::seconds{pblock->nTime});
 
     // Make the coinbase transaction with two outputs:
     // One zero-value one that has a unique pubkey to make sure that blocks at the same height can have a different hash
