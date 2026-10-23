@@ -127,9 +127,9 @@ The test network uses the low minimum difficulty described under [Proof of work 
 
 ## Launch and operations
 
-Launch operator: Eduardo is the initial operator and sole miner of MarsX for the first weeks or months after launch. He will run a node and mine the first coins himself to test the chain before opening it to others. When to let other miners in is a later decision (open).
+Launch operator: Eduardo is the initial operator and sole miner of MarsX for 14 sols after launch (1,344 blocks, about 14.4 days at the 925-second spacing). Confirmed 22 October 2026. He will run a node and mine the first coins himself to test the chain. Other miners can join after those 14 sols.
 
-Consensus code does not restrict who can mine. The sole-miner period is operational: nodes and seeds stay unpublished or private. It is not enforced on-chain.
+Consensus code does not restrict who can mine. The sole-miner period is launch policy, not a consensus rule. During those 14 sols Eduardo keeps the node address private and leaves seeds disabled. After that he shares the node address and enables seeds. It is not enforced on-chain.
 
 Who runs the first nodes is Satoshi-style, exactly one node at launch (confirmed, 22 October 2026). At launch there is exactly one node, Eduardo's own machine. No additional seed nodes run by anyone else on day one. Others may join later by choosing to run nodes; no one assigned.
 
@@ -215,4 +215,3 @@ The following are locked forever and are outside governance changes:
 6. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
 7. **Pool concentration.** Merge-mining may concentrate hash rate in pools that already mine the parent chain.
 8. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
-9. **Other miners.** When to let miners other than the launch operator onto the chain is open. See [Launch and operations](#launch-and-operations).

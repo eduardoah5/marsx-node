@@ -82,6 +82,12 @@ Who runs the first nodes is Satoshi-style, exactly one node at launch
 own machine. No additional seed nodes run by anyone else on day one. Others
 may join later by choosing to run nodes; no one assigned.
 
+Eduardo is the sole miner for 14 sols after launch (1,344 blocks, about 14.4
+days at 925 seconds), confirmed 22 October 2026. Other miners can join after
+that. Consensus does not restrict who can mine. The window is launch policy:
+he keeps the node address private and leaves seeds disabled until then, then
+shares the address and enables seeds.
+
 License
 -------
 
