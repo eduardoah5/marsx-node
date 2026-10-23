@@ -227,7 +227,9 @@ public:
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
         consensus.fPowAllowMinDifficultyBlocks = true;
-        consensus.nMinDifficultySince = 1394838000; // 15 Mar 2014
+        // Min-difficulty blocks are allowed only after genesis
+        // (2026-10-26 00:00:00 UTC). The Namecoin date 15 Mar 2014 is gone.
+        consensus.nMinDifficultySince = MARSX_GENESIS_TIME;
         consensus.fPowNoRetargeting = false;
         // Bit 13 is in the free range 9-15. Bit 8 is AuxPoW; bits 16-31 are the chain id.
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 13;
@@ -344,7 +346,9 @@ public:
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
         consensus.nLegacyBlocksBefore = 0;
-        consensus.nMinDifficultySince = 0;
+        // Same cutoff as testnet: blocks at or before genesis time do not
+        // get the minimum-difficulty exception.
+        consensus.nMinDifficultySince = MARSX_GENESIS_TIME;
 
         // Bit 13 is in the free range 9-15. Bit 8 is AuxPoW; bits 16-31 are the chain id.
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 13;

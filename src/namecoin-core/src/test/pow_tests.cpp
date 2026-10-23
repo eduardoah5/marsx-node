@@ -282,6 +282,20 @@ BOOST_AUTO_TEST_CASE(testnet_pow_limit_retarget_does_not_wrap)
     CheckFloorRetarget(CreateChainParams(*m_node.args, ChainType::TESTNET4)->GetConsensus());
 }
 
+/* Testnet and testnet4 allow the 20-minute exception only after genesis.
+   A block stamped at genesis time itself does not qualify. */
+BOOST_AUTO_TEST_CASE(testnet_min_difficulty_since_genesis)
+{
+    constexpr int64_t genesis_time = 1792972800;
+    for (const ChainType chain_type : {ChainType::TESTNET, ChainType::TESTNET4}) {
+        const auto& consensus = CreateChainParams(*m_node.args, chain_type)->GetConsensus();
+        BOOST_CHECK(consensus.fPowAllowMinDifficultyBlocks);
+        BOOST_CHECK_EQUAL(consensus.nMinDifficultySince, genesis_time);
+        BOOST_CHECK(!consensus.AllowMinDifficultyBlocks(genesis_time));
+        BOOST_CHECK(consensus.AllowMinDifficultyBlocks(genesis_time + 1));
+    }
+}
+
 BOOST_AUTO_TEST_CASE(ChainParams_SIGNET_sanity)
 {
     sanity_check_chainparams(*m_node.args, ChainType::SIGNET);
