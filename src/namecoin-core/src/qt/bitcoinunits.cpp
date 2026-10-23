@@ -34,7 +34,7 @@ QString BitcoinUnits::longName(Unit unit)
     case Unit::BTC: return QString("MarsX");
     case Unit::mBTC: return QString("mMarsX");
     case Unit::uBTC: return QString::fromUtf8("µMarsX");
-    case Unit::SAT: return QString("Satoshi (sat)");
+    case Unit::SAT: return QString("Solcent");
     } // no default case, so the compiler can warn about missing cases
     assert(false);
 }
@@ -45,7 +45,7 @@ QString BitcoinUnits::shortName(Unit unit)
     case Unit::BTC: return longName(unit);
     case Unit::mBTC: return longName(unit);
     case Unit::uBTC: return QString::fromUtf8("µMarsX");
-    case Unit::SAT: return QString("sat");
+    case Unit::SAT: return QString("solcent");
     } // no default case, so the compiler can warn about missing cases
     assert(false);
 }
@@ -56,7 +56,7 @@ QString BitcoinUnits::description(Unit unit)
     case Unit::BTC: return QString("MarsXs");
     case Unit::mBTC: return QString("Milli-MarsXs (1 / 1" THIN_SP_UTF8 "000)");
     case Unit::uBTC: return QString("Micro-MarsXs (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
-    case Unit::SAT: return QString("Satoshi (sat) (1 / 100" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
+    case Unit::SAT: return QString("Solcents (1 / 100" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
     } // no default case, so the compiler can warn about missing cases
     assert(false);
 }

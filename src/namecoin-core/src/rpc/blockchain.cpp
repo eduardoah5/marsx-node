@@ -2024,7 +2024,7 @@ static RPCHelpMan getblockstats()
 {
     return RPCHelpMan{
         "getblockstats",
-        "Compute per block statistics for a given window. All amounts are in satoshis.\n"
+        "Compute per block statistics for a given window. All amounts are in solcents.\n"
                 "It won't work for some heights with pruning.\n",
                 {
                     {"hash_or_height", RPCArg::Type::NUM, RPCArg::Optional::NO, "The block hash or height of the target block",

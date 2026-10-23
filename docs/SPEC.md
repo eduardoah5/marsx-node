@@ -79,8 +79,8 @@ Testnet and testnet4 minimum difficulty is compact nBits `0x207fffff` (target `7
 - Wallet addresses are Bech32 and Bech32m.
 - Human-readable part (HRP), confirmed 22 October 2026. No two networks share an HRP. Mainnet is `marsx` (`marsx1...`). Testnet (the `test` chain) is `tmarsx` (`tmarsx1...`). Testnet4 is `t4marsx` (`t4marsx1...`). Signet is `smarsx` (`smarsx1...`). Regtest is `rmarsx` (`rmarsx1...`). Legacy Base58 prefixes are unchanged.
 - The wallet does not create or use legacy Base58 addresses.
-- Display and consensus use 8 decimal places, confirmed 22 October 2026. `COIN` is 100,000,000 base units, matching Bitcoin's satoshi. The smallest unit is 1 base unit. Qt shows MarsX with 8 decimals.
-- The ticker is `MarsX`, confirmed. 1 MarsX = 100,000,000 base units. Consensus values are integers in those base units.
+- Display and consensus use 8 decimal places, confirmed 22 October 2026. `COIN` is 100,000,000 base units. The smallest unit is 1 base unit, named solcent (plural solcents), confirmed 22 October 2026. One solcent is 1e-8 MarsX, the same size as Bitcoin's satoshi. Qt shows MarsX with 8 decimals and labels that unit solcent.
+- The ticker is `MarsX`, confirmed. 1 MarsX = 100,000,000 solcents. Consensus values are integers in those base units.
 
 ## Genesis
 

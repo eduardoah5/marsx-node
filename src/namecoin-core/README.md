@@ -22,7 +22,7 @@ What is MarsX?
   (1.74985, 1.39988, 1.11990400, 0.89592320 and 0.71673856 per block; the
   final reward block, height 850,000, adds a 9.72080 bonus). Reward blocks
   are heights 1..850,000. Genesis does not count. After that, miners earn fees only.
-- **Units:** ticker `MarsX`, 8 decimal places, confirmed. 1 MarsX = 100,000,000 base units, matching Bitcoin's satoshi.
+- **Units:** ticker `MarsX`, 8 decimal places, confirmed. 1 MarsX = 100,000,000 solcents. One solcent is 1e-8 MarsX, the same size as Bitcoin's satoshi. The Qt unit label is solcent.
 - **Addresses:** Bech32. Each network has its own human-readable part, confirmed
   22 October 2026: mainnet `marsx` (`marsx1...`), testnet `tmarsx` (`tmarsx1...`),
   testnet4 `t4marsx` (`t4marsx1...`), signet `smarsx` (`smarsx1...`), and
