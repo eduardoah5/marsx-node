@@ -289,6 +289,19 @@ BOOST_AUTO_TEST_CASE(ChainParams_SIGNET_sanity)
 
 /* Peer ports live on CChainParams. RPC ports live on CBaseChainParams.
    The onion listen port is the peer port plus one (see init.cpp). */
+/* Main, testnet, and testnet4 have no Namecoin history. The snapshot is the
+   genesis coinbase at 2026-10-26 00:00:00 UTC, with no estimated rate. */
+BOOST_AUTO_TEST_CASE(fresh_chain_tx_data)
+{
+    for (const ChainType chain_type : {ChainType::MAIN, ChainType::TESTNET, ChainType::TESTNET4}) {
+        const auto params = CreateChainParams(*m_node.args, chain_type);
+        const auto& data = params->TxData();
+        BOOST_CHECK_EQUAL(data.nTime, 1792972800);
+        BOOST_CHECK_EQUAL(data.tx_count, 1U);
+        BOOST_CHECK_EQUAL(data.dTxRate, 0.0);
+    }
+}
+
 BOOST_AUTO_TEST_CASE(network_default_ports)
 {
     const auto port_of = [&](ChainType chain) {
