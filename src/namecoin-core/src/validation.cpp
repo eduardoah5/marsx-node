@@ -1900,8 +1900,8 @@ bool CheckProofOfWork(const CBlockHeader& block, const Consensus::Params& params
 
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
 {
-    // MarsX does not halve. nSubsidyHalvingInterval is unused.
-    // Reward blocks are heights 1..850,000. The final bonus is at height 850,000.
+    // MarsX does not halve. Reward blocks are heights 1..850,000.
+    // The final bonus is at height 850,000. consensusParams is unused.
     (void)consensusParams;
     return MarsXBlockSubsidy(nHeight);
 }
