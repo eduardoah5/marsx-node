@@ -40,9 +40,10 @@ What is MarsX?
   testnet 19333 / 19332 (onion 19334), testnet4 19343 / 19342 (onion 19344),
   signet 19353 / 19352 (onion 19354), regtest 19443 / 19442 (onion 19444).
 - **DNS seed:** mainnet `seed.marsx2051.com`; testnet and testnet4
-  `testnet-seed.marsx2051.com`. Those hostnames still need DNS records and a
-  running seeder. `4d61727358.com` (hex ASCII of "MarsX") is a reserved backup
-  domain owned by Eduardo and is not an active seed.
+  `testnet-seed.marsx2051.com`. Records and the crawler are documented in
+  [contrib/seeder/README.md](contrib/seeder/README.md). Seeds stay unpublished
+  during the 14-sol solo period. `4d61727358.com` (hex ASCII of "MarsX") is a
+  reserved backup domain owned by Eduardo and is not an active seed.
 - **Blocks:** 1 MB base size, 4M weight units, coinbase maturity 100 blocks
 
 The full consensus and governance specification is in [docs/SPEC.md](../../docs/SPEC.md).

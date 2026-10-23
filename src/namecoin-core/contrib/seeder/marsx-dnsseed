@@ -1,0 +1,47 @@
+#!/bin/sh
+# MarsX crawler wrapper for a patched sipa/bitcoin-seeder.
+# Magic, ports, and the service-bit filter are fixed here.
+# The bootstrap address is only read from the environment. Do not commit it.
+set -eu
+
+network=${1:?usage: marsx-dnsseed mainnet|testnet}
+bootstrap=${MARSX_SEED_BOOTSTRAP:?Set MARSX_SEED_BOOTSTRAP in the environment file. Do not commit that address.}
+mbox=${MARSX_SEED_MBOX:?Set MARSX_SEED_MBOX to the SOA mailbox with @ written as .}
+reload=${MARSX_ZONE_RELOAD:-true}
+dnsseed=${MARSX_DNSSEED:-/usr/local/bin/dnsseed}
+
+case "$network" in
+  mainnet)
+    magic=4D415253
+    port=9333
+    host=seed.marsx2051.com
+    zone=${MARSX_ZONE_FILE:-/var/lib/marsx-seeder/mainnet/seed.marsx2051.com.zone}
+    ;;
+  testnet)
+    magic=4D415254
+    port=19333
+    host=testnet-seed.marsx2051.com
+    zone=${MARSX_ZONE_FILE:-/var/lib/marsx-seeder/testnet/testnet-seed.marsx2051.com.zone}
+    ;;
+  *)
+    echo "marsx-dnsseed: network must be mainnet or testnet" >&2
+    exit 1
+    ;;
+esac
+
+# --nodns: one dnsseed process answers a single -h name, and only over UDP.
+# BIND or NSD on this host answers both delegated names on UDP and TCP 53.
+# Do not pass --testnet. That flag selects Bitcoin testnet before --magic.
+exec "$dnsseed" \
+  -h "$host" \
+  -n ns.marsx2051.com \
+  -m "$mbox" \
+  --magic "$magic" \
+  --p2port "$port" \
+  -w 0x9 \
+  --minheight 1 \
+  --nodns \
+  --zonefile "$zone" \
+  --zone-interval 120 \
+  --zone-reload "$reload" \
+  -s "$bootstrap"

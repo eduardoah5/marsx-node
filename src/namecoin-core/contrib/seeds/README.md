@@ -8,7 +8,7 @@ and remove old versions as necessary (at a minimum when SeedsServiceFlags()
 changes its default return value, as those are the services which seeds are added
 to addrman with).
 
-MarsX DNS seed hostnames are `seed.marsx2051.com` (mainnet) and `testnet-seed.marsx2051.com` (testnet and testnet4). They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not a seed. The `nodes_*.txt` lists stay empty until MarsX fixed seeds exist. Do not import Namecoin peers.
+MarsX DNS seed hostnames are `seed.marsx2051.com` (mainnet) and `testnet-seed.marsx2051.com` (testnet and testnet4). The crawler, the NS and A records, and the 14-sol hold are in [contrib/seeder/README.md](../seeder/README.md). Seeds stay unpublished during that solo period, and no node address is added here. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not a seed. The `nodes_*.txt` lists stay empty until MarsX fixed seeds exist. Do not import Namecoin peers. The crawl URL in the example below is the old Namecoin sample, not a MarsX seed.
 
 The seeds compiled into a later release can be created from a MarsX DNS crawl, like this:
 
