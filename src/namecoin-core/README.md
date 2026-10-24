@@ -29,7 +29,8 @@ What is MarsX?
   regtest `rmarsx` (`rmarsx1...`). Taproot is active from genesis.
 - **Genesis:** timestamp `1792972800` (Oct 26, 2026 00:00 UTC), message
   `10/26/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
-- **Soft-fork signaling:** a window of 1,344 blocks (14 sols) with an 80% threshold
+- **Soft-fork signaling:** a window of 1,344 blocks (14 sols) with an 80% threshold. The coin-stake fallback, the 2-sol wait, and the 7-sol grace stay confirmed.
+- **Upgrade delivery:** manual, confirmed 23 October 2026. Operators download and upgrade after they see the vote result. There is no auto-update. Whether that also replaces version-bit activation inside the upgraded software is open.
 - **Failed-vote cooldown:** 5 sols (480 blocks), confirmed. The same proposal waits that long before it can be submitted again.
 - **Proposal deposit:** a coin lock on each live proposal, confirmed 23 October 2026. This reverses the 22 October 2026 decision that the deposit was none. The coins are returned whether the proposal passes or fails. The amount, and whether the lock ends when the vote ends or only after the cooldown, are open. A person may submit more than one proposal by locking a deposit for each.
 - **Network:** user agent `/MarsX:10.26.2026/`. Magic bytes are confirmed

@@ -178,15 +178,21 @@ The fast track applies only to an active exploit or a loss-of-funds fix. A fast-
 
 The four stages total 772 blocks, which is about 8.04 sols (772 / 96 ≈ 8.0417). The fast track is exempt from the guardian-period 95% requirement.
 
+## Delivery
+
+When a proposal passes, operators receive the software change by downloading and upgrading to the release themselves, after they see the vote result. Confirmed 23 October 2026. There is no auto-update. The vote does not ship a binary, flip a remote flag, or switch a running node onto the new code by itself. The release hash in the proposal is the release they upgrade to.
+
+The activation rules in the next section stay as confirmed: version-bit signaling after the exit window, the coin-stake fallback, the 2-sol wait, and the 7-sol grace. Whether "no automatic activation" only means there is no auto-update, or whether it also replaces version-bit activation of the consensus rule inside the upgraded software, is open for Eduardo. See [Open questions](#open-questions).
+
 ## Activation signaling
 
-Soft forks activate by version-bit signaling after the exit window.
+Soft forks activate by version-bit signaling after the exit window. Manual delivery, above, does not remove this path.
 
 - The signaling window is 1,344 blocks (14 sols), confirmed. If at least 1,076 blocks in that window signal (80% of 1,344, rounded up from 1,075.2), the soft fork activates. Regtest uses 116 of 144.
 - If the signaled share is in the 50%–79.9% band, a coin-stake fallback opens. The fallback uses the same proposal and the same release hash. It waits 2 sols (192 blocks). That wait is confirmed (whitepaper §9.8). It then holds a 100-block force vote. The force vote passes at 80% of the staked coins that vote and uses the standard quorum. If it passes, a grace period of 7 sols (672 blocks) runs and the change then becomes mandatory. That grace is confirmed (whitepaper §9.8). If it fails, the old rules stay in force and a cooldown of 5 sols (480 blocks) applies. That cooldown is confirmed.
 - If the signaled share is under 50%, there is no fallback. The old rules keep running, and there is no penalty.
 
-The 2-sol (192-block) wait after a 50%–79.9% signaling window is confirmed. The 7-sol (672-block) grace after a passed force vote is confirmed. The cooldown after a failed vote is 5 sols (480 blocks) and is confirmed. Chain-split risk of a mandatory activation is unresolved. See [Open questions](#open-questions).
+The 2-sol (192-block) wait after a 50%–79.9% signaling window is confirmed. The 7-sol (672-block) grace after a passed force vote is confirmed. The cooldown after a failed vote is 5 sols (480 blocks) and is confirmed. Chain-split risk of a mandatory activation is unresolved. Whether manual delivery replaces version-bit activation inside the upgraded software is unresolved. See [Open questions](#open-questions).
 
 ## Payments and Lightning
 
@@ -216,3 +222,4 @@ The following are locked forever and are outside governance changes:
 7. **Pool concentration.** Merge-mining may concentrate hash rate in pools that already mine the parent chain.
 8. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
 9. **Proposal deposit amount and unlock.** A deposit is required and is returned whether the proposal passes or fails. The amount is open. The unlock time is open: when the vote ends, or only after the 5-sol cooldown.
+10. **Manual upgrade and version-bit activation.** Confirmed 23 October 2026: a passed proposal reaches operators by a manual download and upgrade. There is no auto-update, and the vote does not flip a remote flag. Still open for Eduardo: whether "no automatic activation" only forbids an auto-update, or whether it also replaces version-bit activation of the consensus rule inside the upgraded software. Until that is settled, BIP9 version-bit signaling, the coin-stake fallback, the 2-sol wait, and the 7-sol grace stay as confirmed.
