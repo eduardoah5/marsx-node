@@ -159,9 +159,9 @@ A proposal contains all of the following:
 | 4 | 17.5% |
 | 5 | 20% |
 
-The quorum starts at 10% of staked coins in era 1 and rises by 2.5 percentage points each era, up to 20%. The standard approval vote uses this quorum. The coin-stake force vote uses it as well (see [Activation signaling](#activation-signaling)).
+The quorum starts at 10% of staked coins in era 1 and rises by 2.5 percentage points each era, up to 20%. The standard approval vote uses this quorum. The coin-stake force vote uses it as well (see [Activation signaling](#activation-signaling)). A qualification vote uses a separate flat 10% in every era, described below. The era scale and that flat figure are equal in era 1. From era 2 the approval and force quorums are higher. The text above assigns the era scale only to the standard approval vote and the force vote, so the flat qualification quorum does not contradict it.
 
-**Qualification.** A qualification vote passes at 51% of the staked coins that vote. On the security fast track the qualification window is 1 sol.
+**Qualification.** A qualification vote passes at 51% of the staked coins that vote. Confirmed 23 October 2026, it also requires a quorum of 10% of all staked coins participating. Participation is a share of the total staked supply. The 51% pass threshold stays a share of the staked coins that vote. If fewer than 10% of all staked coins participate, the qualification vote fails, whatever the yes/no split among the coins that voted. The 10% quorum is flat. It does not rise with the era. On the security fast track the qualification window is 1 sol. That stage uses this same 51% rule, so the same flat 10% quorum applies there. The fast-track approval stage is a separate 70% vote and is unchanged.
 
 **Failed votes.** A failed vote expires. There is no penalty. The same proposal may be submitted again after a cooldown of 5 sols, which is 480 blocks (96 blocks per sol). That cooldown is confirmed (Eduardo, 22 October 2026). It replaces the earlier suggestion of no waiting period.
 
@@ -172,7 +172,7 @@ The fast track applies only to an active exploit or a loss-of-funds fix. A fast-
 | Stage | Length | Pass condition |
 | --- | --- | --- |
 | Notice | 2 sols (192 blocks) | — |
-| Qualification vote | 1 sol (96 blocks) | 51% of staked coins voting |
+| Qualification vote | 1 sol (96 blocks) | 51% of staked coins voting, and at least 10% of all staked coins participating |
 | Approval vote | 100 blocks | 70% of staked coins voting |
 | Delay | 4 sols (384 blocks) | — |
 
