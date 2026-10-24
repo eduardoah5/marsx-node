@@ -31,7 +31,7 @@ What is MarsX?
   `10/26/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
 - **Soft-fork signaling:** a window of 1,344 blocks (14 sols) with an 80% threshold
 - **Failed-vote cooldown:** 5 sols (480 blocks), confirmed. The same proposal waits that long before it can be submitted again.
-- **Proposal deposit:** none, confirmed. No amount is locked when submitting a proposal, like Bitcoin BIPs.
+- **Proposal deposit:** a coin lock on each live proposal, confirmed 23 October 2026. This reverses the 22 October 2026 decision that the deposit was none. The coins are returned whether the proposal passes or fails. The amount, and whether the lock ends when the vote ends or only after the cooldown, are open. A person may submit more than one proposal by locking a deposit for each.
 - **Network:** user agent `/MarsX:10.26.2026/`. Magic bytes are confirmed
   and already in the code: mainnet `4D415253` (ASCII "MARS"), testnet
   `4D415254` ("MART"), testnet4 `4D415255` ("MARU"), regtest `4D415252`
