@@ -27,6 +27,23 @@ from collections.abc import Callable
 from typing import Optional, Union
 
 SATOSHI_PRECISION = Decimal('0.00000001')
+# Era-1 block reward. Bitcoin Core tests treat 50 as one subsidy.
+MARSX_BLOCK_REWARD = Decimal("1.74985000")
+
+
+def btc_amount(amount):
+    """Scale a Bitcoin-denominated test amount onto the era-1 reward.
+
+    50 (one historical subsidy) becomes 1.74985 MarsX. Integer coin counts
+    and Decimal amounts are both accepted.
+    """
+    scaled = Decimal(str(amount)) * MARSX_BLOCK_REWARD / Decimal(50)
+    return scaled.quantize(SATOSHI_PRECISION)
+
+
+def btc_sats(amount):
+    """btc_amount() in base units, for MiniWallet outputs."""
+    return int(btc_amount(amount) * Decimal(100_000_000))
 
 logger = logging.getLogger("TestFramework.utils")
 
