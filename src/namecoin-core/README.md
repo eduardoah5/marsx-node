@@ -91,9 +91,9 @@ that. Consensus does not restrict who can mine. The window is launch policy:
 he keeps the node address private and leaves seeds disabled until then, then
 shares the address and enables seeds.
 
-License
--------
+Origin and License
+------------------
 
-MarsX Core is released under the terms of the MIT license. See
-[COPYING](COPYING) for details. It includes code from Bitcoin Core and
-Namecoin Core, which are also MIT licensed.
+MarsX Core is a fork of [Namecoin Core](https://github.com/namecoin/namecoin-core) `nc31.1`, which is derived from [Bitcoin Core](https://github.com/bitcoin/bitcoin). The Namecoin developers and the Bitcoin Core developers are the original authors of that code.
+
+MarsX Core is released under the MIT license, the same license as Namecoin Core and Bitcoin Core. Both upstream projects are MIT. This project is not GPL. See [COPYING](COPYING). That file keeps the Bitcoin Core copyright lines Namecoin Core shipped. A MarsX developers line is added alongside them and does not replace them.
