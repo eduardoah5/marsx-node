@@ -14,9 +14,6 @@ from test_framework.util import (
 )
 from test_framework.wallet_util import WalletUnlock
 
-from test_framework.auxpow import reverseHex
-from test_framework.auxpow_testing import computeAuxpow
-
 class KeyPoolTest(BitcoinTestFramework):
     def set_test_params(self):
         self.num_nodes = 1
@@ -140,9 +137,6 @@ class KeyPoolTest(BitcoinTestFramework):
             nodes[0].getnewaddress()
         assert_raises_rpc_error(-12, "Keypool ran out", nodes[0].getnewaddress)
 
-        # test draining with getauxblock
-        self.test_auxpow(nodes)
-
         with WalletUnlock(nodes[0], 'test'):
             nodes[0].keypoolrefill(100)
             wi = nodes[0].getwalletinfo()
@@ -194,37 +188,6 @@ class KeyPoolTest(BitcoinTestFramework):
         # creating a 10,000 sat transaction with a manual change address should be possible
         res = w2.walletcreatefundedpsbt(inputs=[], outputs=[{destination: 0.00010000}], subtractFeeFromOutputs=[0], feeRate=0.00010, changeAddress=addr.pop())
         assert_equal("psbt" in res, True)
-
-    def test_auxpow(self, nodes):
-        """
-        Test behaviour of getauxpow.  Calling getauxpow should reserve
-        a key from the pool, but it should be released again if the
-        created block is not actually used.  On the other hand, if the
-        auxpow is submitted and turned into a block, the keypool should
-        be drained.
-        """
-
-        extraKeys = 18
-
-        nodes[0].walletpassphrase('test', 12000)
-        nodes[0].keypoolrefill(1)
-        nodes[0].walletlock()
-        assert_equal (nodes[0].getwalletinfo()['keypoolsize'], 1 + extraKeys)
-
-        nodes[0].getauxblock()
-        assert_equal (nodes[0].getwalletinfo()['keypoolsize'], extraKeys)
-        self.generate (self.nodes[0], 1)
-        assert_equal (nodes[0].getwalletinfo()['keypoolsize'], extraKeys)
-        auxblock = nodes[0].getauxblock()
-        assert_equal (nodes[0].getwalletinfo()['keypoolsize'], extraKeys)
-
-        target = reverseHex(auxblock['_target'])
-        solved = computeAuxpow(auxblock['hash'], target, True)
-        res = nodes[0].getauxblock(auxblock['hash'], solved)
-        assert res
-        assert_equal(nodes[0].getwalletinfo()['keypoolsize'], extraKeys)
-
-        assert_raises_rpc_error(-12, 'Keypool ran out', nodes[0].getauxblock)
 
 if __name__ == '__main__':
     KeyPoolTest(__file__).main()

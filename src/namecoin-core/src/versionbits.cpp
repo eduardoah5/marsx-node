@@ -326,9 +326,7 @@ public:
         if (pindex->nHeight < m_params.MinBIP9WarningHeight) return false;
         if (((pindex->nVersion >> m_bit) & 1) == 0) return false;
         if (((::ComputeBlockVersion(pindex->pprev, m_params, m_caches) >> m_bit) & 1) != 0) return false;
-        if ((pindex->nVersion & VERSIONBITS_TOP_MASK) == VERSIONBITS_TOP_BITS) return true;
-        const int32_t chain_id = pindex->nVersion >> 16;
-        return chain_id == Consensus::Params::MARSX_AUXPOW_CHAIN_ID && m_bit >= 9 && m_bit <= 15;
+        return (pindex->nVersion & VERSIONBITS_TOP_MASK) == VERSIONBITS_TOP_BITS;
     }
 };
 } // anonymous namespace

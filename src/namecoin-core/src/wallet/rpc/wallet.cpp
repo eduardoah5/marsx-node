@@ -965,9 +965,6 @@ std::span<const CRPCCommand> GetWalletRPCCommands()
         {"wallet", &walletpassphrase},
         {"wallet", &walletpassphrasechange},
         {"wallet", &walletprocesspsbt},
-
-        /** Auxpow wallet functions */
-        {"mining", &getauxblock},
     };
     return commands;
 }

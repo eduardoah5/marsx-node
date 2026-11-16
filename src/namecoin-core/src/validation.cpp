@@ -1844,70 +1844,16 @@ PackageMempoolAcceptResult ProcessNewPackage(Chainstate& active_chainstate, CTxM
 
 bool CheckProofOfWork(const CBlockHeader& block, const Consensus::Params& params)
 {
-    /* Except for legacy blocks with full version 1, ensure that
-       the chain ID is correct.  Legacy blocks are not allowed since
-       the merge-mining start, which is checked in AcceptBlockHeader
-       where the height is known.  */
-    if (!block.IsLegacy() && params.fStrictChainId
-        && block.GetChainId() != params.nAuxpowChainId) {
-        LogError("%s : block does not have our chain ID (got %d, expected %d, full nVersion %d)",
-                 __func__, block.GetChainId(), params.nAuxpowChainId, block.nVersion);
+    /* Chain id is not enforced. Merge-mining is not a consensus rule. */
+
+    /* Solo SHA-256d. A merge-mined header is not a MarsX block. */
+    if (block.auxpow || block.IsAuxpow()) {
+        LogError("%s : auxpow is not valid on a solo-mined chain", __func__);
         return false;
     }
 
-    /* If there is no auxpow, just check the block hash.  */
-    if (!block.auxpow)
-    {
-        if (block.IsAuxpow()) {
-            LogError("%s : no auxpow on block with auxpow version", __func__);
-            return false;
-        }
-
-        if (block.GetHash() == params.hashGenesisBlock) {
-            // Genesis keeps the header that was mined. On mainnet that
-            // header is easier than powLimit: the launch target cannot be
-            // ground here, and a CPU-mined substitute would not be one.
-            // Every later block is checked against powLimit.
-            bool neg = false;
-            bool over = false;
-            arith_uint256 genesis_target;
-            genesis_target.SetCompact(block.nBits, &neg, &over);
-            if (neg || over || genesis_target == 0 || UintToArith256(block.GetHash()) > genesis_target) {
-                LogError("%s : genesis proof of work failed", __func__);
-                return false;
-            }
-            return true;
-        }
-
-        if (!CheckProofOfWork(block.GetHash(), block.nBits, params)) {
-            LogError("%s : non-AUX proof of work failed", __func__);
-            return false;
-        }
-
-        return true;
-    }
-
-    /* We have auxpow.  Check it.  */
-
-    if (!block.IsAuxpow()) {
-        LogError("%s : auxpow on block with non-auxpow version", __func__);
-        return false;
-    }
-
-    /* Temporary check:  Disallow parent blocks with auxpow version.  This is
-       for compatibility with the old client.  */
-    /* FIXME: Remove this check with a hardfork later on.  */
-    if (block.auxpow->getParentBlock().IsAuxpow()) {
-        LogError("%s : auxpow parent block has auxpow version", __func__);
-        return false;
-    }
-
-    if (!CheckProofOfWork(block.auxpow->getParentBlockHash(), block.nBits, params)) {
-        LogError("%s : AUX proof of work failed", __func__);
-        return false;
-    }
-    if (!block.auxpow->check(block.GetHash(), block.GetChainId(), params)) {
-        LogError("%s : AUX POW is not valid", __func__);
+    if (!CheckProofOfWork(block.GetHash(), block.nBits, params)) {
+        LogError("%s : proof of work failed", __func__);
         return false;
     }
 
@@ -4200,21 +4146,21 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
     assert(pindexPrev != nullptr);
     const int nHeight = pindexPrev->nHeight + 1;
 
-    // Genesis is the only block without AuxPoW. Every later block must carry
-    // a valid parent header. nLegacyBlocksBefore == 0 also rejects version-1
-    // blocks; this check covers chain-id blocks that omit the auxpow flag.
+    // Proof of work is the block header's own double SHA-256. An auxpow
+    // parent is not accepted. nLegacyBlocksBefore == 0 also rejects version-1
+    // blocks.
     const Consensus::Params& consensusParams = chainman.GetConsensus();
-    if (nHeight >= 1 && !block.IsAuxpow()) {
+    if (block.IsAuxpow() || block.auxpow) {
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER,
-                             "missing-auxpow",
-                             "block must include AuxPoW");
+                             "auxpow-invalid",
+                             "merge-mining is not valid");
     }
 
-    // Disallow legacy blocks after merge-mining start.
+    // Disallow version-1 blocks.
     if (!consensusParams.AllowLegacyBlocks(nHeight) && block.IsLegacy())
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER,
                              "late-legacy-block",
-                             "legacy block after auxpow start");
+                             "version-1 blocks are not accepted");
 
     // Check proof of work
     if (block.nBits != GetNextWorkRequired(pindexPrev, &block, consensusParams))
@@ -4241,10 +4187,11 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
         return state.Invalid(BlockValidationResult::BLOCK_TIME_FUTURE, "time-too-new", "block timestamp too far in the future");
     }
 
-    // Reject blocks with outdated version
-    if ((block.GetBaseVersion() < 2 && DeploymentActiveAfter(pindexPrev, chainman, Consensus::DEPLOYMENT_HEIGHTINCB)) ||
-        (block.GetBaseVersion() < 3 && DeploymentActiveAfter(pindexPrev, chainman, Consensus::DEPLOYMENT_DERSIG)) ||
-        (block.GetBaseVersion() < 4 && DeploymentActiveAfter(pindexPrev, chainman, Consensus::DEPLOYMENT_CLTV))) {
+    // Reject blocks with an outdated version. Compare the whole version:
+    // Namecoin's GetBaseVersion strips BIP9 bits above the old auxpow flag.
+    if ((block.nVersion < 2 && DeploymentActiveAfter(pindexPrev, chainman, Consensus::DEPLOYMENT_HEIGHTINCB)) ||
+        (block.nVersion < 3 && DeploymentActiveAfter(pindexPrev, chainman, Consensus::DEPLOYMENT_DERSIG)) ||
+        (block.nVersion < 4 && DeploymentActiveAfter(pindexPrev, chainman, Consensus::DEPLOYMENT_CLTV))) {
             return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, strprintf("bad-version(0x%08x)", block.nVersion),
                                  strprintf("rejected nVersion=0x%08x block", block.nVersion));
     }

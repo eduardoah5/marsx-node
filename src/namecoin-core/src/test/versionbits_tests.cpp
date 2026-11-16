@@ -489,13 +489,13 @@ BOOST_AUTO_TEST_CASE(marsx_auxpow_versionbits)
     BOOST_CHECK_EQUAL(dep.period, 144);
     BOOST_CHECK_EQUAL(dep.threshold, 116);
     VersionBitsConditionChecker checker(dep);
+    // Solo mining uses standard BIP9 top bits. A chain-id version is not a signal.
     const int32_t base = 0x4D580004;
-    BOOST_CHECK(checker.Condition(base | (1 << 13)));
+    BOOST_CHECK(!checker.Condition(base | (1 << 13)));
     BOOST_CHECK(!checker.Condition(base));
-    // Bit 2 is outside the 9-15 signal range, so a chain-id block does not count.
-    BOOST_CHECK(!checker.Condition(base | (1 << 2)));
-    // Classic BIP9 top bits still count, including for the versionbits unit tests.
     BOOST_CHECK(checker.Condition(VERSIONBITS_TOP_BITS | (1 << 13)));
+    // This checker is testdummy's bit. Bit 2 alone is not that signal.
+    BOOST_CHECK(!checker.Condition(VERSIONBITS_TOP_BITS | (1 << 2)));
 
     for (const ChainType chain_type : {ChainType::MAIN, ChainType::TESTNET, ChainType::TESTNET4, ChainType::SIGNET}) {
         const auto params = CreateChainParams(*m_node.args, chain_type);

@@ -4,7 +4,6 @@
 
 #include <boost/test/unit_test.hpp>
 
-#include <auxpow.h>
 #include <chainparams.h>
 #include <consensus/merkle.h>
 #include <consensus/validation.h>
@@ -113,9 +112,8 @@ std::shared_ptr<CBlock> MinerTestingSetup::FinalizeBlock(std::shared_ptr<CBlock>
 
     pblock->hashMerkleRoot = BlockMerkleRoot(*pblock);
 
-    auto& miningHeader = CAuxPow::initAuxPow(*pblock);
-    while (!CheckProofOfWork(miningHeader.GetHash(), pblock->nBits, Params().GetConsensus())) {
-        ++(miningHeader.nNonce);
+    while (!CheckProofOfWork(pblock->GetHash(), pblock->nBits, Params().GetConsensus())) {
+        ++(pblock->nNonce);
     }
 
     // submit block header, so that miner can get the block height from the

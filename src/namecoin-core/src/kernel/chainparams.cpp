@@ -66,11 +66,10 @@ static CBlock CreateGenesisBlock(const CScript& genesisInputScript, const CScrip
  * below stays the era-1 amount so the genesis hash does not change.
  * GetBlockSubsidy(0) is 0; this output is not a reward-schedule payment.
  *
- * nVersion is base version 4 with confirmed AuxPoW chain id 0x4D58.
- * The top 16 bits stay 0x4D58 (0x4D580004).
+ * nVersion is 4. There is no AuxPoW chain id in the header.
  */
 static constexpr uint32_t MARSX_GENESIS_TIME = 1792972800;
-static constexpr int32_t MARSX_GENESIS_VERSION = 0x4D580004;
+static constexpr int32_t MARSX_GENESIS_VERSION = 4;
 
 static CBlock CreateMarsXGenesisBlock(uint32_t nBits, uint32_t nNonce, bool withExtraNonce = false, uint32_t extraNonce = 0)
 {
@@ -111,26 +110,23 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        // Floor at compact 0x1a11ce33, difficulty ~942,237 (about 4.4 TH/s
-        // for a 925 s block). 32 times easier than the launch target below.
-        // A CPU cannot mine it. A small ASIC can, if the opening hashrate
-        // is below the starting guess and the launch retarget has to fall.
-        consensus.powLimit = uint256{"00000000000011ce330000000000000000000000000000000000000000000000"};
-        // Starting target for heights 1..2879: compact 0x1a008e71, difficulty
-        // ~30,152,060. One 140 TH/s miner expects a block in 925 seconds.
-        // Retarget every 96 blocks with a 4x clamp until height 2880, then
-        // the confirmed 2,880-block ±10% rule. Genesis nBits stays 0x1d00ffff.
-        consensus.nLaunchBits = 0x1a008e71;
-        consensus.nLaunchInterval = 96;
-        consensus.nLaunchHeight = 2880;
+        // Easiest target is difficulty 1. The opening block is harder: see
+        // nInitialBits. Per-block retarget can fall this far if the miner stops,
+        // and no further.
+        consensus.powLimit = uint256{"00000000ffff0000000000000000000000000000000000000000000000000000"};
+        // Height 1. Compact 0x1a059070 is difficulty ~3,015,156: one 14 TH/s
+        // Antminer S9 expects a block in 925 seconds. Later blocks move at
+        // most 4x per block.
+        consensus.nInitialBits = 0x1a059070;
         // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
-        // (88775/96 ~ 924.74 s). Retarget every 2,880 blocks, clamped to ±10%.
+        // (88775/96 ~ 924.74 s). Difficulty moves every block, at most 4x.
+        // This timespan is the getblocktemplate lookback, not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
         consensus.fPowAllowMinDifficultyBlocks = false;
         consensus.enforce_BIP94 = false;
         consensus.fPowNoRetargeting = false;
-        // Bit 13 is in the free range 9-15. Bit 8 is AuxPoW; bits 16-31 are the chain id.
+        // Testdummy signals on bit 13. Standard BIP9 top bits, no chain id.
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 13;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
@@ -153,8 +149,8 @@ public:
 
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.nAuxpowStartHeight = 0;
-        consensus.fStrictChainId = true;
-        // No standalone blocks. Genesis is the only header without AuxPoW.
+        consensus.fStrictChainId = false;
+        // Version-1 blocks are rejected. AuxPoW headers are not accepted.
         consensus.nLegacyBlocksBefore = 0;
 
         // Mainnet message start. Eduardo confirmed ASCII "MARS".
@@ -169,9 +165,9 @@ public:
         m_assumed_blockchain_size = 9;
         m_assumed_chain_state_size = 1;
 
-        genesis = CreateMarsXGenesisBlock(0x1d00ffff, 3675410845u);
+        genesis = CreateMarsXGenesisBlock(0x1d00ffff, 2235679221u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"00000000ae2920dc45fb93bece076f9c17479e6c8210e5260abb76599fe9821b"});
+        assert(consensus.hashGenesisBlock == uint256{"000000000769fdea2d64a796888908d8be66afaa0ec475a2a1a93f2898995212"});
         assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
         // Mainnet DNS seed. The hostname still needs a DNS record and a running
@@ -236,11 +232,12 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        // Minimum difficulty 0x1c0fffff (difficulty 16). Replaces the
-        // 0x207fffff floor. Genesis is mined at the same nBits.
-        consensus.powLimit = uint256{"000000000fffff00000000000000000000000000000000000000000000000000"};
+        // CPU/GPU-mineable floor. Compact 0x1e00ffff is 256 times easier
+        // than difficulty 1: a 10 MH/s CPU expects a block in about 2 seconds.
+        consensus.powLimit = uint256{"000000ffff000000000000000000000000000000000000000000000000000000"};
         // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
-        // (88775/96 ~ 924.74 s). Retarget every 2,880 blocks, clamped to ±10%.
+        // (88775/96 ~ 924.74 s). Difficulty moves every block, at most 4x.
+        // This timespan is the getblocktemplate lookback, not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
         consensus.fPowAllowMinDifficultyBlocks = true;
@@ -248,7 +245,7 @@ public:
         // (2026-10-26 00:00:00 UTC). The Namecoin date 15 Mar 2014 is gone.
         consensus.nMinDifficultySince = MARSX_GENESIS_TIME;
         consensus.fPowNoRetargeting = false;
-        // Bit 13 is in the free range 9-15. Bit 8 is AuxPoW; bits 16-31 are the chain id.
+        // Testdummy signals on bit 13. Standard BIP9 top bits, no chain id.
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 13;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
@@ -269,7 +266,7 @@ public:
 
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
-        consensus.fStrictChainId = true;
+        consensus.fStrictChainId = false;
         consensus.nLegacyBlocksBefore = 0;
 
         // TBD: ASCII "MART". Must stay distinct from mainnet "MARS".
@@ -284,13 +281,10 @@ public:
         m_assumed_blockchain_size = 1;
         m_assumed_chain_state_size = 1;
 
-        // Mined at 0x1c0fffff. The 32-bit nonce is not enough at difficulty
-        // 16, so the coinbase scriptSig pushes extra nonce 6 after the
-        // timestamp message. Same header as testnet4.
-        genesis = CreateMarsXGenesisBlock(0x1c0fffff, 1560517447u, true, 6u);
+        genesis = CreateMarsXGenesisBlock(0x1e00ffff, 1891206u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"00000000024549c86fc6b0c0db5d9e932fbfe210601fe1757a49c6746c823b39"});
-        assert(genesis.hashMerkleRoot == uint256{"9f04ba7dd21f28ec70d52a4e13e9506695862c3b811ce751b3f195084c5b00c8"});
+        assert(consensus.hashGenesisBlock == uint256{"00000038a81700c61b90a9e87618df85cbb92f9b80bec3b8a7f9241d8df0d21f"});
+        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
         vFixedSeeds.clear();
         vSeeds.clear();
@@ -349,10 +343,11 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        // Same minimum difficulty as testnet: compact 0x1c0fffff.
-        consensus.powLimit = uint256{"000000000fffff00000000000000000000000000000000000000000000000000"};
+        // Same CPU/GPU-mineable floor as testnet: compact 0x1e00ffff.
+        consensus.powLimit = uint256{"000000ffff000000000000000000000000000000000000000000000000000000"};
         // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
-        // (88775/96 ~ 924.74 s). Retarget every 2,880 blocks, clamped to ±10%.
+        // (88775/96 ~ 924.74 s). Difficulty moves every block, at most 4x.
+        // This timespan is the getblocktemplate lookback, not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
         consensus.fPowAllowMinDifficultyBlocks = true;
@@ -360,13 +355,13 @@ public:
         consensus.fPowNoRetargeting = false;
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
-        consensus.fStrictChainId = true;
+        consensus.fStrictChainId = false;
         consensus.nLegacyBlocksBefore = 0;
         // Same cutoff as testnet: blocks at or before genesis time do not
         // get the minimum-difficulty exception.
         consensus.nMinDifficultySince = MARSX_GENESIS_TIME;
 
-        // Bit 13 is in the free range 9-15. Bit 8 is AuxPoW; bits 16-31 are the chain id.
+        // Testdummy signals on bit 13. Standard BIP9 top bits, no chain id.
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 13;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
@@ -396,11 +391,10 @@ public:
         m_assumed_blockchain_size = 31;
         m_assumed_chain_state_size = 2;
 
-        // Same mined header as testnet: nBits 0x1c0fffff, extra nonce 6.
-        genesis = CreateMarsXGenesisBlock(0x1c0fffff, 1560517447u, true, 6u);
+        genesis = CreateMarsXGenesisBlock(0x1e00ffff, 1891206u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"00000000024549c86fc6b0c0db5d9e932fbfe210601fe1757a49c6746c823b39"});
-        assert(genesis.hashMerkleRoot == uint256{"9f04ba7dd21f28ec70d52a4e13e9506695862c3b811ce751b3f195084c5b00c8"});
+        assert(consensus.hashGenesisBlock == uint256{"00000038a81700c61b90a9e87618df85cbb92f9b80bec3b8a7f9241d8df0d21f"});
+        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
         vFixedSeeds.clear();
         vSeeds.clear();
@@ -500,7 +494,8 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
-        // (88775/96 ~ 924.74 s). Retarget every 2,880 blocks, clamped to ±10%.
+        // (88775/96 ~ 924.74 s). Difficulty moves every block, at most 4x.
+        // This timespan is the getblocktemplate lookback, not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
         consensus.fPowAllowMinDifficultyBlocks = false;
@@ -508,7 +503,7 @@ public:
         consensus.fPowNoRetargeting = false;
         consensus.MinBIP9WarningHeight = 0;
         consensus.powLimit = uint256{"00000377ae000000000000000000000000000000000000000000000000000000"};
-        // Bit 13 is in the free range 9-15. Bit 8 is AuxPoW; bits 16-31 are the chain id.
+        // Testdummy signals on bit 13. Standard BIP9 top bits, no chain id.
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 13;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
@@ -526,7 +521,7 @@ public:
 
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
-        consensus.fStrictChainId = true;
+        consensus.fStrictChainId = false;
         consensus.nLegacyBlocksBefore = 0;
 
         // Message start is the first 4 bytes of sha256d(serialized signet
@@ -549,9 +544,9 @@ public:
         nDefaultPort = 37451;
         nPruneAfterHeight = 1000;
 
-        genesis = CreateMarsXGenesisBlock(0x1e0377ae, 18901717u);
+        genesis = CreateMarsXGenesisBlock(0x1e0377ae, 1416621544u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"0000032d5b4eff5d863dbb9e0373d12977d4690ffbec5a83f887c35211f21770"});
+        assert(consensus.hashGenesisBlock == uint256{"000000026a125b296b90f428622e8715131f32836511f58d2bf6b9a2e5632fc6"});
         assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
         m_assumeutxo_data = {};
@@ -606,7 +601,7 @@ public:
         consensus.enforce_BIP94 = opts.enforce_bip94;
         consensus.fPowNoRetargeting = true;
 
-        // Bit 13 is in the free range 9-15. Bit 8 is AuxPoW; bits 16-31 are the chain id.
+        // Testdummy signals on bit 13. Standard BIP9 top bits, no chain id.
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 13;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = 0;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
@@ -626,7 +621,7 @@ public:
 
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
-        consensus.fStrictChainId = true;
+        consensus.fStrictChainId = false;
         consensus.nLegacyBlocksBefore = 0;
 
         // TBD: ASCII "MARR". Must stay distinct from mainnet "MARS".
@@ -670,9 +665,9 @@ public:
             consensus.vDeployments[deployment_pos].min_activation_height = version_bits_params.min_activation_height;
         }
 
-        genesis = CreateMarsXGenesisBlock(0x207fffff, 0);
+        genesis = CreateMarsXGenesisBlock(0x207fffff, 8);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"338887375bb0655f5bab1c86dc5484da1f0b1d3ae27323dd4b7c85378bde59ae"});
+        assert(consensus.hashGenesisBlock == uint256{"53d89905a69acb7bc30ecedcf62518820d58caad80df03fb01bd5dbceec2a284"});
         assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
 
         vFixedSeeds.clear(); // MarsX seed nodes TBD — add here.

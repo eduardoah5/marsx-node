@@ -27,14 +27,11 @@ from test_framework.messages import (
     BLOCK_HEADER_SIZE,
     CBlock,
     CBlockHeader,
-    CHAIN_ID,
     COIN,
     DEFAULT_BLOCK_RESERVED_WEIGHT,
     MAX_BLOCK_WEIGHT,
     MAX_SEQUENCE_NONFINAL,
     MINIMUM_BLOCK_RESERVED_WEIGHT,
-    VERSION_AUXPOW,
-    VERSION_CHAIN_START,
     ser_uint256,
     WITNESS_SCALE_FACTOR,
 )
@@ -91,12 +88,13 @@ class MiningTest(BitcoinTestFramework):
         self.log.info('test blockversion')
         self.restart_node(0, extra_args=[f'-mocktime={t}', '-blockversion=133'])
         self.connect_nodes(0, 1)
-        # -blockversion sets the low 8 bits. Bit 8 is AuxPoW and bits 9-15 are
-        # BIP9 signals, so the low 16 bits are not the bare override.
-        assert_equal(133, self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'] % VERSION_AUXPOW)
+        # -blockversion replaces the whole version. The default is the
+        # standard BIP9 top bits plus regtest testdummy (bit 13), which is
+        # already started. There is no AuxPoW chain id.
+        assert_equal(133, self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'])
         self.restart_node(0, extra_args=[f'-mocktime={t}'])
         self.connect_nodes(0, 1)
-        assert_equal(CHAIN_ID, self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'] // VERSION_CHAIN_START)
+        assert_equal(0x20000000 | (1 << 13), self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'])
         self.restart_node(0)
         self.connect_nodes(0, 1)
 
@@ -445,8 +443,8 @@ class MiningTest(BitcoinTestFramework):
         block.nNonce = 0
         block.vtx = [coinbase_tx]
         block.hashMerkleRoot = block.calc_merkle_root()
-        # getblocktemplate sets the auxpow bit. Serializing that header
-        # requires a parent; proof of work is checked later by solve().
+        # Templates are plain headers. A version that still carries the
+        # auxpow bit would not serialize without a parent object.
         if block.is_auxpow() and block.auxpow is None:
             block.attach_auxpow(grind=False)
 

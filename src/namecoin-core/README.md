@@ -1,9 +1,10 @@
 MarsX Core
 ==========
 
-MarsX is a SHA-256 proof-of-work cryptocurrency that is merge-mined with
-Bitcoin through AuxPoW. Its block time is based on the Martian day (sol),
-and it has a fixed supply of 1,000,000 MarsX with issuance ending in 2051.
+MarsX is a solo SHA-256 proof-of-work cryptocurrency. Its block time is
+based on the Martian day (sol), and it has a fixed supply of 1,000,000 MarsX
+with issuance ending in 2051. A solo SHA-256 chain is exposed to
+rented-hashpower 51% attacks.
 
 MarsX Core is the reference node and wallet. It is forked from Namecoin Core
 `nc31.1` (based on Bitcoin Core 31.1), with all Namecoin name features removed.
@@ -11,13 +12,14 @@ MarsX Core is the reference node and wallet. It is forked from Namecoin Core
 What is MarsX?
 --------------
 
-- **Proof of work:** SHA-256. Every block after genesis must carry a valid
-  AuxPoW header with Bitcoin as the parent chain. Standalone mining is not allowed.
-- **AuxPoW chain ID:** `0x4D58` (ASCII "MX")
+- **Proof of work:** SHA-256d of the block header. The chain's own miners
+  grind the nonce from genesis. AuxPoW merge-mining is not valid, and there
+  is no chain id.
 - **Block spacing:** 925 seconds (about 1/96 sol, roughly 15.4 minutes)
-- **Difficulty retarget:** every 2,880 blocks, with at most a ±10% change.
-  Testnet and testnet4 minimum difficulty is compact nBits `0x1c0fffff`. Mainnet opens at `0x1a008e71` (floor `0x1a11ce33`) with a 96-block 4x launch retarget through height 2879. The mainnet genesis header is unchanged.
-  Genesis hashes are unchanged. Mainnet starting difficulty is still open.
+- **Difficulty:** every block, at most 4×. Mainnet height 1 is compact
+  `0x1a059070` (one Antminer S9, about 14 TH/s, at the 925 s spacing).
+  Mainnet powLimit is difficulty 1 (`0x1d00ffff`). Testnet and testnet4 are
+  `0x1e00ffff`. Genesis was re-mined for the version-4 header.
 - **Supply:** 1,000,000 MarsX, issued over 5 eras of 170,000 blocks each
   (1.74985, 1.39988, 1.11990400, 0.89592320 and 0.71673856 per block; the
   final reward block, height 850,000, adds a 9.72080 bonus). Reward blocks

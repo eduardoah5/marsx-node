@@ -7,6 +7,8 @@
 # Test getblockstats rpc call
 #
 
+from decimal import Decimal
+
 from test_framework.blocktools import COINBASE_MATURITY
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
@@ -21,7 +23,9 @@ TESTSDIR = os.path.dirname(os.path.realpath(__file__))
 
 class GetblockstatsTest(BitcoinTestFramework):
 
-    start_height = 101
+    # One coinbase is spendable only after 101 confirmations, and the
+    # era-1 subsidy is 1.74985, so the spends sit above that height.
+    start_height = 102
     max_stat_pos = 2
 
     def add_options(self, parser):
@@ -37,26 +41,34 @@ class GetblockstatsTest(BitcoinTestFramework):
         self.num_nodes = 1
         self.setup_clean_chain = True
 
+    def skip_test_if_missing_module(self):
+        # Regenerating the fixture spends from a wallet. Loading it does not.
+        if self.options.gen_test_data:
+            self.skip_if_no_wallet()
+            self.wallet_names = []
+
     def get_stats(self):
         return [self.nodes[0].getblockstats(hash_or_height=self.start_height + i) for i in range(self.max_stat_pos+1)]
 
     def generate_test_data(self, filename):
-        mocktime = 1525107225
+        # After the 2026-10-26 genesis. A 2018 stamp makes every block time-too-new.
+        mocktime = 1792972800 + 100000
         self.nodes[0].setmocktime(mocktime)
         self.nodes[0].createwallet(wallet_name='test')
         privkey = self.nodes[0].get_deterministic_priv_key().key
         wallet_importprivkey(self.nodes[0], privkey, 0)
 
-        self.generate(self.nodes[0], COINBASE_MATURITY + 1)
+        # Height 102: the height-1 coinbase (1.74985) has 101 confirmations.
+        self.generate(self.nodes[0], COINBASE_MATURITY + 2)
 
         address = self.nodes[0].get_deterministic_priv_key().address
-        self.nodes[0].sendtoaddress(address=address, amount=10, subtractfeefromamount=True)
+        self.nodes[0].sendtoaddress(address=address, amount=Decimal("0.5"), subtractfeefromamount=True)
         self.generate(self.nodes[0], 1)
 
-        self.nodes[0].sendtoaddress(address=address, amount=10, subtractfeefromamount=True)
-        self.nodes[0].sendtoaddress(address=address, amount=10, subtractfeefromamount=False)
+        self.nodes[0].sendtoaddress(address=address, amount=Decimal("0.4"), subtractfeefromamount=True)
+        self.nodes[0].sendtoaddress(address=address, amount=Decimal("0.3"), subtractfeefromamount=False)
         self.fee_rate=300
-        self.nodes[0].sendtoaddress(address=address, amount=1, subtractfeefromamount=True, fee_rate=self.fee_rate)
+        self.nodes[0].sendtoaddress(address=address, amount=Decimal("0.2"), subtractfeefromamount=True, fee_rate=self.fee_rate)
         # Send to OP_RETURN output to test its exclusion from statistics
         self.nodes[0].send(outputs={"data": "21"}, fee_rate=self.fee_rate)
         self.sync_all()
@@ -169,18 +181,18 @@ class GetblockstatsTest(BitcoinTestFramework):
 
         self.log.info('Test block height 0')
         genesis_stats = self.nodes[0].getblockstats(0)
-        assert_equal(genesis_stats["blockhash"], "338887375bb0655f5bab1c86dc5484da1f0b1d3ae27323dd4b7c85378bde59ae")
+        assert_equal(genesis_stats["blockhash"], "53d89905a69acb7bc30ecedcf62518820d58caad80df03fb01bd5dbceec2a284")
         assert_equal(genesis_stats["utxo_increase"], 1)
-        assert_equal(genesis_stats["utxo_size_inc"], 117)
+        assert_equal(genesis_stats["utxo_size_inc"], 96)
         assert_equal(genesis_stats["utxo_increase_actual"], 0)
         assert_equal(genesis_stats["utxo_size_inc_actual"], 0)
 
         self.log.info('Test tip including OP_RETURN')
         tip_stats = self.nodes[0].getblockstats(tip)
         assert_equal(tip_stats["utxo_increase"], 6)
-        assert_equal(tip_stats["utxo_size_inc"], 441)
+        assert_equal(tip_stats["utxo_size_inc"], 450)
         assert_equal(tip_stats["utxo_increase_actual"], 4)
-        assert_equal(tip_stats["utxo_size_inc_actual"], 300)
+        assert_equal(tip_stats["utxo_size_inc_actual"], 309)
 
         self.log.info("Test when only header is known")
         block = self.generateblock(self.nodes[0], output="raw(55)", transactions=[], submit=False)

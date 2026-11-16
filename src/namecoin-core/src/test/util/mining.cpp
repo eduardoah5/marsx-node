@@ -55,14 +55,17 @@ std::vector<std::shared_ptr<CBlock>> CreateBlockChain(size_t total_height, const
         coinbase_tx.vin[0].scriptSig = CScript() << (height + 1) << OP_0;
         block.vtx = {MakeTransactionRef(std::move(coinbase_tx))};
 
-        block.SetBaseVersion(VERSIONBITS_LAST_OLD_BLOCK_VERSION, params.GetConsensus().nAuxpowChainId);
+        block.nVersion = VERSIONBITS_LAST_OLD_BLOCK_VERSION;
         block.hashPrevBlock = (height >= 1 ? *ret.at(height - 1) : params.GenesisBlock()).GetHash();
         block.hashMerkleRoot = BlockMerkleRoot(block);
         block.nTime = ++time;
         block.nBits = params.GenesisBlock().nBits;
         block.nNonce = 0;
 
-        assert(CAuxPow::mineDummyParent(block, params.GetConsensus()));
+        while (!CheckProofOfWork(block.GetHash(), block.nBits, params.GetConsensus())) {
+            if (block.nNonce == std::numeric_limits<uint32_t>::max()) break;
+            ++block.nNonce;
+        }
     }
     return ret;
 }
@@ -93,7 +96,10 @@ protected:
 
 COutPoint MineBlock(const NodeContext& node, std::shared_ptr<CBlock>& block)
 {
-    assert(CAuxPow::mineDummyParent(*block, Params().GetConsensus()));
+    while (!CheckProofOfWork(block->GetHash(), block->nBits, Params().GetConsensus())) {
+        if (block->nNonce == std::numeric_limits<uint32_t>::max()) break;
+        ++block->nNonce;
+    }
 
     return ProcessBlock(node, block);
 }

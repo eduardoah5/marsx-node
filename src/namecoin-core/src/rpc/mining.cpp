@@ -5,7 +5,6 @@
 
 #include <bitcoin-build-config.h> // IWYU pragma: keep
 
-#include <auxpow.h>
 #include <chain.h>
 #include <chainparams.h>
 #include <chainparamsbase.h>
@@ -27,7 +26,6 @@
 #include <node/warnings.h>
 #include <policy/ephemeral_policy.h>
 #include <pow.h>
-#include <rpc/auxpow_miner.h>
 #include <rpc/blockchain.h>
 #include <rpc/mining.h>
 #include <rpc/server.h>
@@ -142,15 +140,14 @@ static bool GenerateBlock(ChainstateManager& chainman, CBlock&& block, uint64_t&
     block_out.reset();
     block.hashMerkleRoot = BlockMerkleRoot(block);
 
-    auto& miningHeader = CAuxPow::initAuxPow(block);
-    while (max_tries > 0 && miningHeader.nNonce < std::numeric_limits<uint32_t>::max() && !CheckProofOfWork(miningHeader.GetHash(), block.nBits, chainman.GetConsensus()) && !chainman.m_interrupt) {
-        ++miningHeader.nNonce;
+    while (max_tries > 0 && block.nNonce < std::numeric_limits<uint32_t>::max() && !CheckProofOfWork(block.GetHash(), block.nBits, chainman.GetConsensus()) && !chainman.m_interrupt) {
+        ++block.nNonce;
         --max_tries;
     }
     if (max_tries == 0 || chainman.m_interrupt) {
         return false;
     }
-    if (miningHeader.nNonce == std::numeric_limits<uint32_t>::max()) {
+    if (block.nNonce == std::numeric_limits<uint32_t>::max()) {
         return true;
     }
 
@@ -626,7 +623,7 @@ static RPCHelpMan getblocktemplate()
         "    https://github.com/bitcoin/bips/blob/master/bip-0023.mediawiki\n"
         "    https://github.com/bitcoin/bips/blob/master/bip-0009.mediawiki#getblocktemplate_changes\n"
         "    https://github.com/bitcoin/bips/blob/master/bip-0145.mediawiki\n"
-        "MarsX blocks after genesis are AuxPoW. The template includes a dummy parent in \"auxpow\". Proof of work is on that parent header; changing this block's nonce invalidates the parent commitment.\n",
+        "MarsX is solo-mined. Proof of work is double SHA-256 of this block header. Grind the nonce in the header.\n",
         {
             {"template_request", RPCArg::Type::OBJ, RPCArg::Optional::NO, "Format of the template",
             {
@@ -650,8 +647,7 @@ static RPCHelpMan getblocktemplate()
             RPCResult{"If the proposal was not accepted with mode=='proposal'", RPCResult::Type::STR, "", "According to BIP22"},
             RPCResult{"Otherwise", RPCResult::Type::OBJ, "", "",
             {
-                {RPCResult::Type::NUM, "version", "The preferred block version, including the AuxPoW bit"},
-                {RPCResult::Type::STR_HEX, "auxpow", "Dummy AuxPoW parent for this template. Mine the parent header nonce, not the block nonce."},
+                {RPCResult::Type::NUM, "version", "The preferred block version"},
                 {RPCResult::Type::ARR, "rules", "specific block rules that are to be enforced",
                 {
                     {RPCResult::Type::STR, "", "name of a rule the client must understand to some extent; see BIP 9 for format"},
@@ -989,16 +985,9 @@ static RPCHelpMan getblocktemplate()
         }
     }
 
-    // Attach a dummy parent after version bits are applied so the parent
-    // commits to the final header, including the transaction merkle root.
-    // Miners grind the parent nonce. Changing this header invalidates it.
     block.hashMerkleRoot = BlockMerkleRoot(block);
-    CAuxPow::initAuxPow(block);
-    DataStream auxpow_ss{};
-    auxpow_ss << *block.auxpow;
 
     result.pushKV("version", block.nVersion);
-    result.pushKV("auxpow", HexStr(auxpow_ss));
     result.pushKV("rules", std::move(aRules));
     result.pushKV("vbavailable", std::move(vbavailable));
     result.pushKV("vbrequired", 0);
@@ -1153,77 +1142,6 @@ static RPCHelpMan submitheader()
     };
 }
 
-/* ************************************************************************** */
-/* Merge mining.  */
-
-static RPCHelpMan createauxblock()
-{
-    return RPCHelpMan{"createauxblock",
-        "Creates a new block and returns information required to"
-        " merge-mine it.\n",
-        {
-            {"address", RPCArg::Type::STR, RPCArg::Optional::NO, "Payout address for the coinbase transaction"},
-        },
-        RPCResult{
-            RPCResult::Type::OBJ, "", "",
-            {
-                {RPCResult::Type::STR_HEX, "hash", "hash of the created block"},
-                {RPCResult::Type::NUM, "chainid", "chain ID for this block"},
-                {RPCResult::Type::STR_HEX, "previousblockhash", "hash of the previous block"},
-                {RPCResult::Type::NUM, "coinbasevalue", "value of the block's coinbase"},
-                {RPCResult::Type::STR_HEX, "bits", "compressed target of the block"},
-                {RPCResult::Type::NUM, "height", "height of the block"},
-                {RPCResult::Type::STR_HEX, "_target", "target in reversed byte order, deprecated"},
-            },
-        },
-        RPCExamples{
-          HelpExampleCli("createauxblock", "\"address\"")
-          + HelpExampleRpc("createauxblock", "\"address\"")
-        },
-        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
-{
-
-    // Check coinbase payout address
-    const CTxDestination coinbaseScript
-      = DecodeDestination(request.params[0].get_str());
-    if (!IsValidDestination(coinbaseScript)) {
-        throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY,
-                           "Error: Invalid coinbase payout address");
-    }
-    const CScript scriptPubKey = GetScriptForDestination(coinbaseScript);
-
-    return AuxpowMiner::get ().createAuxBlock(request, scriptPubKey);
-},
-    };
-}
-
-static RPCHelpMan submitauxblock()
-{
-    return RPCHelpMan{"submitauxblock",
-        "Submits a solved auxpow for a block that was previously"
-        " created by 'createauxblock'.\n",
-        {
-            {"hash", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "Hash of the block to submit"},
-            {"auxpow", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "Serialised auxpow found"},
-        },
-        RPCResult{
-            RPCResult::Type::BOOL, "", "whether the submitted block was correct"
-        },
-        RPCExamples{
-            HelpExampleCli("submitauxblock", "\"hash\" \"serialised auxpow\"")
-            + HelpExampleRpc("submitauxblock", "\"hash\" \"serialised auxpow\"")
-        },
-        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
-{
-    return AuxpowMiner::get ().submitAuxBlock(request,
-                                              request.params[0].get_str(),
-                                              request.params[1].get_str());
-},
-    };
-}
-
-/* ************************************************************************** */
-
 void RegisterMiningRPCCommands(CRPCTable& t)
 {
     static const CRPCCommand commands[]{
@@ -1234,9 +1152,6 @@ void RegisterMiningRPCCommands(CRPCTable& t)
         {"mining", &getblocktemplate},
         {"mining", &submitblock},
         {"mining", &submitheader},
-
-        {"mining", &createauxblock},
-        {"mining", &submitauxblock},
 
         {"hidden", &generatetoaddress},
         {"hidden", &generatetodescriptor},

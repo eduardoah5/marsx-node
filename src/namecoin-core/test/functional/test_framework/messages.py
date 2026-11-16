@@ -789,8 +789,7 @@ class CBlockHeader:
             self.auxpow = header.auxpow
 
     def set_null(self):
-        # Set auxpow chain ID.  Blocks without a chain ID are not accepted
-        # by the regtest network consensus rules (since they are "legacy").
+        # Solo SHA-256d. Version 4, no AuxPoW chain id.
         self.set_base_version(4)
 
         self.hashPrevBlock = 0
@@ -801,8 +800,8 @@ class CBlockHeader:
         self.auxpow = None
 
     def set_base_version(self, n):
-        assert n < VERSION_AUXPOW
-        self.nVersion = n + CHAIN_ID * VERSION_CHAIN_START
+        # The whole version. BIP9 uses bits above the old auxpow flag.
+        self.nVersion = n
 
     def mark_auxpow(self):
         self.nVersion |= VERSION_AUXPOW
@@ -921,12 +920,10 @@ class CBlock(CBlockHeader):
     def attach_auxpow(self, *, grind):
         """Attach a version-1 dummy AuxPoW parent.
 
-        MarsX requires the auxpow bit on every block after genesis, including
-        proposal checks that do not verify proof of work. grind=True searches
-        the parent nonce until the parent hash meets this block's target.
-        grind=False leaves nonce 0 so a hard or invalid target cannot hang.
-        This mirrors CAuxPow::mineDummyParent. There is no Bitcoin Core
-        parent process; the parent is synthetic.
+        Consensus rejects this. The helper remains so a test can build an
+        invalid merge-mined header. grind=True searches the parent nonce
+        until the parent hash meets this block's target. grind=False leaves
+        nonce 0 so a hard target cannot hang.
         """
         target = uint256_from_compact(self.nBits) if grind else None
         if not self.is_auxpow():
@@ -970,11 +967,16 @@ class CBlock(CBlockHeader):
         self.auxpow = apow
 
     def solve(self):
-        """Satisfy proof of work with a dummy AuxPoW parent.
+        """Grind this header's nonce until the hash meets nBits.
 
-        Regtest difficulty makes the search short.
+        Regtest difficulty makes the search short. Merge-mining is not used.
         """
-        self.attach_auxpow(grind=True)
+        target = uint256_from_compact(self.nBits)
+        self.nNonce = 0
+        while self.hash_int > target:
+            self.nNonce += 1
+            if self.nNonce > 0xFFFFFFFF:
+                raise RuntimeError("header nonce exhausted")
 
     # Calculate the block weight using witness and non-witness
     # serialization size (does NOT use sigops).

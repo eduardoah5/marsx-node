@@ -39,10 +39,8 @@ bool CheckProofOfWorkImpl(uint256 hash, unsigned int nBits, const Consensus::Par
  * given height is not possible, given the proof-of-work on the prior block as
  * specified by old_nbits.
  *
- * On the steady schedule this checks that a retarget stays inside the ±10%
- * clamp, and that every other block keeps the previous nBits. During the
- * mainnet launch window the clamp is 4x and the interval is nLaunchInterval.
- * Height 1 must use nLaunchBits.
+ * Difficulty moves every block. The new target has to stay inside a 4x
+ * band around the previous one. Height 1 on mainnet must be nInitialBits.
  *
  * Always returns true on networks where min difficulty blocks are allowed,
  * such as regtest/testnet.

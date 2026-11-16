@@ -390,11 +390,8 @@ BASE_SCRIPTS = [
     # Don't append tests at the end to avoid merge conflicts
     # Put them in a random line within the section that fits their approximate run-time
 
-    # auxpow tests
-    'auxpow_mining.py',
-    'auxpow_mining.py --segwit',
-    'auxpow_invalidpow.py',
-    'auxpow_zerohash.py',
+    # Merge-mining RPCs are not part of MarsX. The auxpow_* scripts
+    # exercise Namecoin's parent-chain interface and are not run.
     'feature_marsx.py',
 ]
 

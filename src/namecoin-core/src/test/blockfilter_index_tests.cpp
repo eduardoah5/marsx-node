@@ -90,7 +90,10 @@ CBlock BuildChainTestingSetup::CreateBlock(const CBlockIndex* prev,
         block.hashMerkleRoot = BlockMerkleRoot(block);
     }
 
-    Assert(CAuxPow::mineDummyParent(block, m_node.chainman->GetConsensus()));
+    while (!CheckProofOfWork(block.GetHash(), block.nBits, m_node.chainman->GetConsensus())) {
+        Assert(block.nNonce != std::numeric_limits<uint32_t>::max());
+        ++block.nNonce;
+    }
 
     return block;
 }

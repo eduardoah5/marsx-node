@@ -291,12 +291,16 @@ BOOST_FIXTURE_TEST_CASE (check_auxpow, BasicTestingSetup)
   auxpow = builder.get (builder.parentBlock.vtx[1]);
   BOOST_CHECK (!auxpow.check (hashAux, ourChainId, params));
 
-  /* The parent chain can't have the same chain ID.  */
+  /* Consensus does not enforce a chain id (fStrictChainId is false).
+     The library still rejects a parent that reuses our id when the flag is set. */
   CAuxpowBuilder builder2(builder);
   builder2.parentBlock.SetChainId (100);
   BOOST_CHECK (builder2.get ().check (hashAux, ourChainId, params));
   builder2.parentBlock.SetChainId (ourChainId);
-  BOOST_CHECK (!builder2.get ().check (hashAux, ourChainId, params));
+  BOOST_CHECK (builder2.get ().check (hashAux, ourChainId, params));
+  Consensus::Params strict = params;
+  strict.fStrictChainId = true;
+  BOOST_CHECK (!builder2.get ().check (hashAux, ourChainId, strict));
 
   /* Disallow too long merkle branches.  */
   builder2 = builder;
@@ -437,7 +441,7 @@ BOOST_FIXTURE_TEST_CASE (auxpow_pow, BasicTestingSetup)
 
   block.nVersion = 2;
   mineBlock (block, true);
-  BOOST_CHECK (!CheckProofOfWork (block, params));
+  BOOST_CHECK (CheckProofOfWork (block, params));
 
   block.SetBaseVersion (2, params.nAuxpowChainId);
   mineBlock (block, true);
@@ -445,7 +449,7 @@ BOOST_FIXTURE_TEST_CASE (auxpow_pow, BasicTestingSetup)
 
   block.SetChainId (params.nAuxpowChainId + 1);
   mineBlock (block, true);
-  BOOST_CHECK (!CheckProofOfWork (block, params));
+  BOOST_CHECK (CheckProofOfWork (block, params));
 
   /* Check the case when the block does not have auxpow (this is true
      right now).  */
@@ -482,7 +486,7 @@ BOOST_FIXTURE_TEST_CASE (auxpow_pow, BasicTestingSetup)
   BOOST_CHECK (!CheckProofOfWork (block, params));
   mineBlock (builder.parentBlock, true, block.nBits);
   block.SetAuxpow (builder.getUnique ());
-  BOOST_CHECK (CheckProofOfWork (block, params));
+  BOOST_CHECK (!CheckProofOfWork (block, params));
 
   /* Mismatch between auxpow being present and block.nVersion.  Note that
      block.SetAuxpow sets also the version and that we want to ensure
@@ -507,7 +511,7 @@ BOOST_FIXTURE_TEST_CASE (auxpow_pow, BasicTestingSetup)
   builder.setCoinbase (CScript () << data);
   mineBlock (builder.parentBlock, true, block.nBits);
   block.SetAuxpow (builder.getUnique ());
-  BOOST_CHECK (CheckProofOfWork (block, params));
+  BOOST_CHECK (!CheckProofOfWork (block, params));
   tamperWith (block.hashMerkleRoot);
   BOOST_CHECK (!CheckProofOfWork (block, params));
 }
@@ -628,14 +632,12 @@ BOOST_FIXTURE_TEST_CASE(non_auxpow_rejected_after_genesis, RegTestingSetup)
         const auto params = CreateChainParams(*m_node.args, chain_type);
         BOOST_CHECK_EQUAL(params->GetConsensus().nLegacyBlocksBefore, 0);
         BOOST_CHECK(!params->GenesisBlock().IsAuxpow());
-        BOOST_CHECK_EQUAL(params->GenesisBlock().nVersion, static_cast<int32_t>(0x4D580004));
+        BOOST_CHECK_EQUAL(params->GenesisBlock().nVersion, static_cast<int32_t>(4));
     }
 
     node::BlockAssembler::Options options;
     options.include_dummy_extranonce = true;
     CBlock standalone = node::BlockAssembler{m_node.chainman->ActiveChainstate(), nullptr, options}.CreateNewBlock()->block;
-    // Drop the template's dummy parent and grind this header itself, so the
-    // only failure is the missing AuxPoW rather than a bad merkle root.
     standalone.SetAuxpow(nullptr);
     standalone.hashMerkleRoot = BlockMerkleRoot(standalone);
     while (!CheckProofOfWork(standalone.GetHash(), standalone.nBits, m_node.chainman->GetConsensus())) {
@@ -652,14 +654,13 @@ BOOST_FIXTURE_TEST_CASE(non_auxpow_rejected_after_genesis, RegTestingSetup)
     const bool accepted = m_node.chainman->ProcessNewBlock(std::make_shared<CBlock>(standalone), /*force_processing=*/true, /*min_pow_checked=*/true, nullptr);
     m_node.validation_signals->SyncWithValidationInterfaceQueue();
     m_node.validation_signals->UnregisterValidationInterface(&catcher);
-    BOOST_CHECK(!accepted);
-    BOOST_CHECK_EQUAL(catcher.state.GetRejectReason(), "missing-auxpow");
-    BOOST_CHECK_EQUAL(WITH_LOCK(cs_main, return m_node.chainman->ActiveHeight()), 0);
-
-    CBlock aux = node::BlockAssembler{m_node.chainman->ActiveChainstate(), nullptr, options}.CreateNewBlock()->block;
-    BOOST_REQUIRE(CAuxPow::mineDummyParent(aux, m_node.chainman->GetConsensus()));
-    BOOST_CHECK(m_node.chainman->ProcessNewBlock(std::make_shared<CBlock>(aux), /*force_processing=*/true, /*min_pow_checked=*/true, nullptr));
+    BOOST_CHECK(accepted);
     BOOST_CHECK_EQUAL(WITH_LOCK(cs_main, return m_node.chainman->ActiveHeight()), 1);
+
+    CBlock aux = standalone;
+    BOOST_REQUIRE(CAuxPow::mineDummyParent(aux, m_node.chainman->GetConsensus()));
+    const bool aux_accepted = m_node.chainman->ProcessNewBlock(std::make_shared<CBlock>(aux), /*force_processing=*/true, /*min_pow_checked=*/true, nullptr);
+    BOOST_CHECK(!aux_accepted);
 }
 
 /* ************************************************************************** */

@@ -113,16 +113,11 @@ struct Params {
     /** Proof of work parameters */
     uint256 powLimit;
     /**
-     * Mainnet launch window. 0 disables it (testnet, signet, regtest).
-     * Heights 1 .. nLaunchHeight-1 retarget every nLaunchInterval blocks
-     * with a 4x clamp. Height 1 uses nLaunchBits instead of the genesis
-     * nBits. From nLaunchHeight the steady 2,880-block ±10% rule applies.
-     * Genesis itself keeps its mined header and is not required to meet
-     * powLimit; every later block is.
+     * Compact nBits required at height 1. 0 means "start from the genesis
+     * header". Mainnet sets this to the solo opening target (one S9 at the
+     * 925 s spacing). Later blocks retarget from the previous header.
      */
-    uint32_t nLaunchBits{0};
-    int nLaunchInterval{0};
-    int nLaunchHeight{0};
+    uint32_t nInitialBits{0};
     bool fPowAllowMinDifficultyBlocks;
     int64_t nMinDifficultySince;
     /**
@@ -170,12 +165,12 @@ struct Params {
     }
 
     /**
-     * AuxPoW chain id written into the block version.
-     * Confirmed 0x4D58 (ASCII "MX") on every network.
+     * Leftover Namecoin chain id. Consensus does not write it into the
+     * header and does not check it. Merge-mining is not valid.
      */
     static constexpr int32_t MARSX_AUXPOW_CHAIN_ID{0x4D58};
 
-    /** Auxpow parameters */
+    /** Unused by consensus. Kept so the AuxPoW library tests still compile. */
     int32_t nAuxpowChainId;
     int nAuxpowStartHeight;
     bool fStrictChainId;

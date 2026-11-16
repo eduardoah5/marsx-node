@@ -5,7 +5,6 @@
 
 #include <node/miner.h>
 
-#include <auxpow.h>
 #include <chain.h>
 #include <chainparams.h>
 #include <coins.h>
@@ -138,20 +137,14 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
     assert(pindexPrev != nullptr);
     nHeight = pindexPrev->nHeight + 1;
 
-    const int32_t nChainId = chainparams.GetConsensus().nAuxpowChainId;
-    pblock->SetBaseVersion(4, nChainId);
+    // Solo SHA-256d. Standard BIP9 version bits, no AuxPoW chain id.
+    pblock->nVersion = m_chainstate.m_chainman.m_versionbitscache.ComputeBlockVersion(pindexPrev, chainparams.GetConsensus());
 
     // -regtest only: allow overriding block.nVersion with
     // -blockversion=N to test forking scenarios
     if (chainparams.MineBlocksOnDemand()) {
-        pblock->SetBaseVersion(gArgs.GetIntArg("-blockversion", pblock->GetBaseVersion()), nChainId);
+        pblock->nVersion = static_cast<int32_t>(gArgs.GetIntArg("-blockversion", pblock->nVersion));
     }
-
-    // BIP9 bits 9-15, applied after SetBaseVersion so the chain id stays put.
-    // Bits 16-31 are the AuxPoW chain id and collide with the usual top bits.
-    constexpr int32_t MARSX_SIGNAL_MASK = 0xFE00;
-    const int32_t signaled = m_chainstate.m_chainman.m_versionbitscache.ComputeBlockVersion(pindexPrev, chainparams.GetConsensus());
-    pblock->nVersion |= signaled & MARSX_SIGNAL_MASK;
 
     pblock->nTime = TicksSinceEpoch<std::chrono::seconds>(NodeClock::now());
     m_lock_time_cutoff = pindexPrev->GetMedianTimePast();
@@ -229,10 +222,6 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
     pblock->nBits          = GetNextWorkRequired(pindexPrev, pblock, chainparams.GetConsensus());
     pblock->nNonce         = 0;
     pblock->hashMerkleRoot = BlockMerkleRoot(*pblock);
-    // CreateNewBlock only builds blocks after genesis. Those must carry
-    // AuxPoW. The parent is not mined here; TestBlockValidity skips proof
-    // of work. Callers that change the header have to rebuild the parent.
-    CAuxPow::initAuxPow(*pblock);
 
     if (m_options.test_block_validity) {
         // if nHeight <= 16, and include_dummy_extranonce=false this will fail due to bad-cb-length.

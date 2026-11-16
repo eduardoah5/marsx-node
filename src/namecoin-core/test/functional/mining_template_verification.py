@@ -36,18 +36,8 @@ def assert_template(node, block, expect, *, rehash=True, submit=True, solve=True
     if rehash:
         block.hashMerkleRoot = block.calc_merkle_root()
 
-    # Proposal mode does not check proof of work, but ContextualCheckBlockHeader
-    # still rejects a height>=1 header that has no AuxPoW. Attach a parent on a
-    # copy so the original header stays 80 bytes for tests that index the tx
-    # count at BLOCK_HEADER_SIZE. Do not grind here: some cases use an
-    # impossible target.
-    proposal = block
-    if not block.is_auxpow():
-        proposal = copy.deepcopy(block)
-        proposal.attach_auxpow(grind=False)
-
     rsp = node.getblocktemplate(template_request={
-        'data': proposal.serialize().hex(),
+        'data': block.serialize().hex(),
         'mode': 'proposal',
         'rules': ['segwit'],
     })
@@ -60,8 +50,6 @@ def assert_template(node, block, expect, *, rehash=True, submit=True, solve=True
             expect_submit = expect
         if solve:
             block.solve()
-        elif not block.is_auxpow():
-            block.attach_auxpow(grind=False)
         assert_equal(node.submitblock(block.serialize().hex()), expect_submit)
 
 class MiningTemplateVerificationTest(BitcoinTestFramework):

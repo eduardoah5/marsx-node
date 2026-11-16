@@ -394,12 +394,10 @@ TestChain100Setup::TestChain100Setup(
 
     {
         LOCK(::cs_main);
-        // Regtest tip after 100 AuxPoW blocks on the MarsX genesis. Coinbases
-        // pay the era-1 subsidy. Testdummy signalling starts after the first
-        // 144-block period, so this tip is still the base version plus the
-        // auxpow bit. The genesis hash itself is unchanged.
-        assert(m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString() ==
-               "e2ed060715441234b039ac3df914cc7b0884d57682236cb26bf390fb0e3b2b65");
+        // Regtest tip after 100 solo-mined blocks on the MarsX genesis.
+        // Coinbases pay the era-1 subsidy.
+        const std::string tip = m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString();
+        assert(tip == "142da0c9844914fa543f4438ab9d7b216b29573af81b4c3508df80a8153ac2dd");
     }
 }
 
@@ -430,8 +428,10 @@ CBlock TestChain100Setup::CreateBlock(
     }
     RegenerateCommitments(block, *Assert(m_node.chainman));
 
-    // Height >= 1 must be AuxPoW. Grind the dummy parent, not this header.
-    Assert(CAuxPow::mineDummyParent(block, m_node.chainman->GetConsensus()));
+    while (!CheckProofOfWork(block.GetHash(), block.nBits, m_node.chainman->GetConsensus())) {
+        Assert(block.nNonce != std::numeric_limits<uint32_t>::max());
+        ++block.nNonce;
+    }
 
     return block;
 }

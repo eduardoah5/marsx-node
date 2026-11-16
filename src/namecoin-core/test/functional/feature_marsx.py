@@ -4,13 +4,11 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """MarsX consensus behavior that can be checked on regtest.
 
-The parent used for merge-mining is the synthetic AuxPoW parent built by
-test_framework.auxpow / CBlock.solve. No Bitcoin Core bitcoind is involved.
+Blocks are solo-mined. CBlock.solve grinds the header nonce. No parent chain is involved.
 
 Regtest sets fPowNoRetargeting, so this test checks that difficulty does
-not move. The 925 s spacing, 2,880-block interval, and ±10% clamp are
-asserted here as the confirmed parameters and are enforced by
-src/test/pow_tests.cpp on a chain that does retarget.
+not move. Mainnet, testnet, and testnet4 retarget every block, clamped to 4x.
+The opening mainnet target is one Antminer S9 at the 925 s spacing.
 
 These decisions are documentation only. The node does not enforce them,
 so this test does not look for a rule:
@@ -34,14 +32,12 @@ from test_framework.blocktools import (
 )
 from test_framework.messages import (
     COIN,
-    uint256_from_compact,
 )
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
     assert_equal,
     assert_raises_rpc_error,
 )
-from test_framework.auxpow_testing import mineAuxpowBlock
 
 
 # Confirmed retarget parameters. Regtest does not apply them.
@@ -68,7 +64,7 @@ class MarsXConsensusTest(BitcoinTestFramework):
         self.check_amounts_and_hrp()
 
         node = self.nodes[0]
-        self.log.info("Genesis is the only block without AuxPoW")
+        self.log.info("Genesis is a normal header")
         genesis = node.getblock(node.getblockhash(0), 2)
         assert_equal(genesis["height"], 0)
         assert "auxpow" not in genesis
@@ -83,21 +79,11 @@ class MarsXConsensusTest(BitcoinTestFramework):
         for n in self.nodes:
             n.setmocktime(1792972800 + 2)
 
-        self.log.info("Height 1 without AuxPoW is rejected")
+        self.log.info("Height 1 is accepted with header proof of work")
         tip = node.getblock(node.getbestblockhash())
         bare = create_block(int(tip["hash"], 16), create_coinbase(tip["height"] + 1), tip["time"] + 1)
         assert not bare.is_auxpow()
-        # Standalone proof of work is not enough. ContextualCheckBlockHeader
-        # still requires the auxpow bit from height 1.
-        target = uint256_from_compact(bare.nBits)
-        while bare.hash_int > target:
-            bare.nNonce += 1
-        assert_equal(node.submitblock(bare.serialize().hex()), "missing-auxpow")
-        assert_equal(node.getblockcount(), 0)
-
-        self.log.info("A dummy AuxPoW parent satisfies height 1")
         bare.solve()
-        assert bare.is_auxpow()
         assert_equal(node.submitblock(bare.serialize().hex()), None)
         self.check_block_reward(node, 1, ERA1)
 
@@ -113,17 +99,17 @@ class MarsXConsensusTest(BitcoinTestFramework):
         self.log.info("Coinbase maturity is 100 confirmations")
         self.check_coinbase_maturity()
 
-        self.log.info("Regtest difficulty does not retarget (925 s, 2,880, ±10% live on mainnet)")
+        self.log.info("Regtest difficulty does not retarget (mainnet moves every block, at most 4x)")
         self.check_regtest_no_retarget()
 
-        self.log.info("Merge-mining through createauxblock uses the mock parent, not bitcoind")
-        self.check_merge_mine()
+        self.log.info("generatetoaddress extends the chain without a parent header")
+        self.check_solo_mine()
 
     def check_subsidy_schedule(self):
         assert_equal(MARSX_POW_SPACING, 925)
         assert_equal(MARSX_POW_INTERVAL, 2880)
         assert_equal(MARSX_POW_TIMESPAN, 925 * 2880)
-        # Integer ±10% clamp window used by CalculateNextWorkRequired.
+        # 2,880-block timespan is the getblocktemplate lookback, not the retarget.
         assert_equal(MARSX_POW_TIMESPAN * 9 // 10, 2_397_600)
         assert_equal(MARSX_POW_TIMESPAN * 11 // 10, 2_930_400)
 
@@ -160,7 +146,7 @@ class MarsXConsensusTest(BitcoinTestFramework):
 
     def check_block_reward(self, node, height, expected):
         block = node.getblock(node.getblockhash(height), 2)
-        assert "auxpow" in block
+        assert "auxpow" not in block
         assert_equal(block["tx"][0]["vout"][0]["value"], expected)
 
     def check_regtest_no_retarget(self):
@@ -203,20 +189,15 @@ class MarsXConsensusTest(BitcoinTestFramework):
         self.sync_all()
         assert_equal(other.getrawmempool(), [txid])
 
-    def check_merge_mine(self):
-        # computeAuxpow builds a version-1 parent header and grinds its nonce.
-        # That is the mock parent. bitcoind is not installed and is not started.
+    def check_solo_mine(self):
         node = self.nodes[0]
-        aux = node.getauxblock()
-        assert_equal(aux["chainid"], 0x4D58)
+        assert_raises_rpc_error(-32601, "Method not found", node.createauxblock, node.getnewaddress())
         addr = node.getnewaddress()
-        block_hash = mineAuxpowBlock(node, addr)
+        block_hash = self.generatetoaddress(node, 1, addr)[0]
         self.sync_all()
         assert_equal(self.nodes[1].getbestblockhash(), block_hash)
         mined = self.nodes[1].getblock(block_hash)
-        assert "auxpow" in mined
-        assert_equal(mined["auxpow"]["chainindex"], 0)
-        assert_equal(type(mined["auxpow"]["parentblock"]), dict)
+        assert "auxpow" not in mined
 
 
 if __name__ == "__main__":

@@ -79,16 +79,7 @@ public:
 
     bool Condition(int32_t nVersion) const
     {
-        if (((nVersion & VERSIONBITS_TOP_MASK) == VERSIONBITS_TOP_BITS) && (nVersion & Mask()) != 0) {
-            return true;
-        }
-        // AuxPoW chain id 0x4D58 occupies bits 16-31, so BIP9's top bits cannot
-        // be set on a MarsX block. Signal on bits 9-15 only (bit 8 is AuxPoW).
-        const int32_t chain_id = nVersion >> 16;
-        if (chain_id == Consensus::Params::MARSX_AUXPOW_CHAIN_ID && dep.bit >= 9 && dep.bit <= 15) {
-            return (nVersion & Mask()) != 0;
-        }
-        return false;
+        return ((nVersion & VERSIONBITS_TOP_MASK) == VERSIONBITS_TOP_BITS) && (nVersion & Mask()) != 0;
     }
 };
 
