@@ -400,6 +400,10 @@ BASE_SCRIPTS = [
 
 # Tests that are currently being skipped (e. g., because of BIP9).
 SKIPPED = [
+    # Merge-mining RPCs are not registered. These scripts stay in the tree.
+    'auxpow_invalidpow.py',
+    'auxpow_mining.py',
+    'auxpow_zerohash.py',
     'feature_signet.py',
     'feature_versionbits_warning.py',
     'mempool_cluster.py',
