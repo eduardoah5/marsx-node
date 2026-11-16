@@ -140,10 +140,9 @@ public:
         pchMessageStart[1] = 0x41;
         pchMessageStart[2] = 0x52;
         pchMessageStart[3] = 0x53;
-        // Mainnet P2P port. Eduardo confirmed 9333. This is also Litecoin's
-        // mainnet P2P port: fine across networks, and a conflict if both
-        // listen on one host. The default onion port is this value plus one.
-        nDefaultPort = 9333;
+        // Mainnet P2P port. Replaces Litecoin's 9333. The default onion
+        // port is this value plus one (37422). RPC is 37420.
+        nDefaultPort = 37421;
         nPruneAfterHeight = 100000;
         m_assumed_blockchain_size = 9;
         m_assumed_chain_state_size = 1;
@@ -258,9 +257,9 @@ public:
         pchMessageStart[1] = 0x41;
         pchMessageStart[2] = 0x52;
         pchMessageStart[3] = 0x54;
-        // Testnet P2P port. Eduardo confirmed 19333 (22 October 2026).
-        // The default onion port is this value plus one (19334).
-        nDefaultPort = 19333;
+        // Testnet P2P port. Replaces 19333, which sat next to Litecoin's
+        // testnet RPC 19332. The default onion port is this value plus one (37432).
+        nDefaultPort = 37431;
         nPruneAfterHeight = 1000;
         m_assumed_blockchain_size = 1;
         m_assumed_chain_state_size = 1;
@@ -371,9 +370,8 @@ public:
         pchMessageStart[1] = 0x41;
         pchMessageStart[2] = 0x52;
         pchMessageStart[3] = 0x55;
-        // Testnet4 P2P port. Eduardo confirmed 19343 (22 October 2026).
-        // The default onion port is this value plus one (19344).
-        nDefaultPort = 19343;
+        // Testnet4 P2P port. The default onion port is this value plus one (37442).
+        nDefaultPort = 37441;
         nPruneAfterHeight = 1000;
         m_assumed_blockchain_size = 31;
         m_assumed_chain_state_size = 2;
@@ -529,9 +527,8 @@ public:
         assert((pchMessageStart != MessageStartChars{0x4d, 0x41, 0x52, 0x55}));
         assert((pchMessageStart != MessageStartChars{0x4d, 0x41, 0x52, 0x52}));
 
-        // Signet P2P port. Eduardo confirmed 19353 (22 October 2026).
-        // The default onion port is this value plus one (19354).
-        nDefaultPort = 19353;
+        // Signet P2P port. The default onion port is this value plus one (37452).
+        nDefaultPort = 37451;
         nPruneAfterHeight = 1000;
 
         genesis = CreateMarsXGenesisBlock(0x1e0377ae, 18901717u);
@@ -619,9 +616,9 @@ public:
         pchMessageStart[1] = 0x41;
         pchMessageStart[2] = 0x52;
         pchMessageStart[3] = 0x52;
-        // Regtest P2P port. Eduardo confirmed 19443 (22 October 2026).
-        // The default onion port is this value plus one (19444).
-        nDefaultPort = 19443;
+        // Regtest P2P port. Replaces 19443, which is Litecoin regtest's RPC
+        // port. The default onion port is this value plus one (37462).
+        nDefaultPort = 37461;
         nPruneAfterHeight = opts.fastprune ? 100 : 1000;
         m_assumed_blockchain_size = 0;
         m_assumed_chain_state_size = 0;

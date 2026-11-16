@@ -321,23 +321,23 @@ BOOST_AUTO_TEST_CASE(network_default_ports)
     const auto port_of = [&](ChainType chain) {
         return CreateChainParams(*m_node.args, chain)->GetDefaultPort();
     };
-    BOOST_CHECK_EQUAL(port_of(ChainType::MAIN), 9333);
-    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET), 19333);
-    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET4), 19343);
-    BOOST_CHECK_EQUAL(port_of(ChainType::SIGNET), 19353);
-    BOOST_CHECK_EQUAL(port_of(ChainType::REGTEST), 19443);
+    BOOST_CHECK_EQUAL(port_of(ChainType::MAIN), 37421);
+    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET), 37431);
+    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET4), 37441);
+    BOOST_CHECK_EQUAL(port_of(ChainType::SIGNET), 37451);
+    BOOST_CHECK_EQUAL(port_of(ChainType::REGTEST), 37461);
 
-    BOOST_CHECK_EQUAL(port_of(ChainType::MAIN) + 1, 9334);
-    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET) + 1, 19334);
-    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET4) + 1, 19344);
-    BOOST_CHECK_EQUAL(port_of(ChainType::SIGNET) + 1, 19354);
-    BOOST_CHECK_EQUAL(port_of(ChainType::REGTEST) + 1, 19444);
+    BOOST_CHECK_EQUAL(port_of(ChainType::MAIN) + 1, 37422);
+    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET) + 1, 37432);
+    BOOST_CHECK_EQUAL(port_of(ChainType::TESTNET4) + 1, 37442);
+    BOOST_CHECK_EQUAL(port_of(ChainType::SIGNET) + 1, 37452);
+    BOOST_CHECK_EQUAL(port_of(ChainType::REGTEST) + 1, 37462);
 
-    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::MAIN)->RPCPort(), 9332);
-    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::TESTNET)->RPCPort(), 19332);
-    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::TESTNET4)->RPCPort(), 19342);
-    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::SIGNET)->RPCPort(), 19352);
-    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::REGTEST)->RPCPort(), 19442);
+    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::MAIN)->RPCPort(), 37420);
+    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::TESTNET)->RPCPort(), 37430);
+    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::TESTNET4)->RPCPort(), 37440);
+    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::SIGNET)->RPCPort(), 37450);
+    BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::REGTEST)->RPCPort(), 37460);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

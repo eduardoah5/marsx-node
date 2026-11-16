@@ -34,24 +34,24 @@ const CBaseChainParams& BaseParams()
 }
 
 /**
- * JSON-RPC listen ports. Eduardo confirmed these on 22 October 2026.
- * Mainnet 9332 is also Litecoin's RPC port: fine across networks, and a
- * conflict if both listen on one host.
- * Testnet 19332, testnet4 19342, signet 19352, and regtest 19442.
+ * JSON-RPC listen ports. The 22 October 2026 defaults overlapped Litecoin
+ * (mainnet 9332, testnet 19332, regtest 19443). These sit in the IANA
+ * unassigned range 36866-37471. Onion stays the peer port plus one.
+ * Mainnet 37420, testnet 37430, testnet4 37440, signet 37450, regtest 37460.
  */
 std::unique_ptr<CBaseChainParams> CreateBaseChainParams(const ChainType chain)
 {
     switch (chain) {
     case ChainType::MAIN:
-        return std::make_unique<CBaseChainParams>("", 9332);
+        return std::make_unique<CBaseChainParams>("", 37420);
     case ChainType::TESTNET:
-        return std::make_unique<CBaseChainParams>("testnet3", 19332);
+        return std::make_unique<CBaseChainParams>("testnet3", 37430);
     case ChainType::TESTNET4:
-        return std::make_unique<CBaseChainParams>("testnet4", 19342);
+        return std::make_unique<CBaseChainParams>("testnet4", 37440);
     case ChainType::SIGNET:
-        return std::make_unique<CBaseChainParams>("signet", 19352);
+        return std::make_unique<CBaseChainParams>("signet", 37450);
     case ChainType::REGTEST:
-        return std::make_unique<CBaseChainParams>("regtest", 19442);
+        return std::make_unique<CBaseChainParams>("regtest", 37460);
     }
     assert(false);
 }

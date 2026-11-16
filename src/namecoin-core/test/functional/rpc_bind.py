@@ -118,9 +118,9 @@ class RPCBindTest(BitcoinTestFramework):
         if not self.options.run_nonloopback:
             self._run_loopback_tests()
             if self.options.run_ipv4:
-                self.run_invalid_bind_test(['127.0.0.1'], ['127.0.0.1:notaport', '127.0.0.1:-19442', '127.0.0.1:0', '127.0.0.1:65536'])
+                self.run_invalid_bind_test(['127.0.0.1'], ['127.0.0.1:notaport', '127.0.0.1:-37460', '127.0.0.1:0', '127.0.0.1:65536'])
             if self.options.run_ipv6:
-                self.run_invalid_bind_test(['[::1]'], ['[::1]:notaport', '[::1]:-19442', '[::1]:0', '[::1]:65536'])
+                self.run_invalid_bind_test(['[::1]'], ['[::1]:notaport', '[::1]:-37460', '[::1]:0', '[::1]:65536'])
                 self.run_invalid_allowip_test()
         if not self.options.run_ipv4 and not self.options.run_ipv6:
             if self.non_loopback_ip:

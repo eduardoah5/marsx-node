@@ -83,34 +83,33 @@ The node started by
 .B marsx node
 uses these mainnet defaults:
 .TP
-.B 9333
+.B 37421
 Peer-to-peer port
 .RB ( nDefaultPort ).
 .TP
-.B 9334
+.B 37422
 Onion incoming port (peer-to-peer port + 1).
 .TP
-.B 9332
+.B 37420
 JSON-RPC port.
 .PP
-Testnet, testnet4, signet, and regtest ports are confirmed (22 October 2026).
+Testnet, testnet4, signet, and regtest use the same pattern.
 Onion is the peer port plus one.
 .TP
 .B testnet
-Peer-to-peer 19333, onion 19334, JSON-RPC 19332.
+Peer-to-peer 37431, onion 37432, JSON-RPC 37430.
 .TP
 .B testnet4
-Peer-to-peer 19343, onion 19344, JSON-RPC 19342.
+Peer-to-peer 37441, onion 37442, JSON-RPC 37440.
 .TP
 .B signet
-Peer-to-peer 19353, onion 19354, JSON-RPC 19352.
+Peer-to-peer 37451, onion 37452, JSON-RPC 37450.
 .TP
 .B regtest
-Peer-to-peer 19443, onion 19444, JSON-RPC 19442.
+Peer-to-peer 37461, onion 37462, JSON-RPC 37460.
 .PP
-9333 is also Litecoin's mainnet peer-to-peer port and 9332 is also Litecoin's
-RPC port. They do not collide across networks, but they do if both daemons
-listen on one host.
+These replace the earlier defaults that overlapped Litecoin (9333/9332,
+and regtest 19443). 37420-37462 is unassigned in the IANA service registry.
 .SH FILES
 .TP
 .I ~/.marsx/marsx.conf

@@ -13,13 +13,13 @@ dnsseed=${MARSX_DNSSEED:-/usr/local/bin/dnsseed}
 case "$network" in
   mainnet)
     magic=4D415253
-    port=9333
+    port=37421
     host=seed.marsx2051.com
     zone=${MARSX_ZONE_FILE:-/var/lib/marsx-seeder/mainnet/seed.marsx2051.com.zone}
     ;;
   testnet)
     magic=4D415254
-    port=19333
+    port=37431
     host=testnet-seed.marsx2051.com
     zone=${MARSX_ZONE_FILE:-/var/lib/marsx-seeder/testnet/testnet-seed.marsx2051.com.zone}
     ;;

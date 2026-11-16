@@ -22,14 +22,14 @@ Until those 14 sols have passed:
 | --- | --- | --- |
 | DNS name (`-h`) | `seed.marsx2051.com` | `testnet-seed.marsx2051.com` |
 | Magic (`--magic`) | `4D415253` (MARS) | `4D415254` (MART) |
-| P2P port (`--p2port`) | 9333 | 19333 |
+| P2P port (`--p2port`) | 37421 | 37431 |
 | Protocol version | 110016 | 110016 |
 | User agent | `/MarsX:10.26.2026/` | `/MarsX:10.26.2026/` |
 | Service bits (`-w`) | `0x9` | `0x9` |
 
 `0x9` is `NODE_NETWORK | NODE_WITNESS`, the same mask as `SeedsServiceFlags()`. MarsX looks up `x9.<seed hostname>`. A node that also sets extra bits (for example bloom) still matches `x9`. A pruned node advertises `NODE_NETWORK_LIMITED | NODE_WITNESS` (`0x408`) and is left out, because a good node must have `NODE_NETWORK`.
 
-Chainparams stores the hostnames with a trailing dot (`seed.marsx2051.com.`). Pass `-h` without that dot. The client port for mainnet is also Litecoin's 9333. The magic bytes are what keep the networks apart, so the patched crawler drops any version message whose user agent is not `/MarsX:10.26.2026/`.
+Chainparams stores the hostnames with a trailing dot (`seed.marsx2051.com.`). Pass `-h` without that dot. Mainnet peers listen on 37421, which is not Litecoin's 9333. The magic bytes are what keep the networks apart, so the patched crawler drops any version message whose user agent is not `/MarsX:10.26.2026/`.
 
 When a later MarsX release changes that user agent, update `marsx-seeder.patch` and rebuild. A crawler still looking for `10.26.2026` will ignore the new nodes.
 
@@ -39,11 +39,11 @@ Leave `--knownblock` unset unless the value is a MarsX block hash. Passing `--ma
 
 The patch also sets the crawler's own version message to protocol 110016 and user agent `/MarsX:10.26.2026/`, and it refuses to start unless `-s` is set, so Bitcoin's compiled-in seed hostnames are never crawled. The MarsX node itself still accepts peers down to protocol 31800. The seeder is stricter and only lists protocol 110016.
 
-This repository's build of the patched seeder compiled and refused to start without `-s`. It printed `Supporting whitelisted filters: 0x9`, `Using P2P port 9333`, and `Using magic 4D415253`. A handshake against `marsxd` has not been run here. Do that on a private node before delegating DNS. g++ 13 can print a `-Wstringop-overflow` note while compiling `bitcoin.cpp`; the link still succeeds.
+This repository's build of the patched seeder compiled and refused to start without `-s`. It printed `Supporting whitelisted filters: 0x9`, `Using P2P port 9333`, and `Using magic 4D415253`. That run used the old port. The wrapper below passes 37421. A handshake against `marsxd` has not been run here. Do that on a private node before delegating DNS. g++ 13 can print a `-Wstringop-overflow` note while compiling `bitcoin.cpp`; the link still succeeds.
 
 ## Testnet4, signet, and regtest
 
-Testnet4 uses magic `4D415255` (MARU) and P2P port 19343, and chainparams currently gives it the same DNS name as testnet (`testnet-seed.marsx2051.com`). One `dnsseed` process has one magic and one P2P port. The testnet crawler in this directory is MART on port 19333. Do not point a MARU crawler at that same name. Testnet4 clients would be handed the testnet crawler's addresses and would dial them on 19343.
+Testnet4 uses magic `4D415255` (MARU) and P2P port 37441, and chainparams currently gives it the same DNS name as testnet (`testnet-seed.marsx2051.com`). One `dnsseed` process has one magic and one P2P port. The testnet crawler in this directory is MART on port 37431. Do not point a MARU crawler at that same name. Testnet4 clients would be handed the testnet crawler's addresses and would dial them on 37441.
 
 Signet has no DNS seed. Regtest keeps only `dummySeed.invalid`. Fixed-seed lists under `contrib/seeds` stay empty. `makeseeds.py` still matches old `/Satoshi:` user agents; that filter is for a later fixed-seed import, not for this crawler. `4d61727358.com` is a reserved backup domain and is not a seed.
 
@@ -100,7 +100,7 @@ zone "testnet-seed.marsx2051.com" {
 
 `dnsseed` writes a zone only after it has a good peer, and it will not replace a previous file with an empty one. Start the authoritative server after the first zone file is on disk. The seeder user must be able to write the file, and the DNS server user must be able to read it.
 
-Open UDP 53 and TCP 53 on the public address of this host. The crawler also needs outbound TCP to the peer ports (9333 on mainnet, 19333 on testnet).
+Open UDP 53 and TCP 53 on the public address of this host. The crawler also needs outbound TCP to the peer ports (37421 on mainnet, 37431 on testnet).
 
 ### Built-in UDP server, separate hosts
 
@@ -108,10 +108,10 @@ Use this only when each network has its own address. The process listens on UDP 
 
 ```
 dnsseed -h seed.marsx2051.com -n ns.marsx2051.com -m HOSTMASTER.marsx2051.com \
-  --magic 4D415253 --p2port 9333 -w 0x9 --minheight 1 -s "$MARSX_SEED_BOOTSTRAP"
+  --magic 4D415253 --p2port 37421 -w 0x9 --minheight 1 -s "$MARSX_SEED_BOOTSTRAP"
 ```
 
-Testnet is the same command with `-h testnet-seed.marsx2051.com`, `--magic 4D415254`, and `--p2port 19333`, on a second address. That layout does not match the single NS host below, because both names have to resolve to one A record.
+Testnet is the same command with `-h testnet-seed.marsx2051.com`, `--magic 4D415254`, and `--p2port 37431`, on a second address. That layout does not match the single NS host below, because both names have to resolve to one A record.
 
 ## DNS records
 

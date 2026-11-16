@@ -37,9 +37,9 @@ What is MarsX?
   and already in the code: mainnet `4D415253` (ASCII "MARS"), testnet
   `4D415254` ("MART"), testnet4 `4D415255` ("MARU"), regtest `4D415252`
   ("MARR"), and signet `49BE89F4` (derived from the signet challenge).
-  Ports are confirmed: mainnet P2P 9333 / RPC 9332 (onion 9334),
-  testnet 19333 / 19332 (onion 19334), testnet4 19343 / 19342 (onion 19344),
-  signet 19353 / 19352 (onion 19354), regtest 19443 / 19442 (onion 19444).
+  Ports replace the Litecoin-overlapping defaults: mainnet P2P 37421 / RPC 37420 (onion 37422),
+  testnet 37431 / 37430 (onion 37432), testnet4 37441 / 37440 (onion 37442),
+  signet 37451 / 37450 (onion 37452), regtest 37461 / 37460 (onion 37462).
 - **DNS seed:** mainnet `seed.marsx2051.com`; testnet and testnet4
   `testnet-seed.marsx2051.com`. Records and the crawler are documented in
   [contrib/seeder/README.md](contrib/seeder/README.md). Seeds stay unpublished
