@@ -16,7 +16,7 @@ What is MarsX?
 - **AuxPoW chain ID:** `0x4D58` (ASCII "MX")
 - **Block spacing:** 925 seconds (about 1/96 sol, roughly 15.4 minutes)
 - **Difficulty retarget:** every 2,880 blocks, with at most a ±10% change.
-  Testnet and testnet4 minimum difficulty is compact nBits `0x207fffff`, confirmed.
+  Testnet and testnet4 minimum difficulty is compact nBits `0x1c0fffff`. Mainnet opens at `0x1a008e71` (floor `0x1a11ce33`) with a 96-block 4x launch retarget through height 2879. The mainnet genesis header is unchanged.
   Genesis hashes are unchanged. Mainnet starting difficulty is still open.
 - **Supply:** 1,000,000 MarsX, issued over 5 eras of 170,000 blocks each
   (1.74985, 1.39988, 1.11990400, 0.89592320 and 0.71673856 per block; the

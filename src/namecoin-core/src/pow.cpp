@@ -47,6 +47,21 @@ static arith_uint256 MulDiv(const arith_uint256& value, int64_t numerator, int64
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
 {
     assert(pindexLast != nullptr);
+    const int next_height = pindexLast->nHeight + 1;
+    // Launch window: short interval, 4x clamp, and a fixed target on block 1.
+    // The steady 2,880-block ±10% rule starts at nLaunchHeight.
+    if (params.nLaunchHeight > 0 && next_height < params.nLaunchHeight && !params.fPowNoRetargeting) {
+        if (next_height == 1 || next_height % params.nLaunchInterval != 0) {
+            return next_height == 1 ? params.nLaunchBits : pindexLast->nBits;
+        }
+        const int nBlocksBack = params.nLaunchInterval - 1;
+        const int nHeightFirst = pindexLast->nHeight - nBlocksBack;
+        assert(nHeightFirst >= 0);
+        const CBlockIndex* pindexFirst = pindexLast->GetAncestor(nHeightFirst);
+        assert(pindexFirst);
+        return CalculateNextWorkRequired(pindexLast, pindexFirst->GetBlockTime(), params, true);
+    }
+
     unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
 
     // Only change once per difficulty adjustment interval
@@ -93,16 +108,18 @@ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHead
     return CalculateNextWorkRequired(pindexLast, pindexFirst->GetBlockTime(), params);
 }
 
-unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params& params)
+unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params& params, bool launch)
 {
     if (params.fPowNoRetargeting)
         return pindexLast->nBits;
 
-    // Limit adjustment step to 10% in either direction. Confirmed.
+    // Steady rule: ±10%, confirmed. Launch window: 4x, so a wrong opening
+    // guess can move before the slow clamp takes over at nLaunchHeight.
     // 925-second spacing is the confirmed integer stand-in for 88775/96 (~924.74 s).
+    const int64_t target_timespan = launch ? params.nPowTargetSpacing * params.nLaunchInterval : params.nPowTargetTimespan;
     int64_t nActualTimespan = pindexLast->GetBlockTime() - nFirstBlockTime;
-    const int64_t nMinTimespan = params.nPowTargetTimespan * 9 / 10;
-    const int64_t nMaxTimespan = params.nPowTargetTimespan * 11 / 10;
+    const int64_t nMinTimespan = launch ? target_timespan / 4 : target_timespan * 9 / 10;
+    const int64_t nMaxTimespan = launch ? target_timespan * 4 : target_timespan * 11 / 10;
     if (nActualTimespan < nMinTimespan)
         nActualTimespan = nMinTimespan;
     if (nActualTimespan > nMaxTimespan)
@@ -124,7 +141,7 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
         bnNew.SetCompact(pindexLast->nBits);
     }
 
-    bnNew = MulDiv(bnNew, nActualTimespan, params.nPowTargetTimespan);
+    bnNew = MulDiv(bnNew, nActualTimespan, target_timespan);
 
     if (bnNew > bnPowLimit)
         bnNew = bnPowLimit;
@@ -134,50 +151,49 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
 
 // Check that on difficulty adjustments, the new difficulty does not increase
 // or decrease beyond the permitted limits.
+static bool RetargetInRange(const Consensus::Params& params, uint32_t old_nbits, uint32_t new_nbits, int64_t target_timespan, int64_t smallest_timespan, int64_t largest_timespan)
+{
+    const arith_uint256 pow_limit = UintToArith256(params.powLimit);
+    arith_uint256 observed_new_target;
+    observed_new_target.SetCompact(new_nbits);
+
+    arith_uint256 largest_difficulty_target;
+    largest_difficulty_target.SetCompact(old_nbits);
+    largest_difficulty_target = MulDiv(largest_difficulty_target, largest_timespan, target_timespan);
+    if (largest_difficulty_target > pow_limit) {
+        largest_difficulty_target = pow_limit;
+    }
+    arith_uint256 maximum_new_target;
+    maximum_new_target.SetCompact(largest_difficulty_target.GetCompact());
+    if (maximum_new_target < observed_new_target) return false;
+
+    arith_uint256 smallest_difficulty_target;
+    smallest_difficulty_target.SetCompact(old_nbits);
+    smallest_difficulty_target = MulDiv(smallest_difficulty_target, smallest_timespan, target_timespan);
+    if (smallest_difficulty_target > pow_limit) {
+        smallest_difficulty_target = pow_limit;
+    }
+    arith_uint256 minimum_new_target;
+    minimum_new_target.SetCompact(smallest_difficulty_target.GetCompact());
+    if (minimum_new_target > observed_new_target) return false;
+    return true;
+}
+
 bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t height, uint32_t old_nbits, uint32_t new_nbits)
 {
     if (params.fPowAllowMinDifficultyBlocks) return true;
 
-    if (height % params.DifficultyAdjustmentInterval() == 0) {
-        int64_t smallest_timespan = params.nPowTargetTimespan * 9 / 10;
-        int64_t largest_timespan = params.nPowTargetTimespan * 11 / 10;
-
-        const arith_uint256 pow_limit = UintToArith256(params.powLimit);
-        arith_uint256 observed_new_target;
-        observed_new_target.SetCompact(new_nbits);
-
-        // Calculate the largest difficulty value possible:
-        arith_uint256 largest_difficulty_target;
-        largest_difficulty_target.SetCompact(old_nbits);
-        largest_difficulty_target = MulDiv(largest_difficulty_target, largest_timespan, params.nPowTargetTimespan);
-
-        if (largest_difficulty_target > pow_limit) {
-            largest_difficulty_target = pow_limit;
-        }
-
-        // Round and then compare this new calculated value to what is
-        // observed.
-        arith_uint256 maximum_new_target;
-        maximum_new_target.SetCompact(largest_difficulty_target.GetCompact());
-        if (maximum_new_target < observed_new_target) return false;
-
-        // Calculate the smallest difficulty value possible:
-        arith_uint256 smallest_difficulty_target;
-        smallest_difficulty_target.SetCompact(old_nbits);
-        smallest_difficulty_target = MulDiv(smallest_difficulty_target, smallest_timespan, params.nPowTargetTimespan);
-
-        if (smallest_difficulty_target > pow_limit) {
-            smallest_difficulty_target = pow_limit;
-        }
-
-        // Round and then compare this new calculated value to what is
-        // observed.
-        arith_uint256 minimum_new_target;
-        minimum_new_target.SetCompact(smallest_difficulty_target.GetCompact());
-        if (minimum_new_target > observed_new_target) return false;
-    } else if (old_nbits != new_nbits) {
-        return false;
+    if (params.nLaunchHeight > 0 && height > 0 && height < params.nLaunchHeight) {
+        if (height == 1) return new_nbits == params.nLaunchBits;
+        if (height % params.nLaunchInterval != 0) return old_nbits == new_nbits;
+        const int64_t target_timespan = params.nPowTargetSpacing * params.nLaunchInterval;
+        return RetargetInRange(params, old_nbits, new_nbits, target_timespan, target_timespan / 4, target_timespan * 4);
     }
+
+    if (height % params.DifficultyAdjustmentInterval() == 0) {
+        return RetargetInRange(params, old_nbits, new_nbits, params.nPowTargetTimespan, params.nPowTargetTimespan * 9 / 10, params.nPowTargetTimespan * 11 / 10);
+    }
+    if (old_nbits != new_nbits) return false;
     return true;
 }
 

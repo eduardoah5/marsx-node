@@ -72,11 +72,22 @@ static CBlock CreateGenesisBlock(const CScript& genesisInputScript, const CScrip
 static constexpr uint32_t MARSX_GENESIS_TIME = 1792972800;
 static constexpr int32_t MARSX_GENESIS_VERSION = 0x4D580004;
 
-static CBlock CreateMarsXGenesisBlock(uint32_t nBits, uint32_t nNonce)
+static CBlock CreateMarsXGenesisBlock(uint32_t nBits, uint32_t nNonce, bool withExtraNonce = false, uint32_t extraNonce = 0)
 {
     const char* pszTimestamp = "10/26/2026 Mars doesn't care if you're ready";
     const std::vector<unsigned char> msg((const unsigned char*)pszTimestamp, (const unsigned char*)pszTimestamp + strlen(pszTimestamp));
-    const CScript genesisInputScript = CScript() << OP_0 << msg;
+    CScript genesisInputScript = CScript() << OP_0 << msg;
+    // Difficulty 16 does not fit in the 32-bit nonce. Testnet pushes a
+    // 4-byte extra nonce after the message. Mainnet passes none, so its
+    // header stays the one already mined.
+    if (withExtraNonce) {
+        unsigned char extra[4];
+        extra[0] = static_cast<unsigned char>(extraNonce);
+        extra[1] = static_cast<unsigned char>(extraNonce >> 8);
+        extra[2] = static_cast<unsigned char>(extraNonce >> 16);
+        extra[3] = static_cast<unsigned char>(extraNonce >> 24);
+        genesisInputScript << std::span<const unsigned char>{extra, 4};
+    }
     const CScript genesisOutputScript = CScript() << OP_RETURN << msg;
     return CreateGenesisBlock(genesisInputScript, genesisOutputScript, MARSX_GENESIS_TIME, nNonce, nBits, MARSX_GENESIS_VERSION, MARSX_ERA_SUBSIDY[0]);
 }
@@ -100,7 +111,18 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        consensus.powLimit = uint256{"00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
+        // Floor at compact 0x1a11ce33, difficulty ~942,237 (about 4.4 TH/s
+        // for a 925 s block). 32 times easier than the launch target below.
+        // A CPU cannot mine it. A small ASIC can, if the opening hashrate
+        // is below the starting guess and the launch retarget has to fall.
+        consensus.powLimit = uint256{"00000000000011ce330000000000000000000000000000000000000000000000"};
+        // Starting target for heights 1..2879: compact 0x1a008e71, difficulty
+        // ~30,152,060. One 140 TH/s miner expects a block in 925 seconds.
+        // Retarget every 96 blocks with a 4x clamp until height 2880, then
+        // the confirmed 2,880-block ±10% rule. Genesis nBits stays 0x1d00ffff.
+        consensus.nLaunchBits = 0x1a008e71;
+        consensus.nLaunchInterval = 96;
+        consensus.nLaunchHeight = 2880;
         // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
         // (88775/96 ~ 924.74 s). Retarget every 2,880 blocks, clamped to ±10%.
         consensus.nPowTargetTimespan = 925 * 2880;
@@ -214,11 +236,9 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        // Minimum difficulty, confirmed 22 October 2026. Compact nBits
-        // 0x207fffff (target 7fffff0000…), the easiest compact target, the
-        // same encoding Bitcoin regtest uses. Genesis nBits stays 0x1d0fffff
-        // so the genesis hash does not change. Do not copy this onto mainnet.
-        consensus.powLimit = uint256{"7fffff0000000000000000000000000000000000000000000000000000000000"};
+        // Minimum difficulty 0x1c0fffff (difficulty 16). Replaces the
+        // 0x207fffff floor. Genesis is mined at the same nBits.
+        consensus.powLimit = uint256{"000000000fffff00000000000000000000000000000000000000000000000000"};
         // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
         // (88775/96 ~ 924.74 s). Retarget every 2,880 blocks, clamped to ±10%.
         consensus.nPowTargetTimespan = 925 * 2880;
@@ -264,12 +284,13 @@ public:
         m_assumed_blockchain_size = 1;
         m_assumed_chain_state_size = 1;
 
-        // Genesis nBits stays 0x1d0fffff. powLimit is easier, and this
-        // header was already mined, so the hash is left unchanged.
-        genesis = CreateMarsXGenesisBlock(0x1d0fffff, 86513801u);
+        // Mined at 0x1c0fffff. The 32-bit nonce is not enough at difficulty
+        // 16, so the coinbase scriptSig pushes extra nonce 6 after the
+        // timestamp message. Same header as testnet4.
+        genesis = CreateMarsXGenesisBlock(0x1c0fffff, 1560517447u, true, 6u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"0000000bb1ac0e8a85d7637033487fc895b117167aa1abe8487e11efa2b3c4a0"});
-        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
+        assert(consensus.hashGenesisBlock == uint256{"00000000024549c86fc6b0c0db5d9e932fbfe210601fe1757a49c6746c823b39"});
+        assert(genesis.hashMerkleRoot == uint256{"9f04ba7dd21f28ec70d52a4e13e9506695862c3b811ce751b3f195084c5b00c8"});
 
         vFixedSeeds.clear();
         vSeeds.clear();
@@ -328,9 +349,8 @@ public:
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        // Same minimum difficulty as testnet: compact 0x207fffff. Confirmed
-        // 22 October 2026. Do not copy this onto mainnet.
-        consensus.powLimit = uint256{"7fffff0000000000000000000000000000000000000000000000000000000000"};
+        // Same minimum difficulty as testnet: compact 0x1c0fffff.
+        consensus.powLimit = uint256{"000000000fffff00000000000000000000000000000000000000000000000000"};
         // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
         // (88775/96 ~ 924.74 s). Retarget every 2,880 blocks, clamped to ±10%.
         consensus.nPowTargetTimespan = 925 * 2880;
@@ -376,13 +396,11 @@ public:
         m_assumed_blockchain_size = 31;
         m_assumed_chain_state_size = 2;
 
-        // Genesis header stays the mainnet header (nBits 0x1d00ffff). The
-        // powLimit above is easier, and this block's target is still under
-        // that limit, so the genesis hash is unchanged.
-        genesis = CreateMarsXGenesisBlock(0x1d00ffff, 3675410845u);
+        // Same mined header as testnet: nBits 0x1c0fffff, extra nonce 6.
+        genesis = CreateMarsXGenesisBlock(0x1c0fffff, 1560517447u, true, 6u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"00000000ae2920dc45fb93bece076f9c17479e6c8210e5260abb76599fe9821b"});
-        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
+        assert(consensus.hashGenesisBlock == uint256{"00000000024549c86fc6b0c0db5d9e932fbfe210601fe1757a49c6746c823b39"});
+        assert(genesis.hashMerkleRoot == uint256{"9f04ba7dd21f28ec70d52a4e13e9506695862c3b811ce751b3f195084c5b00c8"});
 
         vFixedSeeds.clear();
         vSeeds.clear();

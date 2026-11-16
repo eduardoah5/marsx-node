@@ -112,6 +112,17 @@ struct Params {
     std::array<BIP9Deployment,MAX_VERSION_BITS_DEPLOYMENTS> vDeployments;
     /** Proof of work parameters */
     uint256 powLimit;
+    /**
+     * Mainnet launch window. 0 disables it (testnet, signet, regtest).
+     * Heights 1 .. nLaunchHeight-1 retarget every nLaunchInterval blocks
+     * with a 4x clamp. Height 1 uses nLaunchBits instead of the genesis
+     * nBits. From nLaunchHeight the steady 2,880-block ±10% rule applies.
+     * Genesis itself keeps its mined header and is not required to meet
+     * powLimit; every later block is.
+     */
+    uint32_t nLaunchBits{0};
+    int nLaunchInterval{0};
+    int nLaunchHeight{0};
     bool fPowAllowMinDifficultyBlocks;
     int64_t nMinDifficultySince;
     /**

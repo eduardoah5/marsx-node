@@ -76,6 +76,13 @@ class MarsXConsensusTest(BitcoinTestFramework):
         assert_equal(genesis["tx"][0]["vout"][0]["scriptPubKey"]["type"], "nulldata")
         assert_equal(marsx_subsidy(0), 0)
 
+        # The genesis timestamp is 2026-10-26. Once the wall clock is later
+        # than that, a tip at genesis time is inside the initial-block-download
+        # window and is not announced, so the second node never sees height 1.
+        # Park both nodes on the genesis clock before the first block.
+        for n in self.nodes:
+            n.setmocktime(1792972800 + 2)
+
         self.log.info("Height 1 without AuxPoW is rejected")
         tip = node.getblock(node.getbestblockhash())
         bare = create_block(int(tip["hash"], 16), create_coinbase(tip["height"] + 1), tip["time"] + 1)
@@ -98,6 +105,10 @@ class MarsXConsensusTest(BitcoinTestFramework):
         self.sync_all()
         assert_equal(self.nodes[1].getblockcount(), self.nodes[0].getblockcount())
         assert_equal(self.nodes[1].getbestblockhash(), self.nodes[0].getbestblockhash())
+        # Later blocks should carry the wall clock, so the tip leaves IBD
+        # and wallet transactions are announced.
+        for n in self.nodes:
+            n.setmocktime(0)
 
         self.log.info("Coinbase maturity is 100 confirmations")
         self.check_coinbase_maturity()

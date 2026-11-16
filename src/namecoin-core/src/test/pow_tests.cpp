@@ -44,7 +44,7 @@ BOOST_AUTO_TEST_CASE(get_next_work)
 
     CBlockIndex pindexLast;
     pindexLast.nHeight = consensus.DifficultyAdjustmentInterval() - 1;
-    pindexLast.nBits = 0x1d00ffff;
+    pindexLast.nBits = 0x1a008e71; // launch target, harder than powLimit
     pindexLast.nTime = 1'000'000 + consensus.nPowTargetTimespan;
     const unsigned int got = CalculateNextWorkRequired(&pindexLast, 1'000'000, consensus);
     BOOST_CHECK_EQUAL(got, pindexLast.nBits);
@@ -58,7 +58,7 @@ BOOST_AUTO_TEST_CASE(get_next_work_pow_limit)
     const auto& consensus = chainParams->GetConsensus();
     CBlockIndex pindexLast;
     pindexLast.nHeight = consensus.DifficultyAdjustmentInterval() - 1;
-    pindexLast.nBits = 0x1c00ffff;
+    pindexLast.nBits = 0x1a008e71;
     pindexLast.nTime = 1'000'000 + consensus.nPowTargetTimespan * 4;
     const unsigned int got = CalculateNextWorkRequired(&pindexLast, 1'000'000, consensus);
     const unsigned int clamped = TargetAfterTimespan(pindexLast.nBits, consensus.nPowTargetTimespan * 11 / 10, consensus.nPowTargetTimespan, consensus.powLimit);
@@ -76,7 +76,7 @@ BOOST_AUTO_TEST_CASE(get_next_work_lower_limit_actual)
     const auto& consensus = chainParams->GetConsensus();
     CBlockIndex pindexLast;
     pindexLast.nHeight = consensus.DifficultyAdjustmentInterval() - 1;
-    pindexLast.nBits = 0x1d00ffff;
+    pindexLast.nBits = 0x1a008e71;
     pindexLast.nTime = 1'000'000 + consensus.nPowTargetTimespan / 2;
     const unsigned int got = CalculateNextWorkRequired(&pindexLast, 1'000'000, consensus);
     const unsigned int clamped = TargetAfterTimespan(pindexLast.nBits, consensus.nPowTargetTimespan * 9 / 10, consensus.nPowTargetTimespan, consensus.powLimit);
@@ -92,7 +92,7 @@ BOOST_AUTO_TEST_CASE(get_next_work_upper_limit_actual)
     const auto& consensus = chainParams->GetConsensus();
     CBlockIndex pindexLast;
     pindexLast.nHeight = consensus.DifficultyAdjustmentInterval() - 1;
-    pindexLast.nBits = 0x1d00ffff;
+    pindexLast.nBits = 0x1a008e71;
     const int64_t actual = consensus.nPowTargetTimespan * 105 / 100; // +5%, inside the clamp
     pindexLast.nTime = 1'000'000 + actual;
     const unsigned int got = CalculateNextWorkRequired(&pindexLast, 1'000'000, consensus);
@@ -188,13 +188,22 @@ void sanity_check_chainparams(const ArgsManager& args, ChainType chain_type)
     // target timespan is an even multiple of spacing
     BOOST_CHECK_EQUAL(consensus.nPowTargetTimespan % consensus.nPowTargetSpacing, 0);
 
-    // genesis nBits is positive, doesn't overflow and is lower than powLimit
+    // genesis nBits is positive and doesn't overflow. On mainnet the mined
+    // header is easier than powLimit; the launch target is not. Elsewhere
+    // the genesis target has to fit under powLimit.
     arith_uint256 pow_compact;
     bool neg, over;
     pow_compact.SetCompact(params->GenesisBlock().nBits, &neg, &over);
     BOOST_CHECK(!neg && pow_compact != 0);
     BOOST_CHECK(!over);
-    BOOST_CHECK(UintToArith256(consensus.powLimit) >= pow_compact);
+    if (consensus.nLaunchHeight > 0) {
+        arith_uint256 launch;
+        launch.SetCompact(consensus.nLaunchBits);
+        BOOST_CHECK(launch <= UintToArith256(consensus.powLimit));
+        BOOST_CHECK(UintToArith256(params->GenesisBlock().GetHash()) <= pow_compact);
+    } else {
+        BOOST_CHECK(UintToArith256(consensus.powLimit) >= pow_compact);
+    }
 
     // The 0x207fffff floor times 11/10 of the retarget span does not fit in
     // 256 bits. CalculateNextWorkRequired scales with a quotient and a
@@ -232,36 +241,37 @@ BOOST_AUTO_TEST_CASE(testnet_pow_limit_easier_than_mainnet)
     const arith_uint256 main_limit{UintToArith256(main->GetConsensus().powLimit)};
     const arith_uint256 test_limit{UintToArith256(test->GetConsensus().powLimit)};
     const arith_uint256 test4_limit{UintToArith256(test4->GetConsensus().powLimit)};
-    // Compact 0x207fffff, target 7fffff0000…. Easier than mainnet, and the
-    // same value on testnet and testnet4. Do not copy it onto mainnet.
-    const uint256 floor{"7fffff0000000000000000000000000000000000000000000000000000000000"};
+    // Compact 0x1c0fffff, difficulty 16. Easier than the mainnet floor, and
+    // the same value on testnet and testnet4.
+    const uint256 floor{"000000000fffff00000000000000000000000000000000000000000000000000"};
     BOOST_CHECK(test->GetConsensus().powLimit == floor);
     BOOST_CHECK(test4->GetConsensus().powLimit == floor);
     BOOST_CHECK(test_limit > main_limit);
     BOOST_CHECK(test4_limit == test_limit);
-    BOOST_CHECK_EQUAL(test_limit.GetCompact(), 0x207fffffu);
-    // Genesis headers stay as mined. Their targets are still under the floor.
-    BOOST_CHECK_EQUAL(test->GenesisBlock().nBits, 0x1d0fffffu);
-    BOOST_CHECK_EQUAL(test4->GenesisBlock().nBits, 0x1d00ffffu);
-    BOOST_CHECK(test->GenesisBlock().GetHash() == uint256{"0000000bb1ac0e8a85d7637033487fc895b117167aa1abe8487e11efa2b3c4a0"});
-    BOOST_CHECK(test4->GenesisBlock().GetHash() == uint256{"00000000ae2920dc45fb93bece076f9c17479e6c8210e5260abb76599fe9821b"});
-    // (2^256-1)/target is 2, so 14 TH/s expects a block in well under a microsecond.
-    const arith_uint256 work{(~arith_uint256{0}) / test_limit};
-    BOOST_CHECK(work == arith_uint256{2});
+    BOOST_CHECK_EQUAL(test_limit.GetCompact(), 0x1c0fffffu);
+    BOOST_CHECK_EQUAL(test->GenesisBlock().nBits, 0x1c0fffffu);
+    BOOST_CHECK_EQUAL(test4->GenesisBlock().nBits, 0x1c0fffffu);
+    const uint256 mined{"00000000024549c86fc6b0c0db5d9e932fbfe210601fe1757a49c6746c823b39"};
+    BOOST_CHECK(test->GenesisBlock().GetHash() == mined);
+    BOOST_CHECK(test4->GenesisBlock().GetHash() == mined);
+    // Difficulty 16 means (diff1 target / this target) is 16.
+    arith_uint256 diff1;
+    diff1.SetCompact(0x1d00ffff);
+    BOOST_CHECK(diff1 / test_limit == arith_uint256{16} || diff1 / test_limit == arith_uint256{15});
 }
 
 /* A full-speed retarget from the floor must get about 10% harder, not wrap. */
 static void CheckFloorRetarget(const Consensus::Params& consensus)
 {
     const int interval = consensus.DifficultyAdjustmentInterval();
+    const arith_uint256 limit{UintToArith256(consensus.powLimit)};
     std::vector<CBlockIndex> blocks(static_cast<size_t>(interval));
     for (int i = 0; i < interval; ++i) {
         blocks[i].pprev = i ? &blocks[i - 1] : nullptr;
         blocks[i].nHeight = i;
-        blocks[i].nBits = 0x207fffff;
+        blocks[i].nBits = limit.GetCompact();
         blocks[i].nTime = 1'000'000;
     }
-    const arith_uint256 limit{UintToArith256(consensus.powLimit)};
 
     blocks.back().nTime = 1'000'000 + consensus.nPowTargetTimespan * 11 / 10;
     const unsigned int eased = CalculateNextWorkRequired(&blocks.back(), blocks.front().nTime, consensus);
@@ -314,6 +324,58 @@ BOOST_AUTO_TEST_CASE(fresh_chain_tx_data)
         BOOST_CHECK_EQUAL(data.tx_count, 1U);
         BOOST_CHECK_EQUAL(data.dTxRate, 0.0);
     }
+}
+
+/* Height 1 takes the launch target, not the genesis nBits. A full-speed
+   launch period is clamped to 4x. The steady rule at height 2880 is ±10%. */
+BOOST_AUTO_TEST_CASE(mainnet_launch_retarget)
+{
+    const auto chain = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const auto& consensus = chain->GetConsensus();
+    BOOST_CHECK_EQUAL(consensus.nLaunchBits, 0x1a008e71u);
+    BOOST_CHECK_EQUAL(consensus.nLaunchInterval, 96);
+    BOOST_CHECK_EQUAL(consensus.nLaunchHeight, 2880);
+    BOOST_CHECK_EQUAL(UintToArith256(consensus.powLimit).GetCompact(), 0x1a11ce33u);
+
+    const int64_t t0 = 1'000'000;
+    std::vector<CBlockIndex> blocks(2880);
+    for (int i = 0; i < 2880; i++) {
+        blocks[i].pprev = i ? &blocks[i - 1] : nullptr;
+        blocks[i].nHeight = i;
+        blocks[i].nTime = t0 + i * consensus.nPowTargetSpacing;
+        blocks[i].nBits = i == 0 ? chain->GenesisBlock().nBits : consensus.nLaunchBits;
+    }
+    CBlockHeader hdr;
+    hdr.nTime = blocks[0].nTime + 1;
+
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&blocks[0], &hdr, consensus), consensus.nLaunchBits);
+    BOOST_CHECK(PermittedDifficultyTransition(consensus, 1, blocks[0].nBits, consensus.nLaunchBits));
+    BOOST_CHECK(!PermittedDifficultyTransition(consensus, 1, blocks[0].nBits, blocks[0].nBits));
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&blocks[1], &hdr, consensus), consensus.nLaunchBits);
+
+    // A timespan equal to the launch target leaves nBits unchanged.
+    blocks[95].nTime = blocks[0].nTime + consensus.nPowTargetSpacing * consensus.nLaunchInterval;
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&blocks[95], &hdr, consensus), consensus.nLaunchBits);
+
+    // A very fast launch period hardens by about 4, not by the steady 10/9.
+    blocks[95].nTime = blocks[0].nTime + consensus.nPowTargetSpacing;
+    const unsigned int fast = GetNextWorkRequired(&blocks[95], &hdr, consensus);
+    arith_uint256 fast_target;
+    fast_target.SetCompact(fast);
+    arith_uint256 launch_target;
+    launch_target.SetCompact(consensus.nLaunchBits);
+    BOOST_CHECK(fast_target * 2 < launch_target);
+    BOOST_CHECK(fast_target * 5 > launch_target);
+    BOOST_CHECK(PermittedDifficultyTransition(consensus, 96, consensus.nLaunchBits, fast));
+
+    // Height 2880 is the first steady retarget: a very fast window moves 10%, not 4x.
+    blocks[2879].nTime = blocks[1].nTime + consensus.nPowTargetSpacing;
+    const unsigned int steady = GetNextWorkRequired(&blocks[2879], &hdr, consensus);
+    arith_uint256 steady_target;
+    steady_target.SetCompact(steady);
+    BOOST_CHECK(steady_target < launch_target);
+    BOOST_CHECK(steady_target * 2 > launch_target);
+    BOOST_CHECK(PermittedDifficultyTransition(consensus, 2880, consensus.nLaunchBits, steady));
 }
 
 BOOST_AUTO_TEST_CASE(network_default_ports)

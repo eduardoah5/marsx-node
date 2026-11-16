@@ -1863,6 +1863,22 @@ bool CheckProofOfWork(const CBlockHeader& block, const Consensus::Params& params
             return false;
         }
 
+        if (block.GetHash() == params.hashGenesisBlock) {
+            // Genesis keeps the header that was mined. On mainnet that
+            // header is easier than powLimit: the launch target cannot be
+            // ground here, and a CPU-mined substitute would not be one.
+            // Every later block is checked against powLimit.
+            bool neg = false;
+            bool over = false;
+            arith_uint256 genesis_target;
+            genesis_target.SetCompact(block.nBits, &neg, &over);
+            if (neg || over || genesis_target == 0 || UintToArith256(block.GetHash()) > genesis_target) {
+                LogError("%s : genesis proof of work failed", __func__);
+                return false;
+            }
+            return true;
+        }
+
         if (!CheckProofOfWork(block.GetHash(), block.nBits, params)) {
             LogError("%s : non-AUX proof of work failed", __func__);
             return false;
