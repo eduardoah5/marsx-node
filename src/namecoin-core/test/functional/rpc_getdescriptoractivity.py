@@ -6,7 +6,7 @@
 from decimal import Decimal
 
 from test_framework.test_framework import BitcoinTestFramework
-from test_framework.util import assert_equal, assert_raises_rpc_error
+from test_framework.util import assert_equal, assert_raises_rpc_error, btc_sats
 from test_framework.messages import COIN
 from test_framework.wallet import MiniWallet, MiniWalletMode, getnewdestination
 
@@ -88,8 +88,8 @@ class GetBlocksActivityTest(BitcoinTestFramework):
         self.log.info("Test querying multiple addresses returns all activity correctly")
         _, spk_1, addr_1 = getnewdestination()
         _, spk_2, addr_2 = getnewdestination()
-        wallet.send_to(from_node=node, scriptPubKey=spk_1, amount=1 * COIN)
-        wallet.send_to(from_node=node, scriptPubKey=spk_2, amount=2 * COIN)
+        wallet.send_to(from_node=node, scriptPubKey=spk_1, amount=btc_sats(1))
+        wallet.send_to(from_node=node, scriptPubKey=spk_2, amount=btc_sats(2))
 
         blockhash = self.generate(node, 1)[0]
 

@@ -16,6 +16,8 @@ from test_framework.util import (
     assert_greater_than,
     assert_greater_than_or_equal,
     assert_raises_rpc_error,
+    btc_amount,
+    btc_sats,
     get_fee,
 )
 from test_framework.wallet import MiniWallet
@@ -130,36 +132,36 @@ class ReplaceByFeeTest(BitcoinTestFramework):
     def test_doublespend_chain(self):
         """Doublespend of a long chain"""
 
-        initial_nValue = 5 * COIN
+        initial_nValue = btc_sats(5)
         tx0_outpoint = self.make_utxo(self.nodes[0], initial_nValue)
 
         prevout = tx0_outpoint
         remaining_value = initial_nValue
         chain_txids = []
+        child_fee = btc_amount("0.1")
         for _ in range(DEFAULT_CLUSTER_LIMIT):
-            if remaining_value <= 1 * COIN:
+            if remaining_value <= btc_sats(1):
                 break
-            remaining_value -= int(0.1 * COIN)
+            remaining_value -= btc_sats("0.1")
             prevout = self.wallet.send_self_transfer(
                 from_node=self.nodes[0],
                 utxo_to_spend=prevout,
                 sequence=0,
-                fee=Decimal("0.1"),
+                fee=child_fee,
             )["new_utxo"]
             chain_txids.append(prevout["txid"])
 
-        # Whether the double-spend is allowed is evaluated by including all
-        # child fees - 4 BTC - so this attempt is rejected.
+        # Child fees sum to btc_amount(4). A replacement of btc_amount(3) loses.
         dbl_tx = self.wallet.create_self_transfer(
             utxo_to_spend=tx0_outpoint,
             sequence=0,
-            fee=Decimal("3"),
+            fee=btc_amount(3),
         )["tx"]
         dbl_tx_hex = dbl_tx.serialize().hex()
 
         # This will raise an exception due to insufficient fee
         reject_reason = "insufficient fee"
-        reject_details = f"{reject_reason}, rejecting replacement {dbl_tx.txid_hex}, less fees than conflicting txs; 3.00 < 4.00"
+        reject_details = f"{reject_reason}, rejecting replacement {dbl_tx.txid_hex}, less fees than conflicting txs; 0.104991 < 0.139988"
         res = self.nodes[0].testmempoolaccept(rawtxs=[dbl_tx_hex])[0]
         assert_equal(res["reject-reason"], reject_reason)
         assert_equal(res["reject-details"], reject_details)
@@ -168,7 +170,7 @@ class ReplaceByFeeTest(BitcoinTestFramework):
 
 
         # Accepted with sufficient fee
-        dbl_tx.vout[0].nValue = int(0.1 * COIN)
+        dbl_tx.vout[0].nValue = btc_sats("0.5")
         dbl_tx_hex = dbl_tx.serialize().hex()
         self.nodes[0].sendrawtransaction(dbl_tx_hex, 0)
 
@@ -179,7 +181,7 @@ class ReplaceByFeeTest(BitcoinTestFramework):
     def test_doublespend_tree(self):
         """Doublespend of a big tree of transactions"""
 
-        initial_nValue = 5 * COIN
+        initial_nValue = btc_sats(5)
         tx0_outpoint = self.make_utxo(self.nodes[0], initial_nValue)
 
         def branch(prevout, initial_value, max_txs, tree_width=5, fee=0.00001 * COIN, _total_txs=None):
@@ -263,7 +265,7 @@ class ReplaceByFeeTest(BitcoinTestFramework):
     def test_spends_of_conflicting_outputs(self):
         """Replacements that spend conflicting tx outputs are rejected"""
         utxo1 = self.make_utxo(self.nodes[0], int(1.2 * COIN))
-        utxo2 = self.make_utxo(self.nodes[0], 3 * COIN)
+        utxo2 = self.make_utxo(self.nodes[0], btc_sats(3))
 
         tx1a = self.wallet.send_self_transfer(
             from_node=self.nodes[0],
@@ -352,7 +354,8 @@ class ReplaceByFeeTest(BitcoinTestFramework):
         # distinct clusters
 
         # Start by creating a single transaction with many outputs
-        initial_nValue = 10 * COIN
+        # One reward cannot also pay send_to's fee, so stay just under it.
+        initial_nValue = btc_sats("49.5")
         utxo = self.make_utxo(self.nodes[0], initial_nValue)
         fee = int(0.0001 * COIN)
         split_value = int((initial_nValue - fee) / (MAX_REPLACEMENT_LIMIT + 1))
@@ -533,7 +536,7 @@ class ReplaceByFeeTest(BitcoinTestFramework):
     def test_fullrbf(self):
         # BIP125 signaling is not respected
 
-        confirmed_utxo = self.make_utxo(self.nodes[0], int(2 * COIN))
+        confirmed_utxo = self.make_utxo(self.nodes[0], btc_sats(2))
         assert self.nodes[0].getmempoolinfo()["fullrbf"]
 
         # Create an explicitly opt-out BIP125 transaction, which will be ignored

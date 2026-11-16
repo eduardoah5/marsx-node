@@ -12,6 +12,7 @@ from test_framework.descriptors import descsum_create
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
     assert_equal,
+    btc_amount,
     assert_is_hash_string,
     assert_raises_rpc_error,
 )
@@ -80,20 +81,21 @@ class WalletTest(BitcoinTestFramework):
         assert_equal(len(self.nodes[0].listunspent(query_options={'include_immature_coinbase': True})), 1)
 
         self.log.info("Test getbalance with different arguments")
-        assert_equal(self.nodes[0].getbalance("*"), 50)
-        assert_equal(self.nodes[0].getbalance("*", 1), 50)
-        assert_equal(self.nodes[0].getbalance(minconf=1), 50)
-        assert_equal(self.nodes[0].getbalance(minconf=0), 50)
-        assert_equal(self.nodes[0].getbalance("*", 1, True), 50)
-        assert_equal(self.nodes[1].getbalance(minconf=0), 50)
+        reward = Decimal("1.74985000")
+        assert_equal(self.nodes[0].getbalance("*"), reward)
+        assert_equal(self.nodes[0].getbalance("*", 1), reward)
+        assert_equal(self.nodes[0].getbalance(minconf=1), reward)
+        assert_equal(self.nodes[0].getbalance(minconf=0), reward)
+        assert_equal(self.nodes[0].getbalance("*", 1, True), reward)
+        assert_equal(self.nodes[1].getbalance(minconf=0), reward)
 
         # Send 40 BTC from 0 to 1 and 60 BTC from 1 to 0.
-        txs = create_transactions(self.nodes[0], self.nodes[1].getnewaddress(), 40, [Decimal('0.01')])
+        txs = create_transactions(self.nodes[0], self.nodes[1].getnewaddress(), btc_amount(40), [Decimal('0.01')])
         self.nodes[0].sendrawtransaction(txs[0]['hex'])
         self.nodes[1].sendrawtransaction(txs[0]['hex'])  # sending on both nodes is faster than waiting for propagation
 
         self.sync_all()
-        txs = create_transactions(self.nodes[1], self.nodes[0].getnewaddress(), 60, [Decimal('0.01'), Decimal('0.02')])
+        txs = create_transactions(self.nodes[1], self.nodes[0].getnewaddress(), btc_amount(60), [Decimal('0.01'), Decimal('0.02')])
         self.nodes[1].sendrawtransaction(txs[0]['hex'])
         self.nodes[0].sendrawtransaction(txs[0]['hex'])  # sending on both nodes is faster than waiting for propagation
         self.sync_all()
@@ -141,14 +143,19 @@ class WalletTest(BitcoinTestFramework):
         # replaced.
 
 
+        reward = Decimal("1.74985000")
+        change0 = reward - btc_amount(40) - Decimal('0.01')
+        incoming = btc_amount(60)
+        node1_gross = reward + btc_amount(40) - incoming
+
         def test_balances(*, fee_node_1=0):
             # getbalances
             expected_balances_0 = {'mine':      {'immature':          Decimal('0E-8'),
-                                                 'trusted':           Decimal('9.99'),  # change from node 0's send
-                                                 'untrusted_pending': Decimal('60.0')}}
+                                                 'trusted':           change0,  # change from node 0's send
+                                                 'untrusted_pending': incoming}}
             expected_balances_1 = {'mine':      {'immature':          Decimal('0E-8'),
                                                  'trusted':           Decimal('0E-8'),  # node 1's send had an unsafe input
-                                                 'untrusted_pending': Decimal('30.0') - fee_node_1}}  # Doesn't include output of node 0's send since it was spent
+                                                 'untrusted_pending': node1_gross - fee_node_1}}  # Doesn't include output of node 0's send since it was spent
             balances_0 = self.nodes[0].getbalances()
             balances_1 = self.nodes[1].getbalances()
             # remove lastprocessedblock keys (they will be tested later)
@@ -157,10 +164,10 @@ class WalletTest(BitcoinTestFramework):
             assert_equal(balances_0, expected_balances_0)
             assert_equal(balances_1, expected_balances_1)
             # getbalance without any arguments includes unconfirmed transactions, but not untrusted transactions
-            assert_equal(self.nodes[0].getbalance(), Decimal('9.99'))  # change from node 0's send
+            assert_equal(self.nodes[0].getbalance(), change0)  # change from node 0's send
             assert_equal(self.nodes[1].getbalance(), Decimal('0'))  # node 1's send had an unsafe input
             # Same with minconf=0
-            assert_equal(self.nodes[0].getbalance(minconf=0), Decimal('9.99'))
+            assert_equal(self.nodes[0].getbalance(minconf=0), change0)
             assert_equal(self.nodes[1].getbalance(minconf=0), Decimal('0'))
             # getbalance with a minconf incorrectly excludes coins that have been spent more recently than the minconf blocks ago
             # TODO: fix getbalance tracking of coin spentness depth
@@ -180,15 +187,15 @@ class WalletTest(BitcoinTestFramework):
         self.generatetoaddress(self.nodes[1], 1, ADDRESS_WATCHONLY)
 
         # balances are correct after the transactions are confirmed
-        balance_node0 = Decimal('69.99')  # node 1's send plus change from node 0's send
-        balance_node1 = Decimal('29.98')  # change from node 0's send
+        balance_node0 = change0 + incoming  # node 1's send plus change from node 0's send
+        balance_node1 = node1_gross - Decimal('0.02')  # change after both fees
         assert_equal(self.nodes[0].getbalances()['mine']['trusted'], balance_node0)
         assert_equal(self.nodes[1].getbalances()['mine']['trusted'], balance_node1)
         assert_equal(self.nodes[0].getbalance(), balance_node0)
         assert_equal(self.nodes[1].getbalance(), balance_node1)
 
         # Send total balance away from node 1
-        txs = create_transactions(self.nodes[1], self.nodes[0].getnewaddress(), Decimal('29.97'), [Decimal('0.01')])
+        txs = create_transactions(self.nodes[1], self.nodes[0].getnewaddress(), balance_node1 - Decimal('0.01'), [Decimal('0.01')])
         self.nodes[1].sendrawtransaction(txs[0]['hex'])
         self.generatetoaddress(self.nodes[1], 2, ADDRESS_WATCHONLY)
 
@@ -215,7 +222,8 @@ class WalletTest(BitcoinTestFramework):
         # mempool because it is the third descendant of the tx above
         for _ in range(3):
             # Set amount high enough such that all coins are spent by each tx
-            txid = self.nodes[0].sendtoaddress(self.nodes[0].getnewaddress(), 99)
+            pay = self.nodes[0].getbalance() - Decimal("0.02")
+            txid = self.nodes[0].sendtoaddress(self.nodes[0].getnewaddress(), pay)
 
         self.log.info('Check that wallet txs not in the mempool are untrusted')
         assert txid not in self.nodes[0].getrawmempool()
@@ -224,10 +232,11 @@ class WalletTest(BitcoinTestFramework):
 
         self.log.info("Test replacement and reorg of non-mempool tx")
         tx_orig = self.nodes[0].gettransaction(txid)['hex']
-        # Increase fee by 1 coin
+        # Increase the fee by shrinking the payment output.
+        fee_bump = Decimal("0.01")
         tx_replace = tx_orig.replace(
-            (99 * 10**8).to_bytes(8, "little", signed=True).hex(),
-            (98 * 10**8).to_bytes(8, "little", signed=True).hex(),
+            int(pay * 10**8).to_bytes(8, "little", signed=True).hex(),
+            int((pay - fee_bump) * 10**8).to_bytes(8, "little", signed=True).hex(),
         )
         tx_replace = self.nodes[0].signrawtransactionwithwallet(tx_replace)['hex']
         # Total balance is given by the sum of outputs of the tx
@@ -251,7 +260,7 @@ class WalletTest(BitcoinTestFramework):
         self.sync_blocks()
         self.nodes[1].sendrawtransaction(tx_orig)
         self.generatetoaddress(self.nodes[1], 1, ADDRESS_WATCHONLY)
-        assert_equal(self.nodes[0].getbalance(minconf=0), total_amount + 1)  # The reorg recovered our fee of 1 coin
+        assert_equal(self.nodes[0].getbalance(minconf=0), total_amount + fee_bump)  # The reorg recovered the extra fee
 
         # Tests the lastprocessedblock JSON object in getbalances, getwalletinfo
         # and gettransaction by checking for valid hex strings and by comparing
@@ -287,7 +296,7 @@ class WalletTest(BitcoinTestFramework):
         import_key2 = get_generate_key()
         wallet.importdescriptors([{"desc": descsum_create(f"wpkh({import_key1.privkey})"), "timestamp": "now"}])
 
-        amount = 15
+        amount = btc_amount(15)
         default.send([{import_key1.p2wpkh_addr: amount},{import_key2.p2wpkh_addr: amount}])
         self.generate(self.nodes[0], 1)
         # Mock the time forward by 1 day so that "now" will exclude the block we just mined

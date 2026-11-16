@@ -103,8 +103,11 @@ class MempoolAcceptanceTest(BitcoinTestFramework):
         self.log.info('A transaction already in the blockchain')
         tx = self.wallet.create_self_transfer()['tx']  # Pick a random coin(base) to spend
         tx.vout.append(deepcopy(tx.vout[0]))
-        tx.vout[0].nValue = int(0.3 * COIN)
-        tx.vout[1].nValue = int(49 * COIN)
+        # Keep a 0.3 MarsX output. That is under one era-1 reward, so the
+        # following spend of 0.3 minus the fee is still funded.
+        available = tx.vout[0].nValue
+        tx.vout[0].nValue = int(Decimal("0.3") * COIN)
+        tx.vout[1].nValue = available - tx.vout[0].nValue
         raw_tx_in_block = tx.serialize().hex()
         txid_in_block = self.wallet.sendrawtransaction(from_node=node, tx_hex=raw_tx_in_block)
         self.generate(node, 1)
@@ -142,14 +145,16 @@ class MempoolAcceptanceTest(BitcoinTestFramework):
 
         self.log.info('A final transaction not in the mempool')
         output_amount = Decimal('0.025')
+        utxo_final = self.wallet.get_utxo()
         tx = self.wallet.create_self_transfer(
+            utxo_to_spend=utxo_final,
             sequence=SEQUENCE_FINAL,
             locktime=node.getblockcount() + 2000,  # Can be anything
         )['tx']
         tx.vout[0].nValue = int(output_amount * COIN)
         raw_tx_final = tx.serialize().hex()
         tx = tx_from_hex(raw_tx_final)
-        fee_expected = Decimal('50.0') - output_amount
+        fee_expected = utxo_final['value'] - output_amount
         self.check_mempool_result(
             result_expected=[{'txid': tx.txid_hex, 'allowed': True, 'vsize': tx.get_vsize(), 'fees': {'base': fee_expected}}],
             rawtxs=[tx.serialize().hex()],

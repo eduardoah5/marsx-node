@@ -67,8 +67,8 @@ class UTXOSetHashTest(BitcoinTestFramework):
         assert_equal(finalized[::-1].hex(), node_muhash)
 
         self.log.info("Test deterministic UTXO set hash results")
-        assert_equal(node.gettxoutsetinfo()['hash_serialized_3'], "2dfda993dda0c88c961d85a1bfc446c78726e11d128956684c6a1a435ed79fa6")
-        assert_equal(node.gettxoutsetinfo("muhash")['muhash'], "b5aad8f3b4092595a0f349201d35cc1f7f640adb07de847a0c4ba5a14285783c")
+        assert_equal(node.gettxoutsetinfo()['hash_serialized_3'], "3fbe3c5c9dfdfbc0d59027e9d9c3d8a6401a9ccddea80258b01c59e5a71cef68")
+        assert_equal(node.gettxoutsetinfo("muhash")['muhash'], "09333ebb892257d9a6f327376d3426bb8a8084b3454fa4875d2518932984c8af")
 
     def run_test(self):
         self.test_muhash_implementation()

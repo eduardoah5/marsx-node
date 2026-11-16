@@ -13,6 +13,7 @@ from test_framework.util import (
     assert_equal,
     assert_greater_than,
     assert_raises_rpc_error,
+    btc_sats,
     dumb_sync_blocks,
     ensure_for,
 )
@@ -172,7 +173,7 @@ class AssumeutxoTest(BitcoinTestFramework):
 
         assert_equal(
             dump_output['txoutset_hash'],
-            "74251f753e3e273fe8856d4e058f6cb4264a30dcef0dff7d355eac040e32e61b")
+            "2b71621e29449ca7b32cbade5e19794ab0b43035d7083ae92eeab4e64c3a6cd5")
         assert_equal(dump_output["nchaintx"], 334)
         assert_equal(n0.getblockchaininfo()["blocks"], SNAPSHOT_BASE_HEIGHT)
 
@@ -183,7 +184,7 @@ class AssumeutxoTest(BitcoinTestFramework):
         for i in range(100):
             if i % 3 == 0:
                 self.mini_wallet.send_to(from_node=n0, scriptPubKey=w_skp, amount=1 * COIN)
-                self.mini_wallet.send_to(from_node=n0, scriptPubKey=w2_skp, amount=10 * COIN)
+                self.mini_wallet.send_to(from_node=n0, scriptPubKey=w2_skp, amount=btc_sats(10))
             self.generate(n0, nblocks=1, sync_fun=self.no_op)
 
         assert_equal(n0.getblockcount(), FINAL_HEIGHT)
