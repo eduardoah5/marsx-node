@@ -302,7 +302,7 @@ private:
     const Consensus::Params& m_params;
     std::array<ThresholdConditionCache, Consensus::MAX_VERSION_BITS_DEPLOYMENTS>& m_caches;
     int m_bit;
-    // 80% of 1,344 blocks (14 sols). 0.8 * 1,344 = 1,075.2, rounded up to 1,076.
+    // 80% of 1,344 blocks. 0.8 * 1,344 = 1,075.2, rounded up to 1,076.
     int period{1344};
     int threshold{1076};
 

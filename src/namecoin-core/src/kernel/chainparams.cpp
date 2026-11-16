@@ -118,8 +118,7 @@ public:
         // Antminer S9 expects a block in 925 seconds. Later blocks move at
         // most 4x per block.
         consensus.nInitialBits = 0x1a059070;
-        // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
-        // (88775/96 ~ 924.74 s). Difficulty moves every block, at most 4x.
+        // 925 s (15 minutes, 25 seconds). Difficulty moves every block, at most 4x.
         // This timespan is the getblocktemplate lookback, not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
@@ -132,7 +131,7 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
 
         // Taproot (BIPs 340-342) is active from genesis on every MarsX network.
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
@@ -140,7 +139,7 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
 
         // No Namecoin checkpoint. A new chain has no minimum work and no
         // assumed-valid block.
@@ -235,8 +234,7 @@ public:
         // CPU/GPU-mineable floor. Compact 0x1e00ffff is 256 times easier
         // than difficulty 1: a 10 MH/s CPU expects a block in about 2 seconds.
         consensus.powLimit = uint256{"000000ffff000000000000000000000000000000000000000000000000000000"};
-        // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
-        // (88775/96 ~ 924.74 s). Difficulty moves every block, at most 4x.
+        // 925 s (15 minutes, 25 seconds). Difficulty moves every block, at most 4x.
         // This timespan is the getblocktemplate lookback, not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
@@ -251,7 +249,7 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
 
         // Taproot (BIPs 340-342) is active from genesis on every MarsX network.
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
@@ -259,7 +257,7 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
 
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};
@@ -345,8 +343,7 @@ public:
         consensus.MinBIP9WarningHeight = 0;
         // Same CPU/GPU-mineable floor as testnet: compact 0x1e00ffff.
         consensus.powLimit = uint256{"000000ffff000000000000000000000000000000000000000000000000000000"};
-        // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
-        // (88775/96 ~ 924.74 s). Difficulty moves every block, at most 4x.
+        // 925 s (15 minutes, 25 seconds). Difficulty moves every block, at most 4x.
         // This timespan is the getblocktemplate lookback, not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
@@ -367,7 +364,7 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
 
         // Deployment of Taproot (BIPs 340-342)
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
@@ -375,7 +372,7 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
 
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};
@@ -493,8 +490,7 @@ public:
         consensus.BIP66Height = 0;
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
-        // 925 s is the confirmed integer spacing. It stands in for 1/96 sol
-        // (88775/96 ~ 924.74 s). Difficulty moves every block, at most 4x.
+        // 925 s (15 minutes, 25 seconds). Difficulty moves every block, at most 4x.
         // This timespan is the getblocktemplate lookback, not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
@@ -509,7 +505,7 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
 
         // Activation of Taproot (BIPs 340-342)
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
@@ -517,7 +513,7 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
-        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 14 sols at 96 blocks per sol. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
 
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;

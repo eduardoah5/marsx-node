@@ -16,12 +16,11 @@ Amounts below are MarsX unless marked as base units. Consensus amounts are integ
 
 ## Consensus and timing
 
-- One Mars sol is 88,775 seconds.
-- Target block spacing is 925 seconds, confirmed. 925 is the integer stand-in for 1/96 sol (88,775 / 96 ≈ 924.74 seconds, about 15.4 minutes).
-- There are 96 blocks per sol.
-- Difficulty moves every block, by at most 4×. The earlier 2,880-block window and the 90–110% clamp are not the consensus rule. See [Proof of work](#proof-of-work).
-- Launch is 26 October 2026. Issuance runs until 2051, about 24.9 years after launch.
-- A Mars year for governance is 668 sols, which is 64,128 blocks.
+- Target block spacing is 925 seconds (15 minutes, 25 seconds), confirmed.
+- Block timestamps are UTC Unix time. A block must be later than the median time of the previous 11 blocks, and no more than 2 hours ahead of the node clock. Those are the existing Bitcoin rules. There is no separate clock and no conversion between time systems.
+- Difficulty moves every block, by at most 4×. The earlier 2,880-block window (30 days, 20 hours) and the 90–110% clamp are not the consensus rule. See [Proof of work](#proof-of-work).
+- Launch is 26 October 2026, 00:00:00 UTC. Issuance runs until 2051, about 24.9 years after launch.
+- The guardian period is 64,128 blocks (686 days, 13 hours, 20 minutes).
 
 ## Issuance
 
@@ -103,7 +102,7 @@ The `10/26/2026` prefix in the coinbase message is self-asserted. See [Open ques
 
 ## Network
 
-DNS seed domain `marsx2051.com` is confirmed. These hostnames still need DNS records and a running seeder before they answer. The records, the crawler, and the hold during the 14-sol solo period are in [src/namecoin-core/contrib/seeder/README.md](../src/namecoin-core/contrib/seeder/README.md). Seeds stay unpublished until that window ends. This document does not register a domain and does not publish a node address.
+DNS seed domain `marsx2051.com` is confirmed. These hostnames still need DNS records and a running seeder before they answer. The records, the crawler, and the hold during the first 1,344 blocks (14 days, 9 hours, 20 minutes) are in [src/namecoin-core/contrib/seeder/README.md](../src/namecoin-core/contrib/seeder/README.md). Seeds stay unpublished until that window ends. This document does not register a domain and does not publish a node address.
 
 - Mainnet DNS seed: `seed.marsx2051.com`
 - Testnet and testnet4 DNS seed: `testnet-seed.marsx2051.com`
@@ -136,17 +135,17 @@ The test network uses the CPU-mineable difficulty described under [Proof of work
 
 ## Launch and operations
 
-Launch operator: Eduardo is the initial operator and sole miner of MarsX for 14 sols after launch (1,344 blocks, about 14.4 days at the 925-second spacing). Confirmed 22 October 2026. He will run a node and mine the first coins himself to test the chain. Other miners can join after those 14 sols.
+Launch operator: Eduardo is the initial operator and sole miner of MarsX for 1,344 blocks after launch (14 days, 9 hours, 20 minutes at the 925-second spacing). Confirmed 22 October 2026. He will run a node and mine the first coins himself to test the chain. Other miners can join after those 1,344 blocks.
 
-Consensus code does not restrict who can mine. The sole-miner period is launch policy, not a consensus rule. During those 14 sols Eduardo keeps the node address private and leaves seeds disabled. After that he shares the node address and enables seeds. It is not enforced on-chain.
+Consensus code does not restrict who can mine. The sole-miner period is launch policy, not a consensus rule. During those 1,344 blocks Eduardo keeps the node address private and leaves seeds disabled. After that he shares the node address and enables seeds. It is not enforced on-chain.
 
 Who runs the first nodes is Satoshi-style, exactly one node at launch (confirmed, 22 October 2026). At launch there is exactly one node, Eduardo's own machine. No additional seed nodes run by anyone else on day one. Others may join later by choosing to run nodes; no one assigned.
 
 ## Governance
 
-Staking is a lock transaction. Voting weight is 1 coin = 1 vote. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 10 sols. Unstaking takes effect after a delay of 1 sol. Vote weight is snapshotted at the start of the notice period for that proposal.
+Staking is a lock transaction. Voting weight is 1 coin = 1 vote. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 960 blocks (10 days, 6 hours, 40 minutes). Unstaking takes effect after a delay of 96 blocks (24 hours, 40 minutes). Vote weight is snapshotted at the start of the notice period for that proposal.
 
-There is no council and no per-person cap on submissions. Submitting a proposal requires a coin deposit, confirmed 23 October 2026. This reverses the 22 October 2026 decision that the deposit was none (`f7e2cad339`). The deposit stays locked while the proposal is live and is returned whether the proposal passes or fails. It is the spam limit, in place of a hard ban of one entry per person. A person may submit more than one proposal by locking a deposit for each. The deposit equals one block subsidy at the submission height, confirmed 23 October 2026. It scales with issuance: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5, the same schedule as `GetBlockSubsidy` on reward blocks. The coins stay locked through the vote and unlock only after the 5-sol (480-block) cooldown that follows the vote's end, not when the vote ends. After height 850,000 the subsidy is 0, so a literal reading would make the deposit 0. What applies then, and whether the 9.72080 bonus at height 850,000 counts as one block reward for a submission at exactly that height, are open. See [Open questions](#open-questions). A suggested cap of 5 concurrent proposals is unresolved.
+There is no council and no per-person cap on submissions. Submitting a proposal requires a coin deposit, confirmed 23 October 2026. This reverses the 22 October 2026 decision that the deposit was none (`f7e2cad339`). The deposit stays locked while the proposal is live and is returned whether the proposal passes or fails. It is the spam limit, in place of a hard ban of one entry per person. A person may submit more than one proposal by locking a deposit for each. The deposit equals one block subsidy at the submission height, confirmed 23 October 2026. It scales with issuance: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5, the same schedule as `GetBlockSubsidy` on reward blocks. The coins stay locked through the vote and unlock only after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the vote's end, not when the vote ends. After height 850,000 the subsidy is 0, so a literal reading would make the deposit 0. What applies then, and whether the 9.72080 bonus at height 850,000 counts as one block reward for a submission at exactly that height, are open. See [Open questions](#open-questions). A suggested cap of 5 concurrent proposals is unresolved.
 
 A proposal contains all of the following:
 
@@ -156,7 +155,7 @@ A proposal contains all of the following:
 - the exact code change
 - the release hash
 
-**Standard path.** Notice lasts 2 sols. The approval vote lasts 100 blocks and passes at 80% of the staked coins that vote. A passing vote is followed by a 10-sol exit window. During the first Mars year (the guardian period: 668 sols / 64,128 blocks), a standard change passes at 95% of the staked coins that vote.
+**Standard path.** Notice lasts 192 blocks (2 days, 1 hour, 20 minutes). The approval vote lasts 100 blocks and passes at 80% of the staked coins that vote. A passing vote is followed by a 960-block exit window (10 days, 6 hours, 40 minutes). During the guardian period (64,128 blocks, which is 686 days, 13 hours, 20 minutes), a standard change passes at 95% of the staked coins that vote.
 
 **Quorum.** Quorum is a share of all staked coins, separate from the share of coins that vote:
 
@@ -170,9 +169,9 @@ A proposal contains all of the following:
 
 The quorum starts at 10% of staked coins in era 1 and rises by 2.5 percentage points each era, up to 20%. The standard approval vote uses this quorum. The coin-stake force vote uses it as well (see [Activation signaling](#activation-signaling)). A qualification vote uses a separate flat 10% in every era, described below. The era scale and that flat figure are equal in era 1. From era 2 the approval and force quorums are higher. The text above assigns the era scale only to the standard approval vote and the force vote, so the flat qualification quorum does not contradict it.
 
-**Qualification.** A qualification vote passes at 51% of the staked coins that vote. Confirmed 23 October 2026, it also requires a quorum of 10% of all staked coins participating. Participation is a share of the total staked supply. The 51% pass threshold stays a share of the staked coins that vote. If fewer than 10% of all staked coins participate, the qualification vote fails, whatever the yes/no split among the coins that voted. The 10% quorum is flat. It does not rise with the era. On the security fast track the qualification window is 1 sol. That stage uses this same 51% rule, so the same flat 10% quorum applies there. The fast-track approval stage is a separate 70% vote and is unchanged.
+**Qualification.** A qualification vote passes at 51% of the staked coins that vote. Confirmed 23 October 2026, it also requires a quorum of 10% of all staked coins participating. Participation is a share of the total staked supply. The 51% pass threshold stays a share of the staked coins that vote. If fewer than 10% of all staked coins participate, the qualification vote fails, whatever the yes/no split among the coins that voted. The 10% quorum is flat. It does not rise with the era. On the security fast track the qualification window is 96 blocks (24 hours, 40 minutes). That stage uses this same 51% rule, so the same flat 10% quorum applies there. The fast-track approval stage is a separate 70% vote and is unchanged.
 
-**Failed votes.** A failed vote expires. There is no penalty. The same proposal may be submitted again after a cooldown of 5 sols, which is 480 blocks (96 blocks per sol). That cooldown is confirmed (Eduardo, 22 October 2026). It replaces the earlier suggestion of no waiting period.
+**Failed votes.** A failed vote expires. There is no penalty. The same proposal may be submitted again after a cooldown of 480 blocks (5 days, 3 hours, 20 minutes). That cooldown is confirmed (Eduardo, 22 October 2026). It replaces the earlier suggestion of no waiting period.
 
 ### Security fast track
 
@@ -180,28 +179,28 @@ The fast track applies only to an active exploit or a loss-of-funds fix. A fast-
 
 | Stage | Length | Pass condition |
 | --- | --- | --- |
-| Notice | 2 sols (192 blocks) | — |
-| Qualification vote | 1 sol (96 blocks) | 51% of staked coins voting, and at least 10% of all staked coins participating |
-| Approval vote | 100 blocks | 70% of staked coins voting |
-| Delay | 4 sols (384 blocks) | — |
+| Notice | 192 blocks (2 days, 1 hour, 20 minutes) | — |
+| Qualification vote | 96 blocks (24 hours, 40 minutes) | 51% of staked coins voting, and at least 10% of all staked coins participating |
+| Approval vote | 100 blocks (1 day, 1 hour, 41 minutes, 40 seconds) | 70% of staked coins voting |
+| Delay | 384 blocks (4 days, 2 hours, 40 minutes) | — |
 
-The four stages total 772 blocks, which is about 8.04 sols (772 / 96 ≈ 8.0417). The fast track is exempt from the guardian-period 95% requirement.
+The four stages total 772 blocks (8 days, 6 hours, 21 minutes, 40 seconds). The fast track is exempt from the guardian-period 95% requirement.
 
 ## Delivery
 
 When a proposal passes, operators receive the software change by downloading and upgrading to the release themselves, after they see the vote result. Confirmed 23 October 2026. There is no auto-update. The vote does not ship a binary, flip a remote flag, or switch a running node onto the new code by itself. The release hash in the proposal is the release they upgrade to.
 
-The activation rules in the next section stay as confirmed: version-bit signaling after the exit window, the coin-stake fallback, the 2-sol wait, and the 7-sol grace. Whether "no automatic activation" only means there is no auto-update, or whether it also replaces version-bit activation of the consensus rule inside the upgraded software, is open for Eduardo. See [Open questions](#open-questions).
+The activation rules in the next section stay as confirmed: version-bit signaling after the exit window, the coin-stake fallback, the 192-block wait, and the 672-block grace. Whether "no automatic activation" only means there is no auto-update, or whether it also replaces version-bit activation of the consensus rule inside the upgraded software, is open for Eduardo. See [Open questions](#open-questions).
 
 ## Activation signaling
 
 Soft forks activate by version-bit signaling after the exit window. Manual delivery, above, does not remove this path.
 
-- The signaling window is 1,344 blocks (14 sols), confirmed. If at least 1,076 blocks in that window signal (80% of 1,344, rounded up from 1,075.2), the soft fork activates. Regtest uses 116 of 144.
-- If the signaled share is in the 50%–79.9% band, a coin-stake fallback opens. The fallback uses the same proposal and the same release hash. It waits 2 sols (192 blocks). That wait is confirmed (whitepaper §9.8). It then holds a 100-block force vote. The force vote passes at 80% of the staked coins that vote and uses the standard quorum. If it passes, a grace period of 7 sols (672 blocks) runs and the change then becomes mandatory. That grace is confirmed (whitepaper §9.8). If it fails, the old rules stay in force and a cooldown of 5 sols (480 blocks) applies. That cooldown is confirmed.
+- The signaling window is 1,344 blocks (14 days, 9 hours, 20 minutes), confirmed. If at least 1,076 blocks in that window signal (80% of 1,344, rounded up from 1,075.2), the soft fork activates. Regtest uses 116 of 144.
+- If the signaled share is in the 50%–79.9% band, a coin-stake fallback opens. The fallback uses the same proposal and the same release hash. It waits 192 blocks (2 days, 1 hour, 20 minutes). That wait is confirmed (whitepaper §9.8). It then holds a 100-block force vote. The force vote passes at 80% of the staked coins that vote and uses the standard quorum. If it passes, a grace period of 672 blocks (7 days, 4 hours, 40 minutes) runs and the change then becomes mandatory. That grace is confirmed (whitepaper §9.8). If it fails, the old rules stay in force and a cooldown of 480 blocks (5 days, 3 hours, 20 minutes) applies. That cooldown is confirmed.
 - If the signaled share is under 50%, there is no fallback. The old rules keep running, and there is no penalty.
 
-The 2-sol (192-block) wait after a 50%–79.9% signaling window is confirmed. The 7-sol (672-block) grace after a passed force vote is confirmed. The cooldown after a failed vote is 5 sols (480 blocks) and is confirmed. Chain-split risk of a mandatory activation is unresolved. Whether manual delivery replaces version-bit activation inside the upgraded software is unresolved. See [Open questions](#open-questions).
+The 192-block wait (2 days, 1 hour, 20 minutes) after a 50%–79.9% signaling window is confirmed. The 672-block grace (7 days, 4 hours, 40 minutes) after a passed force vote is confirmed. The cooldown after a failed vote is 480 blocks (5 days, 3 hours, 20 minutes) and is confirmed. Chain-split risk of a mandatory activation is unresolved. Whether manual delivery replaces version-bit activation inside the upgraded software is unresolved. See [Open questions](#open-questions).
 
 ## Payments and Lightning
 
@@ -224,11 +223,11 @@ The following are locked forever and are outside governance changes:
 
 1. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
 2. **Mainnet starting difficulty.** Decided. Solo SHA-256d. Height 1 opens at `0x1a059070` (one Antminer S9 at 14 TH/s and 925 s). powLimit is difficulty 1 (`0x1d00ffff`). Difficulty moves every block, at most 4×. Testnet and testnet4 are `0x1e00ffff`. See [Proof of work](#proof-of-work).
-3. **Network constants.** Fixed seed addresses are still empty. The DNS seeder procedure is written down for Eduardo to run by hand after the 14-sol solo period ([contrib/seeder/README.md](../src/namecoin-core/contrib/seeder/README.md)). The seeder is not running, and no node address is published. Network ports were moved off the 22 October 2026 Litecoin-overlapping defaults and are no longer open: mainnet P2P 37421 / RPC 37420, testnet 37431 / 37430, testnet4 37441 / 37440, signet 37451 / 37450, and regtest 37461 / 37460. The onion port is the peer port plus one. Network magic is confirmed and is no longer open: mainnet `4D415253` (MARS), testnet `4D415254` (MART), testnet4 `4D415255` (MARU), regtest `4D415252` (MARR), and signet `49BE89F4` (derived). See [Network](#network). DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. Seed sets must stay distinct from Bitcoin's.
+3. **Network constants.** Fixed seed addresses are still empty. The DNS seeder procedure is written down for Eduardo to run by hand after the first 1,344 blocks (14 days, 9 hours, 20 minutes) ([contrib/seeder/README.md](../src/namecoin-core/contrib/seeder/README.md)). The seeder is not running, and no node address is published. Network ports were moved off the 22 October 2026 Litecoin-overlapping defaults and are no longer open: mainnet P2P 37421 / RPC 37420, testnet 37431 / 37430, testnet4 37441 / 37440, signet 37451 / 37450, and regtest 37461 / 37460. The onion port is the peer port plus one. Network magic is confirmed and is no longer open: mainnet `4D415253` (MARS), testnet `4D415254` (MART), testnet4 `4D415255` (MARU), regtest `4D415252` (MARR), and signet `49BE89F4` (derived). See [Network](#network). DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. Seed sets must stay distinct from Bitcoin's.
 4. **AuxPoW chain ID.** Withdrawn. Merge-mining is not part of consensus, and there is no chain id.
 5. **Concurrent proposals.** A limit of 5 concurrent proposals has been suggested and is not settled. There is no per-person cap and no council. Each live proposal locks its own deposit (confirmed 23 October 2026).
 6. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
 7. **Rented hash power.** A solo SHA-256 chain is exposed to rented-hashpower 51% attacks. One S9 is a small fraction of the public SHA-256 market, so a short rental can outwork the chain. That exposure is accepted with this design.
 8. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
-9. **Deposit after issuance ends, and the height-850,000 bonus.** The amount during reward blocks and the unlock after the 5-sol cooldown are confirmed (23 October 2026). The deposit equals one block subsidy at the submission height: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5. It stays locked through the vote and unlocks only after the 5-sol (480-block) cooldown that follows the vote's end, and it is returned whether the proposal passes or fails. Still open: after height 850,000 the block subsidy is 0, so the deposit would be 0 — what applies then (for example the last era-5 reward, or a fixed floor). Also open: at exactly height 850,000 the block pays the era-5 subsidy plus the 9.72080 bonus; does that bonus count as part of one block reward for a proposal submitted at that height?
-10. **Manual upgrade and version-bit activation.** Confirmed 23 October 2026: a passed proposal reaches operators by a manual download and upgrade. There is no auto-update, and the vote does not flip a remote flag. Still open for Eduardo: whether "no automatic activation" only forbids an auto-update, or whether it also replaces version-bit activation of the consensus rule inside the upgraded software. Until that is settled, BIP9 version-bit signaling, the coin-stake fallback, the 2-sol wait, and the 7-sol grace stay as confirmed.
+9. **Deposit after issuance ends, and the height-850,000 bonus.** The amount during reward blocks and the unlock after the 480-block cooldown are confirmed (23 October 2026). The deposit equals one block subsidy at the submission height: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5. It stays locked through the vote and unlocks only after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the vote's end, and it is returned whether the proposal passes or fails. Still open: after height 850,000 the block subsidy is 0, so the deposit would be 0 — what applies then (for example the last era-5 reward, or a fixed floor). Also open: at exactly height 850,000 the block pays the era-5 subsidy plus the 9.72080 bonus; does that bonus count as part of one block reward for a proposal submitted at that height?
+10. **Manual upgrade and version-bit activation.** Confirmed 23 October 2026: a passed proposal reaches operators by a manual download and upgrade. There is no auto-update, and the vote does not flip a remote flag. Still open for Eduardo: whether "no automatic activation" only forbids an auto-update, or whether it also replaces version-bit activation of the consensus rule inside the upgraded software. Until that is settled, BIP9 version-bit signaling, the coin-stake fallback, the 192-block wait (2 days, 1 hour, 20 minutes), and the 672-block grace (7 days, 4 hours, 40 minutes) stay as confirmed.

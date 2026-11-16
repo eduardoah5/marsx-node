@@ -37,11 +37,6 @@ BOOST_AUTO_TEST_CASE(get_next_work)
     const auto& consensus = chainParams->GetConsensus();
     BOOST_CHECK_EQUAL(consensus.nPowTargetSpacing, 925);
     BOOST_CHECK_EQUAL(consensus.DifficultyAdjustmentInterval(), 2880);
-    // 925 s is within 1% of 1/96 sol (88775/96).
-    const int64_t rational_milli = 88775 * 1000 / 96;
-    const int64_t spacing_milli = consensus.nPowTargetSpacing * 1000;
-    BOOST_CHECK(spacing_milli * 100 >= rational_milli * 99);
-    BOOST_CHECK(spacing_milli * 100 <= rational_milli * 101);
 
     CBlockIndex pindexLast;
     pindexLast.nHeight = 10;

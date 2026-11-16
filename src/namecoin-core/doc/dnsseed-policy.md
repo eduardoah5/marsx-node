@@ -1,7 +1,7 @@
 Expectations for DNS Seed operators
 ====================================
 
-MarsX operators follow [contrib/seeder/README.md](../contrib/seeder/README.md). The text below is the Bitcoin Core policy shipped with this tree. Seeds stay unpublished during the 14-sol solo period, and this file does not list node addresses.
+MarsX operators follow [contrib/seeder/README.md](../contrib/seeder/README.md). The text below is the Bitcoin Core policy shipped with this tree. Seeds stay unpublished during the first 1,344 blocks (14 days, 9 hours, 20 minutes), and this file does not list node addresses.
 
 Bitcoin Core attempts to minimize the level of trust in DNS seeds,
 but DNS seeds still pose a small amount of risk for the network.

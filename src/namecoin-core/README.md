@@ -1,10 +1,9 @@
 MarsX Core
 ==========
 
-MarsX is a solo SHA-256 proof-of-work cryptocurrency. Its block time is
-based on the Martian day (sol), and it has a fixed supply of 1,000,000 MarsX
-with issuance ending in 2051. A solo SHA-256 chain is exposed to
-rented-hashpower 51% attacks.
+MarsX is a solo SHA-256 proof-of-work cryptocurrency. Block timestamps are
+UTC Unix time, and it has a fixed supply of 1,000,000 MarsX with issuance
+ending in 2051. A solo SHA-256 chain is exposed to rented-hashpower 51% attacks.
 
 MarsX Core is the reference node and wallet. It is forked from Namecoin Core
 `nc31.1` (based on Bitcoin Core 31.1), with all Namecoin name features removed.
@@ -15,7 +14,7 @@ What is MarsX?
 - **Proof of work:** SHA-256d of the block header. The chain's own miners
   grind the nonce from genesis. AuxPoW merge-mining is not valid, and there
   is no chain id.
-- **Block spacing:** 925 seconds (about 1/96 sol, roughly 15.4 minutes)
+- **Block spacing:** 925 seconds (15 minutes, 25 seconds). Timestamps are UTC Unix time.
 - **Difficulty:** every block, at most 4×. Mainnet height 1 is compact
   `0x1a059070` (one Antminer S9, about 14 TH/s, at the 925 s spacing).
   Mainnet powLimit is difficulty 1 (`0x1d00ffff`). Testnet and testnet4 are
@@ -31,10 +30,10 @@ What is MarsX?
   regtest `rmarsx` (`rmarsx1...`). Taproot is active from genesis.
 - **Genesis:** timestamp `1792972800` (Oct 26, 2026 00:00 UTC), message
   `10/26/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
-- **Soft-fork signaling:** a window of 1,344 blocks (14 sols) with an 80% threshold. The coin-stake fallback, the 2-sol wait, and the 7-sol grace stay confirmed.
+- **Soft-fork signaling:** a window of 1,344 blocks (14 days, 9 hours, 20 minutes) with an 80% threshold. The coin-stake fallback, the 192-block wait (2 days, 1 hour, 20 minutes), and the 672-block grace (7 days, 4 hours, 40 minutes) stay confirmed.
 - **Upgrade delivery:** manual, confirmed 23 October 2026. Operators download and upgrade after they see the vote result. There is no auto-update. Whether that also replaces version-bit activation inside the upgraded software is open.
-- **Failed-vote cooldown:** 5 sols (480 blocks), confirmed. The same proposal waits that long before it can be submitted again.
-- **Proposal deposit:** a coin lock on each live proposal, confirmed 23 October 2026. This reverses the 22 October 2026 decision that the deposit was none. The amount equals one block subsidy at the submission height (1.74985 MarsX in era 1 through 0.71673856 in era 5). The coins unlock after the 5-sol (480-block) cooldown that follows the vote's end, not when the vote ends, and they are returned whether the proposal passes or fails. After height 850,000 the subsidy is 0, so what the deposit is then, and whether the 9.72080 bonus at height 850,000 counts as one block reward, are open. A person may submit more than one proposal by locking a deposit for each.
+- **Failed-vote cooldown:** 480 blocks (5 days, 3 hours, 20 minutes), confirmed. The same proposal waits that long before it can be submitted again.
+- **Proposal deposit:** a coin lock on each live proposal, confirmed 23 October 2026. This reverses the 22 October 2026 decision that the deposit was none. The amount equals one block subsidy at the submission height (1.74985 MarsX in era 1 through 0.71673856 in era 5). The coins unlock after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the vote's end, not when the vote ends, and they are returned whether the proposal passes or fails. After height 850,000 the subsidy is 0, so what the deposit is then, and whether the 9.72080 bonus at height 850,000 counts as one block reward, are open. A person may submit more than one proposal by locking a deposit for each.
 - **Network:** user agent `/MarsX:10.26.2026/`. Magic bytes are confirmed
   and already in the code: mainnet `4D415253` (ASCII "MARS"), testnet
   `4D415254` ("MART"), testnet4 `4D415255` ("MARU"), regtest `4D415252`
@@ -45,7 +44,7 @@ What is MarsX?
 - **DNS seed:** mainnet `seed.marsx2051.com`; testnet and testnet4
   `testnet-seed.marsx2051.com`. Records and the crawler are documented in
   [contrib/seeder/README.md](contrib/seeder/README.md). Seeds stay unpublished
-  during the 14-sol solo period. `4d61727358.com` (hex ASCII of "MarsX") is a
+  during the first 1,344 blocks (14 days, 9 hours, 20 minutes). `4d61727358.com` (hex ASCII of "MarsX") is a
   reserved backup domain owned by Eduardo and is not an active seed.
 - **Blocks:** 1 MB base size, 4M weight units, coinbase maturity 100 blocks
 
@@ -86,8 +85,8 @@ Who runs the first nodes is Satoshi-style, exactly one node at launch
 own machine. No additional seed nodes run by anyone else on day one. Others
 may join later by choosing to run nodes; no one assigned.
 
-Eduardo is the sole miner for 14 sols after launch (1,344 blocks, about 14.4
-days at 925 seconds), confirmed 22 October 2026. Other miners can join after
+Eduardo is the sole miner for 1,344 blocks after launch (14 days, 9 hours,
+20 minutes at 925 seconds), confirmed 22 October 2026. Other miners can join after
 that. Consensus does not restrict who can mine. The window is launch policy:
 he keeps the node address private and leaves seeds disabled until then, then
 shares the address and enables seeds.

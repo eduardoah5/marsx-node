@@ -12,8 +12,8 @@ The opening mainnet target is one Antminer S9 at the 925 s spacing.
 
 These decisions are documentation only. The node does not enforce them,
 so this test does not look for a rule:
-- failed-vote cooldown is 5 sols = 480 blocks
-- grace after a passed force vote is 7 sols = 672 blocks
+- failed-vote cooldown is 480 blocks (5 days, 3 hours, 20 minutes)
+- grace after a passed force vote is 672 blocks (7 days, 4 hours, 40 minutes)
 - a proposal deposit is none
 - launch is exactly one node
 """

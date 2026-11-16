@@ -4,11 +4,11 @@ MarsX does not include a DNS crawler. `contrib/seeds` only turns an already coll
 
 No node address belongs in this tree, in a zone file committed to git, or in `dnsseed.dat`. The generated zone lists peer addresses and stays on the seeder host.
 
-## Unpublished during the 14-sol solo period
+## Unpublished for the first 1,344 blocks
 
-Launch policy (22 October 2026): Eduardo is the sole miner for 14 sols after launch, which is 1,344 blocks, about 14.4 days at the 925-second spacing. During that window he keeps the node address private and leaves seeds disabled. Consensus does not enforce it.
+Launch policy (22 October 2026): Eduardo is the sole miner for 1,344 blocks after launch (14 days, 9 hours, 20 minutes at the 925-second spacing). During that window he keeps the node address private and leaves seeds disabled. Consensus does not enforce it.
 
-Until those 14 sols have passed:
+Until those 1,344 blocks have passed:
 
 - Do not add the NS or A records below.
 - Do not start `marsx-dnsseed@mainnet` or `marsx-dnsseed@testnet`.
@@ -115,7 +115,7 @@ Testnet is the same command with `-h testnet-seed.marsx2051.com`, `--magic 4D415
 
 ## DNS records
 
-Add these at the registrar that serves `marsx2051.com`, after the 14-sol window, and only after a private crawl has produced a zone. `<SEEDER_PUBLIC_IPV4>` is the seeder server. It is glue for the nameserver host. It is not a list of MarsX nodes.
+Add these at the registrar that serves `marsx2051.com`, after the first 1,344 blocks, and only after a private crawl has produced a zone. `<SEEDER_PUBLIC_IPV4>` is the seeder server. It is glue for the nameserver host. It is not a list of MarsX nodes.
 
 ```
 seed.marsx2051.com.         IN NS ns.marsx2051.com.
@@ -139,7 +139,7 @@ Keep the `dig` output that contains peer addresses off the repository.
 
 ## What Eduardo does by hand
 
-1. Leave the seeder off through the 14 sols after launch. Do not publish the node address and do not create the NS or A records in that window.
+1. Leave the seeder off through the first 1,344 blocks after launch (14 days, 9 hours, 20 minutes). Do not publish the node address and do not create the NS or A records in that window.
 2. On a VPS, build bitcoin-seeder at `92d2b464702ac952cde59a29301dfcd9c1f81eb5`, apply `marsx-seeder.patch`, and install `dnsseed` and `marsx-dnsseed`.
 3. Confirm a patched crawler completes a version handshake with a private `marsxd` before any public delegation. This tree has not run that handshake.
 4. Create the `marsx-seeder` user, the two data directories, and mode-0600 env files. Put the SOA mailbox and the bootstrap node only in those env files.
