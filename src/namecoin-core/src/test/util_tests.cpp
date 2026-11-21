@@ -447,7 +447,7 @@ BOOST_AUTO_TEST_CASE(util_ParseMoney)
 
     BOOST_CHECK_EQUAL(ParseMoney("12345.6789").value(), (COIN/10000)*123456789);
 
-    BOOST_CHECK_EQUAL(ParseMoney("10000000.00").value(), COIN*10000000);
+    BOOST_CHECK(!ParseMoney("10000000.00")); // above the 1,000,000 MarsX cap
     BOOST_CHECK_EQUAL(ParseMoney("1000000.00").value(), COIN*1000000);
     BOOST_CHECK_EQUAL(ParseMoney("100000.00").value(), COIN*100000);
     BOOST_CHECK_EQUAL(ParseMoney("10000.00").value(), COIN*10000);
@@ -1516,7 +1516,7 @@ BOOST_AUTO_TEST_CASE(message_sign)
     const std::string message = "Trust no one";
 
     const std::string expected_signature =
-        "H1aQ7WWEyMxq/wPB4yiCcw5pqmYnH+SXcp+tKse9AlLqGaH4JEj4gesdKW7JHFZfQCt+GIITL0mVJqXXNwOQwLo=";
+        "IAQHdkFy5ZevUkusXXGwoGEM5SsH9IO6SpAcU50Y7m5NRlvjHSVIWHgzto/9WbkLx9XUy4kGWFuPJTQ2rIoSscA=";
 
     CKey privkey;
     std::string generated_signature;
@@ -1570,7 +1570,8 @@ BOOST_AUTO_TEST_CASE(message_verify)
 
     /* For the signatures, we use N4sm2FCx896aRjtzpex7rrFbRFpnrcvGYr as the
        signing address.  The corresponding private key is
-       TdaRhYXbedL5g81EJA7bLMgfQDUwdfvi9qxcN4BMsZRPi6uAc7kb.  */
+       TdaRhYXbedL5g81EJA7bLMgfQDUwdfvi9qxcN4BMsZRPi6uAc7kb.
+       The signatures are for MESSAGE_MAGIC "MarsX Signed Message:\n".  */
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
@@ -1582,14 +1583,14 @@ BOOST_AUTO_TEST_CASE(message_verify)
     BOOST_CHECK_EQUAL(
         MessageVerify(
             "N4sm2FCx896aRjtzpex7rrFbRFpnrcvGYr",
-            "H+k6FIN5AhSoslH1O2aS9GerYLMzmPDh5lLHLGg5wVMiSRuHNFkVtcQAUx8kYEjjHTpeBruiA+DY/TZ0PAl2kq8=",
+            "IKoqsxvtHgWob6lfHMWAIxvpTcZiyR3NB6MXZUDidlqNAe6J0wETXKiLnBhnArkvaH7/QREuMFN/c6w/4I9Io3U=",
             "Trust no one"),
         MessageVerificationResult::OK);
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
             "N4sm2FCx896aRjtzpex7rrFbRFpnrcvGYr",
-            "Hwf2fTyHTrOJjzahwJHCPBXAhgu80WRPmSt0SAsUVXHkW4p1fYx6w2wTn3Kq4tFdnqeUnzUTZA+502ANeTbSvO0=",
+            "IK0KkAKpHtmJu+qgpgPWqzDRVakIlEHmylJcMKL79xhhZ/ZTa5bzWsSNP5OpG25JwUc+WkA+Bwesb7nqVW6/yzc=",
             "Trust me"),
         MessageVerificationResult::OK);
 }

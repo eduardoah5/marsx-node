@@ -1,0 +1,19 @@
+[Unit]
+Description=MarsX DNS seeder crawler (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=marsx-seeder
+Group=marsx-seeder
+WorkingDirectory=/var/lib/marsx-seeder/%i
+EnvironmentFile=/etc/marsx-seeder/%i.env
+ExecStart=/usr/local/bin/marsx-dnsseed %i
+Restart=on-failure
+RestartSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

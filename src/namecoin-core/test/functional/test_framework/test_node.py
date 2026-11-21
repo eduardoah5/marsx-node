@@ -2,7 +2,7 @@
 # Copyright (c) 2017-present The Bitcoin Core developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
-"""Class for namecoind node under test"""
+"""Class for marsxd node under test"""
 
 import contextlib
 import decimal
@@ -16,6 +16,7 @@ import platform
 import re
 import subprocess
 import tempfile
+import threading
 import time
 import urllib.parse
 import collections
@@ -59,7 +60,7 @@ TEST_CLI_MAX_ARG_SIZE = 1024
 
 # The null blocks key (all 0s)
 NULL_BLK_XOR_KEY = bytes([0] * NUM_XOR_BYTES)
-BITCOIN_PID_FILENAME_DEFAULT = "namecoind.pid"
+BITCOIN_PID_FILENAME_DEFAULT = "marsxd.pid"
 
 if sys.platform.startswith("linux"):
     UNIX_PATH_MAX = 108          # includes the trailing NUL
@@ -80,7 +81,7 @@ class ErrorMatch(Enum):
 
 
 class TestNode():
-    """A class for representing a namecoind node under test.
+    """A class for representing a marsxd node under test.
 
     This class contains:
 
@@ -210,6 +211,11 @@ class TestNode():
         self.p2ps = []
 
         self.mocktime = None
+        # When True, a background thread moves mock time with the shifted
+        # wall clock. A frozen mock clock never fires transaction-relay
+        # timers. An explicit setmocktime() or -mocktime= stops the thread.
+        self._auto_mocktime = False
+        self._mocktime_thread = None
 
     AddressKeyPair = collections.namedtuple('AddressKeyPair', ['address', 'key'])
     PRIV_KEYS = [
@@ -265,7 +271,28 @@ class TestNode():
     def start(self, extra_args=None, *, cwd=None, stdout=None, stderr=None, env=None, **kwargs):
         """Start the node."""
         if extra_args is None:
-            extra_args = self.extra_args
+            extra_args = list(self.extra_args or [])
+        else:
+            extra_args = list(extra_args)
+
+        # Keep the node clock at or after genesis. See the time.time() shift
+        # in test_framework.py. An explicit -mocktime= wins and must stay
+        # put: the auto thread would replace it with time.time(), which is
+        # only the genesis floor. A previous setmocktime() is reused across
+        # restarts when the caller does not pass -mocktime.
+        explicit_mocktime = None
+        for arg in extra_args:
+            text = str(arg)
+            if text.startswith("-mocktime="):
+                explicit_mocktime = int(text.split("=", 1)[1])
+        if explicit_mocktime is not None:
+            self.mocktime = explicit_mocktime
+            self._auto_mocktime = False
+        else:
+            if self.mocktime is None:
+                self.mocktime = int(time.time())
+                self._auto_mocktime = True
+            extra_args = [f"-mocktime={int(self.mocktime)}"] + extra_args
 
         # If listening and no -bind is given, then bitcoind would bind P2P ports on
         # 0.0.0.0:P and 127.0.0.1:P+1 (for incoming Tor connections), where P is
@@ -322,7 +349,7 @@ class TestNode():
         self.process = subprocess.Popen(self.args + extra_args, env=subp_env, stdout=stdout, stderr=stderr, cwd=cwd, **kwargs)
 
         self.running = True
-        self.log.debug("namecoind started, waiting for RPC to come up")
+        self.log.debug("marsxd started, waiting for RPC to come up")
 
         if self.start_perf:
             self._start_perf()
@@ -346,7 +373,7 @@ class TestNode():
                 str_error += "************************\n" if str_error else ''
 
                 raise FailedToStartError(self._node_msg(
-                    f'namecoind exited with status {self.process.returncode} during initialization. {str_error}'))
+                    f'marsxd exited with status {self.process.returncode} during initialization. {str_error}'))
             try:
                 rpc = get_rpc_proxy(
                     rpc_url(self.datadir_path, self.index, self.chain, self.rpchost),
@@ -382,9 +409,11 @@ class TestNode():
                 # Set rpc_connected even if we are in use_cli mode so that we know we can call self.stop() if needed.
                 self.rpc_connected = True
                 if self.use_cli:
+                    self._start_mocktime_thread()
                     return
                 self._rpc = rpc
                 self.url = self._rpc.rpc_url
+                self._start_mocktime_thread()
                 return
             except JSONRPCException as e:
                 # Suppress these as they are expected during initialization.
@@ -420,7 +449,7 @@ class TestNode():
                     raise
                 latest_error = suppress_error("missing_credentials", e)
             time.sleep(1.0 / poll_per_s)
-        self._raise_assertion_error(f"Unable to connect to namecoind after {self.rpc_timeout}s (ignored errors: {dict(suppressed_errors)!s}{'' if latest_error is None else f', latest: {latest_error[0]!r}/{latest_error[1]}'})")
+        self._raise_assertion_error(f"Unable to connect to marsxd after {self.rpc_timeout}s (ignored errors: {dict(suppressed_errors)!s}{'' if latest_error is None else f', latest: {latest_error[0]!r}/{latest_error[1]}'})")
 
     def wait_for_cookie_credentials(self):
         """Ensures auth cookie credentials can be read, e.g. for testing CLI with -rpcwait before RPC connection is up."""
@@ -453,13 +482,50 @@ class TestNode():
         assert called_by_framework, "Direct call of this mining RPC is discouraged. Please use one of the self.generate* methods on the test framework, which sync the nodes to avoid intermittent test issues. You may use sync_fun=self.no_op to disable the sync explicitly."
         return self.__getattr__('generatetodescriptor')(*args, **kwargs)
 
+    def _start_mocktime_thread(self):
+        if not self._auto_mocktime:
+            return
+        if self._mocktime_thread is not None and self._mocktime_thread.is_alive():
+            return
+        self._mocktime_thread = threading.Thread(target=self._advance_mocktime, name=f"mocktime-{self.index}", daemon=True)
+        self._mocktime_thread.start()
+
+    def _advance_mocktime(self):
+        """Keep NodeClock moving so relay timers elapse.
+
+        The MarsX genesis is ahead of the host clock, so the node is started
+        with -mocktime. Mock time does not advance on its own.
+        """
+        while self._auto_mocktime and self.running:
+            time.sleep(1)
+            if not self._auto_mocktime or not self.running or not self.rpc_connected:
+                continue
+            stamp = int(time.time())
+            if self.mocktime is not None and stamp <= int(self.mocktime):
+                continue
+            try:
+                # Do not call self.setmocktime(): that turns auto mode off.
+                self.__getattr__("setmocktime")(stamp)
+                self.mocktime = stamp
+            except Exception:
+                return
+
     def setmocktime(self, timestamp):
-        """Wrapper for setmocktime RPC, sets self.mocktime"""
+        """Wrapper for setmocktime RPC, sets self.mocktime.
+
+        setmocktime(0) normally restores the host clock. The host clock is
+        before the MarsX genesis, so restore the shifted test clock instead
+        and let it keep advancing.
+        """
         if timestamp == 0:
-            # setmocktime(0) resets to system time.
-            self.mocktime = None
-        else:
+            timestamp = int(time.time())
+            self._auto_mocktime = True
             self.mocktime = timestamp
+            result = self.__getattr__('setmocktime')(timestamp)
+            self._start_mocktime_thread()
+            return result
+        self._auto_mocktime = False
+        self.mocktime = timestamp
         return self.__getattr__('setmocktime')(timestamp)
 
     def get_wallet_rpc(self, wallet_name):
@@ -769,7 +835,7 @@ class TestNode():
             try:
                 self.start(extra_args, stdout=log_stdout, stderr=log_stderr, *args, **kwargs)
                 ret = self.process.wait(timeout=self.rpc_timeout)
-                self.log.debug(self._node_msg(f'namecoind exited with status {ret} during initialization'))
+                self.log.debug(self._node_msg(f'marsxd exited with status {ret} during initialization'))
                 assert_not_equal(ret, 0) # Exit code must indicate failure
                 self.running = False
                 self.process = None
@@ -793,7 +859,7 @@ class TestNode():
                 self.process.kill()
                 self.running = False
                 self.process = None
-                assert_msg = f'namecoind should have exited within {self.rpc_timeout}s '
+                assert_msg = f'marsxd should have exited within {self.rpc_timeout}s '
                 if expected_msg is None:
                     assert_msg += "with an error"
                 else:
@@ -986,7 +1052,7 @@ class TestNodeCLI():
         self.datadir = datadir
         self.rpc_timeout = rpc_timeout
         self.input = None
-        self.log = logging.getLogger('TestFramework.namecoincli')
+        self.log = logging.getLogger('TestFramework.marsxcli')
 
     def __call__(self, *options, input=None):
         # TestNodeCLI is callable with bitcoin-cli command-line options
@@ -1036,7 +1102,7 @@ class TestNodeCLI():
                 stdin_data = rpc_args
             p_args = p_args[:base_arg_pos] + ['-stdin']
 
-        self.log.debug("Running namecoin-cli {}".format(p_args[2:]))
+        self.log.debug("Running marsx-cli {}".format(p_args[2:]))
         process = subprocess.Popen(p_args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         cli_stdout, cli_stderr = process.communicate(input=stdin_data)
         returncode = process.poll()

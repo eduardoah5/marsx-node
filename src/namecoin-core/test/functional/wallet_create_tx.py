@@ -10,6 +10,7 @@ from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
     assert_equal,
     assert_raises_rpc_error,
+    btc_amount,
 )
 from test_framework.blocktools import (
     TIME_GENESIS_BLOCK,
@@ -92,7 +93,7 @@ class CreateTxWalletTest(BitcoinTestFramework):
         self.nodes[0].createwallet("too_long")
         test_wallet = self.nodes[0].get_wallet_rpc("too_long")
 
-        tx_data = df_wallet.send(outputs=[{test_wallet.getnewaddress(): 25}], options={"change_position": 0})
+        tx_data = df_wallet.send(outputs=[{test_wallet.getnewaddress(): btc_amount(25)}], options={"change_position": 0})
         txid = tx_data['txid']
         vout = 1
 
@@ -100,7 +101,7 @@ class CreateTxWalletTest(BitcoinTestFramework):
         options = {"change_position": 0, "add_inputs": False}
         for i in range(1, 25):
             options['inputs'] = [{'txid': txid, 'vout': vout}]
-            tx_data = test_wallet.send(outputs=[{test_wallet.getnewaddress(): 25 - i}], options=options)
+            tx_data = test_wallet.send(outputs=[{test_wallet.getnewaddress(): btc_amount(25 - i)}], options=options)
             txid = tx_data['txid']
 
         # Sending one more chained transaction will fail
@@ -117,14 +118,12 @@ class CreateTxWalletTest(BitcoinTestFramework):
         self.nodes[0].createwallet("version3")
         wallet_v3 = self.nodes[0].get_wallet_rpc("version3")
 
-        tx_data = wallet_rpc.send(outputs=[{wallet_v3.getnewaddress(): 25}], options={"change_position": 0})
+        tx_data = wallet_rpc.send(outputs=[{wallet_v3.getnewaddress(): btc_amount(25)}], options={"change_position": 0})
         wallet_tx_data = wallet_rpc.gettransaction(tx_data["txid"])
         tx_current_version = tx_from_hex(wallet_tx_data["hex"])
 
-        # While v3 transactions are standard, the CURRENT_VERSION is 1.
-        # This test can be removed if CURRENT_VERSION is changed, and replaced with tests that the
-        # wallet handles TRUC rules properly.
-        assert_equal(tx_current_version.version, 1)
+        # CURRENT_VERSION is 2. v3 is standard, but the wallet still creates v2 by default.
+        assert_equal(tx_current_version.version, 2)
         wallet_v3.unloadwallet()
 
 

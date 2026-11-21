@@ -6,27 +6,11 @@
 #define BITCOIN_WALLET_RPC_WALLET_H
 
 #include <span.h>
-#include <wallet/walletutil.h>
-
-#include <vector>
 
 class CRPCCommand;
-class CTxIn;
 
 namespace wallet {
-
-class CCoinControl;
-class CRecipient;
-class CWallet;
-
 std::span<const CRPCCommand> GetWalletRPCCommands();
-
-/* These are private to rpcwallet.cpp upstream, but are used also from
-   rpcnames.cpp in Namecoin.  */
-UniValue SendMoney(CWallet& wallet, const CCoinControl& coin_control,
-                   const CTxIn* withInput,
-                   std::vector<CRecipient>& recipients, mapValue_t map_value, bool verbose);
-
 } // namespace wallet
 
 #endif // BITCOIN_WALLET_RPC_WALLET_H

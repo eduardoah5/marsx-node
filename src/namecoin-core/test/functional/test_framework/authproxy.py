@@ -19,6 +19,7 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with this software; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+
 """HTTP proxy for opening RPC connection to bitcoind.
 
 AuthServiceProxy has the following improvements over python-jsonrpc's
@@ -103,7 +104,14 @@ class AuthServiceProxy():
                    'Content-type': 'application/json'}
         if not self.reuse_http_connections:
             self._set_conn()
-        self.__conn.request(method, path, postdata, headers)
+        try:
+            self.__conn.request(method, path, postdata, headers)
+        except http.client.CannotSendRequest:
+            # A previous call left the keep-alive connection mid-request.
+            # Reconnect once and retry. This is the failure behind the
+            # intermittent CannotSendRequest results in the functional suite.
+            self._set_conn()
+            self.__conn.request(method, path, postdata, headers)
         return self._get_response()
 
     def _json_dumps(self, obj):

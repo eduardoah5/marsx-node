@@ -4,7 +4,6 @@
 
 #include <boost/test/unit_test.hpp>
 
-#include <auxpow.h>
 #include <chainparams.h>
 #include <consensus/merkle.h>
 #include <consensus/validation.h>
@@ -26,6 +25,13 @@ using node::BlockAssembler;
 
 namespace validation_block_tests {
 struct MinerTestingSetup : public RegTestingSetup {
+    MinerTestingSetup()
+    {
+        // Genesis is 2026-10-26, ahead of a wall clock that has not reached
+        // that date. UpdateTime() would otherwise stamp MTP+1 and fail
+        // time-too-new. Block() advances this clock as it mines further.
+        SetMockTime(std::chrono::seconds{Params().GenesisBlock().GetBlockTime()});
+    }
     std::shared_ptr<CBlock> Block(const uint256& prev_hash);
     std::shared_ptr<const CBlock> GoodBlock(const uint256& prev_hash);
     std::shared_ptr<const CBlock> BadBlock(const uint256& prev_hash);
@@ -68,6 +74,11 @@ std::shared_ptr<CBlock> MinerTestingSetup::Block(const uint256& prev_hash)
     static int i = 0;
     static uint64_t time = Params().GenesisBlock().nTime;
 
+    // Genesis is 2026-10-26. CreateNewBlock calls UpdateTime(), which uses
+    // max(now, MTP+1). A wall clock before that date makes MTP+1 time-too-new,
+    // so advance the mock clock before the template is built.
+    SetMockTime(std::chrono::seconds{static_cast<int64_t>(time + 1)});
+
     BlockAssembler::Options options;
     options.coinbase_output_script = CScript{} << i++ << OP_TRUE;
     options.include_dummy_extranonce = true;
@@ -101,9 +112,8 @@ std::shared_ptr<CBlock> MinerTestingSetup::FinalizeBlock(std::shared_ptr<CBlock>
 
     pblock->hashMerkleRoot = BlockMerkleRoot(*pblock);
 
-    auto& miningHeader = CAuxPow::initAuxPow(*pblock);
-    while (!CheckProofOfWork(miningHeader.GetHash(), pblock->nBits, Params().GetConsensus())) {
-        ++(miningHeader.nNonce);
+    while (!CheckProofOfWork(pblock->GetHash(), pblock->nBits, Params().GetConsensus())) {
+        ++(pblock->nNonce);
     }
 
     // submit block header, so that miner can get the block height from the

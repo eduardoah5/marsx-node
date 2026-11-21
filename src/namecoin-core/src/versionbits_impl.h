@@ -6,6 +6,7 @@
 #define BITCOIN_VERSIONBITS_IMPL_H
 
 #include <chain.h>
+#include <consensus/params.h>
 #include <sync.h>
 #include <versionbits.h>
 
@@ -78,7 +79,7 @@ public:
 
     bool Condition(int32_t nVersion) const
     {
-        return (((nVersion & VERSIONBITS_TOP_MASK) == VERSIONBITS_TOP_BITS) && (nVersion & Mask()) != 0);
+        return ((nVersion & VERSIONBITS_TOP_MASK) == VERSIONBITS_TOP_BITS) && (nVersion & Mask()) != 0;
     }
 };
 

@@ -25,9 +25,13 @@ from test_framework.util import p2p_port
 # Desirable service flags for outbound non-pruned and pruned peers. Note that
 # the desirable service flags for pruned peers are dynamic and only apply if
 #  1. the peer's service flag NODE_NETWORK_LIMITED is set *and*
-#  2. the local chain is close to the tip (<24h)
+#  2. the tip is fewer than 144 target spacings old.
+# MarsX spacing is 925 s, so that window is 144 * 925 s (37 hours), not
+# Bitcoin's 24 hours at a 600 s spacing.
 DESIRABLE_SERVICE_FLAGS_FULL = NODE_NETWORK | NODE_WITNESS
 DESIRABLE_SERVICE_FLAGS_PRUNED = NODE_NETWORK_LIMITED | NODE_WITNESS
+MARSX_POW_SPACING = 925
+NODE_NETWORK_LIMITED_ALLOW_CONN_BLOCKS = 144
 
 
 class P2PHandshakeTest(BitcoinTestFramework):
@@ -66,10 +70,11 @@ class P2PHandshakeTest(BitcoinTestFramework):
                 assert (services & desirable_service_flags) == desirable_service_flags
                 self.add_outbound_connection(node, conn_type, services, wait_for_disconnect=False)
 
-    def generate_at_mocktime(self, time):
+    def generate_at_mocktime(self, time, *, reset=True):
         self.nodes[0].setmocktime(time)
         self.generate(self.nodes[0], 1)
-        self.nodes[0].setmocktime(0)
+        if reset:
+            self.nodes[0].setmocktime(0)
 
     def run_test(self):
         node = self.nodes[0]
@@ -86,11 +91,17 @@ class P2PHandshakeTest(BitcoinTestFramework):
         self.test_desirable_service_flags(node, [NODE_NETWORK | NODE_WITNESS],
                                           DESIRABLE_SERVICE_FLAGS_FULL, expect_disconnect=False)
 
-        self.log.info("Check that limited peers are only desired if the local chain is close to the tip (<24h)")
-        self.generate_at_mocktime(int(time.time()) - 25 * 3600)  # tip outside the 24h window, should fail
+        self.log.info("Check that limited peers are only desired if the local chain is close to the tip (<144 spacings)")
+        # Mine at the shifted clock, then move the clock forward. Subtracting
+        # from time.time() would land before genesis.
+        now = max(int(time.time()), node.getblock(node.getbestblockhash())["time"] + 1)
+        outside = (NODE_NETWORK_LIMITED_ALLOW_CONN_BLOCKS + 1) * MARSX_POW_SPACING
+        inside = (NODE_NETWORK_LIMITED_ALLOW_CONN_BLOCKS - 2) * MARSX_POW_SPACING
+        self.generate_at_mocktime(now, reset=False)
+        node.setmocktime(now + outside)  # tip is now older than 144 spacings
         self.test_desirable_service_flags(node, [NODE_NETWORK_LIMITED | NODE_WITNESS],
                                           DESIRABLE_SERVICE_FLAGS_FULL, expect_disconnect=True)
-        self.generate_at_mocktime(int(time.time()) - 23 * 3600)  # tip inside the 24h window, should succeed
+        self.generate_at_mocktime(now + inside, reset=False)  # tip is fresh again
         self.test_desirable_service_flags(node, [NODE_NETWORK_LIMITED | NODE_WITNESS],
                                           DESIRABLE_SERVICE_FLAGS_PRUNED, expect_disconnect=False)
 

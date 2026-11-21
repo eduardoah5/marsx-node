@@ -11,7 +11,7 @@ Release Process
 
 ### Before every major and minor release
 
-* ( **Not in Namecoin yet.** ) Update [bips.md](bips.md) to account for changes since the last release.
+* ( **Not in MarsX yet.** ) Update [bips.md](bips.md) to account for changes since the last release.
 * Update version in `CMakeLists.txt` (don't forget to set `CLIENT_VERSION_RC` to `0`).
 * Update manpages (see previous section)
 * Write release notes (see "Write the release notes" below) in doc/release-notes.md. If necessary,
@@ -19,7 +19,7 @@ Release Process
 
 ### Before every major release
 
-( **These are handled by upstream Bitcoin Core, not Namecoin.** )
+( **These are handled by upstream Bitcoin Core, not MarsX.** )
 
 * On both the master branch and the new release branch:
   - update `CLIENT_VERSION_MAJOR` in [`CMakeLists.txt`](../CMakeLists.txt)
@@ -58,7 +58,7 @@ Release Process
   - Run the script. It works fine in CPython, but PyPy is much faster (seconds instead of minutes): `pypy3 contrib/devtools/headerssync-params.py`.
   - Paste the output defining the header `commitment_period` and `redownload_buffer_size` into the mainnet section of [`src/kernel/chainparams.cpp`](/src/kernel/chainparams.cpp).
 - Clear the release notes and move them to the wiki (see "Write the release notes" below).
-- ( **Not in Namecoin yet.** ) Translations on Transifex
+- ( **Not in MarsX yet.** ) Translations on Transifex
     - Pull translations from Transifex into the master branch.
     - Create [a new resource](https://app.transifex.com/bitcoin/bitcoin/content/) named after the major version with the slug `qt-translation-<RRR>x`, where `RRR` is the major branch number padded with zeros. Use `src/qt/locale/bitcoin_en.xlf` to create it.
     - In the project workflow settings, ensure that [Translation Memory Fill-up](https://help.transifex.com/en/articles/6224817-setting-up-translation-memory-fill-up) is enabled and that [Translation Memory Context Matching](https://help.transifex.com/en/articles/6224753-translation-memory-with-context) is disabled.
@@ -72,7 +72,7 @@ Release Process
 - Create the draft, named "*version* Release Notes Draft", as a [collaborative wiki](https://github.com/bitcoin-core/bitcoin-devwiki/wiki/_new).
 - Clear the release notes: `cp doc/release-notes-empty-template.md doc/release-notes.md`
 - Create a pinned meta-issue for testing the release candidate (see [this issue](https://github.com/bitcoin/bitcoin/issues/27621) for an example) and provide a link to it in the release announcements where useful.
-- ( **Not in Namecoin yet.** ) Translations on Transifex
+- ( **Not in MarsX yet.** ) Translations on Transifex
     - Change the auto-update URL for the new major version's resource away from `master` and to the branch, e.g. `https://raw.githubusercontent.com/bitcoin/bitcoin/<branch>/src/qt/locale/bitcoin_en.xlf`. Do not forget this or it will keep tracking the translations on master instead, drifting away from the specific major release.
 - Prune inputs from the qa-assets repo (See [pruning
   inputs](https://github.com/bitcoin-core/qa-assets#pruning-inputs)).
@@ -103,12 +103,12 @@ Check out the source code in the following directory hierarchy.
 
     cd /path/to/your/toplevel/build
     git clone https://github.com/namecoin/guix.sigs.git
-    #git clone https://github.com/namecoin/namecoin-detached-sigs.git # Namecoin doesn't use detached sigs yet, so don't do this.
+    #git clone https://github.com/namecoin/namecoin-detached-sigs.git # MarsX doesn't use detached sigs yet, so don't do this.
     git clone https://github.com/namecoin/namecoin-core.git
 
 ### Write the release notes
 
-( **Not in Namecoin yet.** )
+( **Not in MarsX yet.** )
 
 Open a draft of the release notes for collaborative editing at https://github.com/bitcoin-core/bitcoin-devwiki/wiki.
 
@@ -120,7 +120,7 @@ Generate list of authors:
 
 ### Setup and perform Guix builds
 
-Checkout the Namecoin Core version you'd like to build:
+Checkout the MarsX version you'd like to build:
 
 ```sh
 pushd ./namecoin-core
@@ -165,7 +165,7 @@ popd
 
 ## Codesigning
 
-( **Not in Namecoin yet.** )
+( **Not in MarsX yet.** )
 
 ### macOS codesigner only: Create detached macOS signatures (assuming [signapple](https://github.com/achow101/signapple/) is installed and up to date with master branch)
 
@@ -215,7 +215,7 @@ popd
 
 ### Create the codesigned build outputs
 
-( **Not in Namecoin yet.** )
+( **Not in MarsX yet.** )
 
 - [Codesigning build outputs](/contrib/guix/README.md#codesigning-build-outputs)
 
@@ -225,7 +225,7 @@ popd
 
 ### Commit your codesigned signature to guix.sigs (for the signed macOS/Windows binaries)
 
-( **Not in Namecoin yet.** )
+( **Not in MarsX yet.** )
 
 ```sh
 pushd ./guix.sigs
@@ -259,7 +259,7 @@ cat "$VERSION"/*/all.SHA256SUMS.asc > SHA256SUMS.asc
 
     3. The `SHA256SUMS.asc` combined signature file you just created.
 
-( **The following is not in Namecoin yet.** )
+( **The following is not in MarsX yet.** )
 
 - After uploading release candidate binaries, notify the bitcoin-core-dev mailing list and
   bitcoin-dev group that a release candidate is available for testing. Include a link to the release
@@ -312,7 +312,7 @@ cat "$VERSION"/*/all.SHA256SUMS.asc > SHA256SUMS.asc
 
   - Bitcoin Core announcements list https://bitcoincore.org/en/list/announcements/join/
 
-  - Namecoin Twitter https://twitter.com/namecoin
+  - MarsX Twitter https://twitter.com/namecoin
 
   - Celebrate
 

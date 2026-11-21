@@ -11,7 +11,7 @@
   </array>
 
   <key>CFBundleIconFile</key>
-  <string>namecoin.icns</string>
+  <string>marsx.icns</string>
 
   <key>CFBundlePackageType</key>
   <string>APPL</string>
@@ -34,16 +34,16 @@
   <string>????</string>
 
   <key>CFBundleExecutable</key>
-  <string>Namecoin-Qt</string>
+  <string>MarsX-Qt</string>
 
   <key>CFBundleName</key>
-  <string>Namecoin-Qt</string>
+  <string>MarsX-Qt</string>
 
   <key>LSHasLocalizedDisplayName</key>
   <true/>
 
   <key>CFBundleIdentifier</key>
-  <string>org.namecoin.Namecoin-Qt</string>
+  <string>org.marsx.MarsX-Qt</string>
 
   <key>CFBundleURLTypes</key>
   <array>
@@ -51,7 +51,7 @@
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>CFBundleURLName</key>
-      <string>org.namecoin.NamecoinPayment</string>
+      <string>org.marsx.MarsXPayment</string>
       <key>CFBundleURLSchemes</key>
       <array>
         <string>namecoin</string>

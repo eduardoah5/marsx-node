@@ -2,7 +2,7 @@
 
 **Updated for MacOS [26](https://www.apple.com/os/macos/)**
 
-This guide describes how to build namecoind, command-line utilities, and GUI on macOS.
+This guide describes how to build marsxd, command-line utilities, and GUI on macOS.
 
 ## Preparation
 
@@ -16,7 +16,7 @@ macOS comes with a built-in Terminal located in:
 ### 1. Xcode Command Line Tools
 
 The Xcode Command Line Tools are a collection of build tools for macOS.
-These tools must be installed in order to build Namecoin Core from source.
+These tools must be installed in order to build MarsX from source.
 
 To install, run the following command from your terminal:
 
@@ -64,10 +64,10 @@ install anything.
 If you do not need IPC functionality (see [multiprocess.md](multiprocess.md))
 you can omit `capnp` and use `-DENABLE_IPC=OFF` in the `cmake -B` step below.
 
-### 4. Clone Namecoin repository
+### 4. Clone MarsX repository
 
 `git` should already be installed by default on your system.
-Now that all the required dependencies are installed, let's clone the Namecoin Core repository to a directory.
+Now that all the required dependencies are installed, let's clone the MarsX repository to a directory.
 All build scripts and commands will run from this directory.
 
 ``` bash
@@ -80,7 +80,7 @@ git clone https://github.com/namecoin/namecoin-core.git
 
 ###### Qt
 
-Namecoin Core includes a GUI built with the cross-platform Qt Framework. To compile the GUI, we need to install
+MarsX includes a GUI built with the cross-platform Qt Framework. To compile the GUI, we need to install
 Qt, libqrencode and pass `-DBUILD_GUI=ON`. Skip if you don't intend to use the GUI.
 
 ``` bash
@@ -130,18 +130,18 @@ brew install python
 
 #### Deploy Dependencies
 
-You can [deploy](#3-deploy-optional) a `.zip` containing the Namecoin Core application.
+You can [deploy](#3-deploy-optional) a `.zip` containing the MarsX application.
 It is required that you have `python` and `zip` installed.
 
-## Build Namecoin Core
+## Build MarsX
 
-1. Clone the Namecoin Core source code:
+1. Clone the MarsX source code:
     ```shell
     git clone https://github.com/namecoin/namecoin-core
     cd namecoin-core
     ```
 
-2.  Build Namecoin Core:
+2.  Build MarsX:
 
 ##### Wallet (only SQlite) and GUI Support:
 
@@ -170,7 +170,7 @@ cmake -B build -LH
 ### 2. Compile
 
 After configuration, you are ready to compile.
-Run the following in your terminal to compile Namecoin Core:
+Run the following in your terminal to compile MarsX:
 
 ``` bash
 cmake --build build     # Append "-j N" here for N parallel jobs.
@@ -185,48 +185,48 @@ You can also create a  `.zip` containing the `.app` bundle by running the follow
 cmake --build build --target deploy
 ```
 
-## Running Namecoin Core
+## Running MarsX
 
-Namecoin Core should now be available at `./build/bin/namecoind`.
-If you compiled support for the GUI, it should be available at `./build/bin/namecoin-qt`.
+MarsX should now be available at `./build/bin/marsxd`.
+If you compiled support for the GUI, it should be available at `./build/bin/marsx-qt`.
 
 There is also a multifunction command line interface at `./build/bin/namecoin`
 supporting subcommands like `namecoin node`, `bitcoin gui`, `bitcoin rpc`, and
 others that can be listed with `namecoin help`.
 
-The first time you run `namecoind` or `bitcoin-qt`, it will start downloading the blockchain.
+The first time you run `marsxd` or `bitcoin-qt`, it will start downloading the blockchain.
 This process could take many hours, or even days on slower than average systems.
 
 By default, blockchain and wallet data files will be stored in:
 
 ``` bash
-/Users/${USER}/Library/Application Support/Namecoin/
+/Users/${USER}/Library/Application Support/MarsX/
 ```
 
 Before running, you may create an empty configuration file:
 
 ```shell
-mkdir -p "/Users/${USER}/Library/Application Support/Namecoin"
+mkdir -p "/Users/${USER}/Library/Application Support/MarsX"
 
-touch "/Users/${USER}/Library/Application Support/Namecoin/namecoin.conf"
+touch "/Users/${USER}/Library/Application Support/MarsX/marsx.conf"
 
-chmod 600 "/Users/${USER}/Library/Application Support/Namecoin/namecoin.conf"
+chmod 600 "/Users/${USER}/Library/Application Support/MarsX/marsx.conf"
 ```
 
-The first time you run namecoind, it will start downloading the blockchain. This process could
+The first time you run marsxd, it will start downloading the blockchain. This process could
 take several hours.
 
 You can monitor the download process by looking at the debug.log file:
 
 ```shell
-tail -f $HOME/Library/Application\ Support/Namecoin/debug.log
+tail -f $HOME/Library/Application\ Support/MarsX/debug.log
 ```
 
 ## Other commands:
 
 ```shell
-./build/bin/namecoind -daemon      # Starts the namecoin daemon.
-./build/bin/namecoin-cli --help    # Outputs a list of command-line options.
-./build/bin/namecoin-cli help      # Outputs a list of RPC commands when the daemon is running.
-./build/bin/namecoin-qt -server # Starts the namecoin-qt server mode, allows namecoin-cli control
+./build/bin/marsxd -daemon      # Starts the namecoin daemon.
+./build/bin/marsx-cli --help    # Outputs a list of command-line options.
+./build/bin/marsx-cli help      # Outputs a list of RPC commands when the daemon is running.
+./build/bin/marsx-qt -server # Starts the marsx-qt server mode, allows marsx-cli control
 ```

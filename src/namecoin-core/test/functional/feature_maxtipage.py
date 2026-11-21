@@ -26,20 +26,31 @@ class MaxTipAgeTest(BitcoinTestFramework):
         node_miner = self.nodes[0]
         node_ibd = self.nodes[1]
 
-        self.restart_node(1, [f'-maxtipage={maxtipage}'] if set_parameter else None)
-        self.connect_nodes(0, 1)
         cur_time = int(time.time())
+        # Genesis matches the test clock, so a node latches out of IBD at
+        # startup and never returns. Start the IBD node with its clock already
+        # ahead of the tip when the tip should look old. Block timestamps stay
+        # at or after the current tip because the host clock is before genesis.
+        tip_time = node_miner.getblockheader(node_miner.getbestblockhash())["time"]
+        floor = max(cur_time, tip_time + 1)
+        ibd_now = floor + maxtipage + 5 if test_deltas else floor
+        args = [f'-mocktime={ibd_now}']
+        if set_parameter:
+            args.append(f'-maxtipage={maxtipage}')
+        self.restart_node(1, args)
+        self.connect_nodes(0, 1)
 
         if test_deltas:
             # tips older than maximum age -> stay in IBD
-            node_ibd.setmocktime(cur_time)
             for delta in [5, 4, 3, 2, 1]:
-                node_miner.setmocktime(cur_time - maxtipage - delta)
+                node_miner.setmocktime(floor + 5 - delta)
                 self.generate(node_miner, 1)
                 assert_equal(node_ibd.getblockchaininfo()['initialblockdownload'], True)
+            # tip within maximum age -> leave IBD
+            node_miner.setmocktime(floor + 5)
+        else:
+            node_miner.setmocktime(floor)
 
-        # tip within maximum age -> leave IBD
-        node_miner.setmocktime(max(cur_time - maxtipage, 0))
         self.generate(node_miner, 1)
         assert_equal(node_ibd.getblockchaininfo()['initialblockdownload'], False)
 

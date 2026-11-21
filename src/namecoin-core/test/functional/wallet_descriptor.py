@@ -14,6 +14,7 @@ import re
 from test_framework.blocktools import COINBASE_MATURITY
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
+    btc_amount,
     assert_not_equal,
     assert_equal,
     assert_raises_rpc_error
@@ -149,7 +150,7 @@ class WalletDescriptorTest(BitcoinTestFramework):
         # Make transactions
         self.log.info("Test sending and receiving")
         addr = recv_wrpc.getnewaddress()
-        send_wrpc.sendtoaddress(addr, 10)
+        send_wrpc.sendtoaddress(addr, btc_amount(10))
 
         self.log.info("Test encryption")
         # Get the master fingerprint before encrypt

@@ -11,7 +11,6 @@
 #include <interfaces/chain.h>
 #include <primitives/transaction_identifier.h>
 #include <pubkey.h>
-#include <script/names.h>
 #include <script/script.h>
 #include <support/allocators/secure.h>
 #include <util/fs.h>
@@ -390,8 +389,6 @@ struct WalletTx
     CAmount credit;
     CAmount debit;
     CAmount change;
-    std::optional<CNameScript> name_credit;
-    std::optional<CNameScript> name_debit;
     int64_t time;
     std::map<std::string, std::string> value_map;
     bool is_coinbase;

@@ -6,7 +6,6 @@
 #ifndef BITCOIN_CONSENSUS_PARAMS_H
 #define BITCOIN_CONSENSUS_PARAMS_H
 
-#include <consensus/amount.h>
 #include <script/verify_flags.h>
 #include <uint256.h>
 
@@ -16,78 +15,7 @@
 #include <map>
 #include <vector>
 
-#include <memory>
-
 namespace Consensus {
-
-/**
- * Interface for classes that define consensus behaviour in more
- * complex ways than just by a set of constants.
- */
-class ConsensusRules
-{
-public:
-
-    /* Provide a virtual destructor since we have virtual methods.  */
-    virtual ~ConsensusRules() = default;
-
-    /* Return the expiration depth for names at the given height.  */
-    virtual unsigned NameExpirationDepth(unsigned nHeight) const = 0;
-
-    /* Return minimum locked amount in a name.  */
-    virtual CAmount MinNameCoinAmount(unsigned nHeight) const = 0;
-
-};
-
-class MainNetConsensus : public ConsensusRules
-{
-public:
-
-    unsigned NameExpirationDepth(unsigned nHeight) const override
-    {
-        /* Important:  It is assumed (in ExpireNames) that
-           "n - expirationDepth(n)" is increasing!  (This is
-           the update height up to which names expire at height n.)  */
-
-        if (nHeight < 24000)
-            return 12000;
-        if (nHeight < 48000)
-            return nHeight - 12000;
-
-        return 36000;
-    }
-
-    CAmount MinNameCoinAmount(unsigned nHeight) const override
-    {
-        if (nHeight < 212500)
-            return 0;
-
-        return COIN / 100;
-    }
-
-};
-
-class TestNetConsensus : public MainNetConsensus
-{
-public:
-
-    CAmount MinNameCoinAmount(unsigned) const override
-    {
-        return COIN / 100;
-    }
-
-};
-
-class RegTestConsensus : public TestNetConsensus
-{
-public:
-
-    unsigned NameExpirationDepth (unsigned nHeight) const override
-    {
-        return 30;
-    }
-
-};
 
 /**
  * A buried deployment is one where the height of the activation has been hardcoded into
@@ -156,7 +84,6 @@ struct BIP9Deployment {
  */
 struct Params {
     uint256 hashGenesisBlock;
-    int nSubsidyHalvingInterval;
     /**
      * Hashes of blocks that
      * - are known to be consensus valid, and
@@ -185,6 +112,12 @@ struct Params {
     std::array<BIP9Deployment,MAX_VERSION_BITS_DEPLOYMENTS> vDeployments;
     /** Proof of work parameters */
     uint256 powLimit;
+    /**
+     * Compact nBits required at height 1. 0 means "start from the genesis
+     * header". Mainnet sets this to the solo opening target (one S9 at the
+     * 925 s spacing). Later blocks retarget from the previous header.
+     */
+    uint32_t nInitialBits{0};
     bool fPowAllowMinDifficultyBlocks;
     int64_t nMinDifficultySince;
     /**
@@ -231,14 +164,18 @@ struct Params {
         return std::numeric_limits<int>::max();
     }
 
-    /** Auxpow parameters */
+    /**
+     * Leftover Namecoin chain id. Consensus does not write it into the
+     * header and does not check it. Merge-mining is not valid.
+     */
+    static constexpr int32_t MARSX_AUXPOW_CHAIN_ID{0x4D58};
+
+    /** Unused by consensus. Kept so the AuxPoW library tests still compile. */
     int32_t nAuxpowChainId;
     int nAuxpowStartHeight;
     bool fStrictChainId;
-    int nLegacyBlocksBefore; // -1 for "always allow"
+    int nLegacyBlocksBefore; // 0 rejects version-1 blocks; -1 would allow them at every height
 
-    /** Consensus rule interface.  */
-    std::unique_ptr<ConsensusRules> rules;
 
     /**
      * Check whether or not minimum difficulty blocks are allowed

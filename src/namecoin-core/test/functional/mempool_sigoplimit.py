@@ -150,7 +150,8 @@ class BytesPerSigOpTest(BitcoinTestFramework):
         def create_bare_multisig_tx(utxo_to_spend=None):
             _, pubkey = generate_keypair()
             amount_for_bare = 50000
-            tx_dict = self.wallet.create_self_transfer(fee=Decimal("3"), utxo_to_spend=utxo_to_spend)
+            # Sigop-adjusted vsize is about 100000, so the fee has to clear 1 sat/vB.
+            tx_dict = self.wallet.create_self_transfer(fee=Decimal("0.15"), utxo_to_spend=utxo_to_spend)
             tx_utxo = tx_dict["new_utxo"]
             tx = tx_dict["tx"]
             tx.vout.append(CTxOut(amount_for_bare, keys_to_multisig_script([pubkey], k=1)))

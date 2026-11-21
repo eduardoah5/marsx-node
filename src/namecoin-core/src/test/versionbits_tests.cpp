@@ -481,4 +481,31 @@ BOOST_FIXTURE_TEST_CASE(versionbits_computeblockversion, BlockVersionTest)
     }
 }
 
+BOOST_AUTO_TEST_CASE(marsx_auxpow_versionbits)
+{
+    const auto params = CreateChainParams(*m_node.args, ChainType::REGTEST);
+    const auto& dep = params->GetConsensus().vDeployments[Consensus::DEPLOYMENT_TESTDUMMY];
+    BOOST_CHECK_EQUAL(dep.bit, 13);
+    BOOST_CHECK_EQUAL(dep.period, 144);
+    BOOST_CHECK_EQUAL(dep.threshold, 116);
+    VersionBitsConditionChecker checker(dep);
+    // Solo mining uses standard BIP9 top bits. A chain-id version is not a signal.
+    const int32_t base = 0x4D580004;
+    BOOST_CHECK(!checker.Condition(base | (1 << 13)));
+    BOOST_CHECK(!checker.Condition(base));
+    BOOST_CHECK(checker.Condition(VERSIONBITS_TOP_BITS | (1 << 13)));
+    // This checker is testdummy's bit. Bit 2 alone is not that signal.
+    BOOST_CHECK(!checker.Condition(VERSIONBITS_TOP_BITS | (1 << 2)));
+
+    for (const ChainType chain_type : {ChainType::MAIN, ChainType::TESTNET, ChainType::TESTNET4, ChainType::SIGNET}) {
+        const auto params = CreateChainParams(*m_node.args, chain_type);
+        const auto& testdummy = params->GetConsensus().vDeployments[Consensus::DEPLOYMENT_TESTDUMMY];
+        const auto& taproot = params->GetConsensus().vDeployments[Consensus::DEPLOYMENT_TAPROOT];
+        BOOST_CHECK_EQUAL(testdummy.period, 1344);
+        BOOST_CHECK_EQUAL(testdummy.threshold, 1076);
+        BOOST_CHECK_EQUAL(taproot.period, 1344);
+        BOOST_CHECK_EQUAL(taproot.threshold, 1076);
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()

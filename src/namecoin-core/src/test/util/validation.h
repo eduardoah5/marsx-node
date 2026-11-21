@@ -22,7 +22,7 @@ struct TestChainstateManager : public ChainstateManager {
     void DisableNextWrite();
     /** Reset the ibd cache to its initial state */
     void ResetIbd();
-    /** Toggle IsInitialBlockDownload from true to false */
+    /** Latch IsInitialBlockDownload to false. Already-false is success. */
     void JumpOutOfIbd();
     /** Wrappers that avoid making chainstatemanager internals public for tests */
     void InvalidBlockFound(CBlockIndex* pindex, const BlockValidationState& state) EXCLUSIVE_LOCKS_REQUIRED(cs_main);

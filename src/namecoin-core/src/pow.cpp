@@ -11,68 +11,100 @@
 #include <uint256.h>
 #include <util/check.h>
 
+#include <algorithm>
+#include <cstdint>
+
+/** Floor of value * numerator / denominator.
+ *
+ * numerator and denominator are retarget timespans. At the 0x207fffff floor,
+ * value * numerator does not fit in 256 bits, and a wrapping multiply would
+ * retarget to a nonsense target. Split out the remainder so the result matches
+ * the full product whenever that product fits, and return the maximum 256-bit
+ * value when it does not (the caller then clamps to powLimit).
+ */
+static arith_uint256 MulDiv(const arith_uint256& value, int64_t numerator, int64_t denominator)
+{
+    assert(numerator > 0 && denominator > 0);
+    assert(static_cast<uint64_t>(numerator) <= 0xffffffffu);
+    assert(static_cast<uint64_t>(denominator) <= 0xffffffffu);
+    const uint32_t num = static_cast<uint32_t>(numerator);
+    const arith_uint256 den{static_cast<uint32_t>(denominator)};
+    const arith_uint256 quot = value / den;
+    arith_uint256 rem = value;
+    rem -= quot * den;
+    const arith_uint256 max_u256{~arith_uint256{0}};
+    if (quot > max_u256 / arith_uint256{num}) {
+        return max_u256;
+    }
+    arith_uint256 result = quot;
+    result *= num;
+    arith_uint256 extra = rem;
+    extra *= num;
+    extra /= den;
+    result += extra;
+    return result;
+}
+
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
 {
     assert(pindexLast != nullptr);
-    unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
-
-    // Only change once per difficulty adjustment interval
-    if ((pindexLast->nHeight+1) % params.DifficultyAdjustmentInterval() != 0)
-    {
-        if (params.AllowMinDifficultyBlocks(pblock->GetBlockTime()))
-        {
-            /* khal's port of this code from Bitcoin to the old namecoind
-               has a bug:  Comparison of block times is done by an unsigned
-               difference.  Consequently, the minimum difficulty is also
-               applied if the block's timestamp is earlier than the preceding
-               block's.  Reproduce this.  */
-            if (pblock->GetBlockTime() < pindexLast->GetBlockTime())
-                return nProofOfWorkLimit;
-
-            // Special difficulty rule for testnet:
-            // If the new block's timestamp is more than 2* 10 minutes
-            // then it MUST be a min-difficulty block.
-            if (pblock->GetBlockTime() > pindexLast->GetBlockTime() + params.nPowTargetSpacing*2)
-                return nProofOfWorkLimit;
-            else
-            {
-                // Return the last non-special-min-difficulty-rules-block
-                const CBlockIndex* pindex = pindexLast;
-                while (pindex->pprev && pindex->nHeight % params.DifficultyAdjustmentInterval() != 0 && pindex->nBits == nProofOfWorkLimit)
-                    pindex = pindex->pprev;
-                return pindex->nBits;
-            }
-        }
+    if (params.fPowNoRetargeting)
         return pindexLast->nBits;
+
+    const unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
+    const int next_height = pindexLast->nHeight + 1;
+
+    // Testnet only: a block that is late, or stamped before its parent,
+    // drops to the easiest target. pblock is null in some unit-test callers.
+    if (pblock && params.AllowMinDifficultyBlocks(pblock->GetBlockTime())) {
+        if (pblock->GetBlockTime() < pindexLast->GetBlockTime())
+            return nProofOfWorkLimit;
+        if (pblock->GetBlockTime() > pindexLast->GetBlockTime() + params.nPowTargetSpacing * 2)
+            return nProofOfWorkLimit;
     }
 
-    /* Adapt the retargeting interval after merge-mining start
-       according to the changed Namecoin rules.  */
-    int nBlocksBack = params.DifficultyAdjustmentInterval() - 1;
-    if (pindexLast->nHeight >= params.nAuxpowStartHeight
-        && (pindexLast->nHeight + 1 > params.DifficultyAdjustmentInterval()))
-        nBlocksBack = params.DifficultyAdjustmentInterval();
+    // Height 1 uses the solo opening target when one is set. Genesis itself
+    // may be easier, so the first block a miner finds is the launch difficulty.
+    if (next_height == 1 && params.nInitialBits != 0)
+        return params.nInitialBits;
 
-    // Go back by what we want to be 14 days worth of blocks
-    int nHeightFirst = pindexLast->nHeight - nBlocksBack;
-    assert(nHeightFirst >= 0);
-    const CBlockIndex* pindexFirst = pindexLast->GetAncestor(nHeightFirst);
-    assert(pindexFirst);
+    // Per-block adjustment. One timestamp can move the target by at most 4x.
+    // A rented spike or a stopped miner is absorbed within a few blocks.
+    int64_t dt = params.nPowTargetSpacing;
+    if (pblock)
+        dt = pblock->GetBlockTime() - pindexLast->GetBlockTime();
+    const int64_t min_dt = std::max<int64_t>(params.nPowTargetSpacing / 4, 1);
+    const int64_t max_dt = params.nPowTargetSpacing * 4;
+    if (dt < min_dt)
+        dt = min_dt;
+    if (dt > max_dt)
+        dt = max_dt;
 
-    return CalculateNextWorkRequired(pindexLast, pindexFirst->GetBlockTime(), params);
+    arith_uint256 bn;
+    bn.SetCompact(pindexLast->nBits);
+    bn = MulDiv(bn, dt, params.nPowTargetSpacing);
+    const arith_uint256 limit = UintToArith256(params.powLimit);
+    if (bn > limit)
+        bn = limit;
+    return bn.GetCompact();
 }
 
-unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params& params)
+unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params& params, bool launch)
 {
     if (params.fPowNoRetargeting)
         return pindexLast->nBits;
 
-    // Limit adjustment step
+    // Kept for callers that still want a clamped timespan retarget.
+    // Consensus uses the per-block rule in GetNextWorkRequired.
+    (void)launch;
+    const int64_t target_timespan = params.nPowTargetTimespan;
     int64_t nActualTimespan = pindexLast->GetBlockTime() - nFirstBlockTime;
-    if (nActualTimespan < params.nPowTargetTimespan/4)
-        nActualTimespan = params.nPowTargetTimespan/4;
-    if (nActualTimespan > params.nPowTargetTimespan*4)
-        nActualTimespan = params.nPowTargetTimespan*4;
+    const int64_t nMinTimespan = target_timespan * 9 / 10;
+    const int64_t nMaxTimespan = target_timespan * 11 / 10;
+    if (nActualTimespan < nMinTimespan)
+        nActualTimespan = nMinTimespan;
+    if (nActualTimespan > nMaxTimespan)
+        nActualTimespan = nMaxTimespan;
 
     // Retarget
     const arith_uint256 bnPowLimit = UintToArith256(params.powLimit);
@@ -90,8 +122,7 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
         bnNew.SetCompact(pindexLast->nBits);
     }
 
-    bnNew *= nActualTimespan;
-    bnNew /= params.nPowTargetTimespan;
+    bnNew = MulDiv(bnNew, nActualTimespan, target_timespan);
 
     if (bnNew > bnPowLimit)
         bnNew = bnPowLimit;
@@ -101,53 +132,42 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
 
 // Check that on difficulty adjustments, the new difficulty does not increase
 // or decrease beyond the permitted limits.
+static bool RetargetInRange(const Consensus::Params& params, uint32_t old_nbits, uint32_t new_nbits, int64_t target_timespan, int64_t smallest_timespan, int64_t largest_timespan)
+{
+    const arith_uint256 pow_limit = UintToArith256(params.powLimit);
+    arith_uint256 observed_new_target;
+    observed_new_target.SetCompact(new_nbits);
+
+    arith_uint256 largest_difficulty_target;
+    largest_difficulty_target.SetCompact(old_nbits);
+    largest_difficulty_target = MulDiv(largest_difficulty_target, largest_timespan, target_timespan);
+    if (largest_difficulty_target > pow_limit) {
+        largest_difficulty_target = pow_limit;
+    }
+    arith_uint256 maximum_new_target;
+    maximum_new_target.SetCompact(largest_difficulty_target.GetCompact());
+    if (maximum_new_target < observed_new_target) return false;
+
+    arith_uint256 smallest_difficulty_target;
+    smallest_difficulty_target.SetCompact(old_nbits);
+    smallest_difficulty_target = MulDiv(smallest_difficulty_target, smallest_timespan, target_timespan);
+    if (smallest_difficulty_target > pow_limit) {
+        smallest_difficulty_target = pow_limit;
+    }
+    arith_uint256 minimum_new_target;
+    minimum_new_target.SetCompact(smallest_difficulty_target.GetCompact());
+    if (minimum_new_target > observed_new_target) return false;
+    return true;
+}
+
 bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t height, uint32_t old_nbits, uint32_t new_nbits)
 {
+    if (params.fPowNoRetargeting) return old_nbits == new_nbits;
     if (params.fPowAllowMinDifficultyBlocks) return true;
-
-    if (height % params.DifficultyAdjustmentInterval() == 0) {
-        int64_t smallest_timespan = params.nPowTargetTimespan/4;
-        int64_t largest_timespan = params.nPowTargetTimespan*4;
-
-        const arith_uint256 pow_limit = UintToArith256(params.powLimit);
-        arith_uint256 observed_new_target;
-        observed_new_target.SetCompact(new_nbits);
-
-        // Calculate the largest difficulty value possible:
-        arith_uint256 largest_difficulty_target;
-        largest_difficulty_target.SetCompact(old_nbits);
-        largest_difficulty_target *= largest_timespan;
-        largest_difficulty_target /= params.nPowTargetTimespan;
-
-        if (largest_difficulty_target > pow_limit) {
-            largest_difficulty_target = pow_limit;
-        }
-
-        // Round and then compare this new calculated value to what is
-        // observed.
-        arith_uint256 maximum_new_target;
-        maximum_new_target.SetCompact(largest_difficulty_target.GetCompact());
-        if (maximum_new_target < observed_new_target) return false;
-
-        // Calculate the smallest difficulty value possible:
-        arith_uint256 smallest_difficulty_target;
-        smallest_difficulty_target.SetCompact(old_nbits);
-        smallest_difficulty_target *= smallest_timespan;
-        smallest_difficulty_target /= params.nPowTargetTimespan;
-
-        if (smallest_difficulty_target > pow_limit) {
-            smallest_difficulty_target = pow_limit;
-        }
-
-        // Round and then compare this new calculated value to what is
-        // observed.
-        arith_uint256 minimum_new_target;
-        minimum_new_target.SetCompact(smallest_difficulty_target.GetCompact());
-        if (minimum_new_target > observed_new_target) return false;
-    } else if (old_nbits != new_nbits) {
-        return false;
-    }
-    return true;
+    if (height == 1 && params.nInitialBits != 0) return new_nbits == params.nInitialBits;
+    const int64_t spacing = params.nPowTargetSpacing;
+    const int64_t min_dt = spacing / 4 > 0 ? spacing / 4 : 1;
+    return RetargetInRange(params, old_nbits, new_nbits, spacing, min_dt, spacing * 4);
 }
 
 // Bypasses the actual proof of work check during fuzz testing with a simplified validation checking whether

@@ -134,7 +134,7 @@ class ImportPrunedFundsTest(BitcoinTestFramework):
         node = self.nodes[0]
 
         # Create a transaction
-        utxo = [u for u in node.listunspent() if u["amount"] > 2][0]
+        utxo = [u for u in node.listunspent() if u["amount"] > 1][0]
         addr = node.getnewaddress()
         tx1_id = node.send(outputs=[{addr: 1}], inputs=[utxo])["txid"]
         tx1_fee = node.gettransaction(tx1_id)["fee"]

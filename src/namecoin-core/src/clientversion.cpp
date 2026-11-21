@@ -18,10 +18,13 @@ using util::Join;
 
 /**
  * Name of client reported in the 'version' message. Report the same name
- * for both bitcoind and bitcoin-qt, to make it harder for attackers to
+ * for both marsxd and marsx-qt, to make it harder for attackers to
  * target servers or GUI users specifically.
+ *
+ * The BIP14 user agent is confirmed as /MarsX:10.26.2026/ (launch date),
+ * not CLIENT_VERSION.
  */
-const std::string UA_NAME("Satoshi");
+const std::string UA_NAME("MarsX");
 
 
 #include <bitcoin-build-info.h>
@@ -64,11 +67,16 @@ std::string FormatFullVersion()
 /**
  * Format the subversion field according to BIP 14 spec (https://github.com/bitcoin/bips/blob/master/bip-0014.mediawiki)
  */
-std::string FormatSubVersion(const std::string& name, int nClientVersion, const std::vector<std::string>& comments)
+std::string FormatSubVersion(const std::string& name, const std::string& version, const std::vector<std::string>& comments)
 {
     std::string comments_str;
     if (!comments.empty()) comments_str = strprintf("(%s)", Join(comments, "; "));
-    return strprintf("/%s:%s%s/", name, FormatVersion(nClientVersion), comments_str);
+    return strprintf("/%s:%s%s/", name, version, comments_str);
+}
+
+std::string FormatSubVersion(const std::string& name, int nClientVersion, const std::vector<std::string>& comments)
+{
+    return FormatSubVersion(name, FormatVersion(nClientVersion), comments);
 }
 
 std::string CopyrightHolders(const std::string& strPrefix)

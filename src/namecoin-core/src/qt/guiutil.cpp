@@ -85,7 +85,7 @@ void ForceActivation();
 
 using namespace std::chrono_literals;
 
-#define URI_SCHEME "namecoin"
+#define URI_SCHEME "marsx"
 
 namespace GUIUtil {
 
@@ -113,15 +113,23 @@ static std::string DummyAddress(const CChainParams &params)
     std::string addr;
     switch (params.GetChainType()) {
     case ChainType::MAIN:
-        addr = "bc1p35yvjel7srp783ztf8v6jdra7dhfzk5jaun8xz2qp6ws7z80n4tq2jku9f";
+        addr = "marsx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4acy8p";
+        break;
+    case ChainType::TESTNET:
+        // Invalid checksum, same shape as the other dummy addresses.
+        addr = "tmarsx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzg5ctp";
+        break;
+    case ChainType::TESTNET4:
+        // Invalid checksum. Testnet4 addresses would otherwise start with t4marsx1.
+        addr = "t4marsx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq2aldqg";
         break;
     case ChainType::SIGNET:
-    case ChainType::TESTNET:
-    case ChainType::TESTNET4:
-        addr = "tb1p35yvjel7srp783ztf8v6jdra7dhfzk5jaun8xz2qp6ws7z80n4tqa6qnlg";
+        // Invalid checksum. Signet addresses would otherwise start with smarsx1.
+        addr = "smarsx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqlngsh";
         break;
     case ChainType::REGTEST:
-        addr = "bcrt1p35yvjel7srp783ztf8v6jdra7dhfzk5jaun8xz2qp6ws7z80n4tqsr2427";
+        // Invalid checksum. Regtest addresses would otherwise start with rmarsx1.
+        addr = "rmarsx1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqntja4j";
         break;
     } // no default case, so the compiler can warn about missing cases
     assert(!addr.empty());
@@ -137,7 +145,7 @@ void setupAddressWidget(QValidatedLineEdit *widget, QWidget *parent)
     widget->setFont(fixedPitchFont());
     // We don't want translators to use own addresses in translations
     // and this is the only place, where this address is supplied.
-    widget->setPlaceholderText(QObject::tr("Enter a Namecoin address (e.g. %1)").arg(
+    widget->setPlaceholderText(QObject::tr("Enter a MarsX address (e.g. %1)").arg(
         QString::fromStdString(DummyAddress(Params()))));
     widget->setValidator(new BitcoinAddressEntryValidator(parent));
     widget->setCheckValidator(new BitcoinAddressCheckValidator(parent));
@@ -513,10 +521,10 @@ fs::path static StartupShortcutPath()
 {
     ChainType chain = gArgs.GetChainType();
     if (chain == ChainType::MAIN)
-        return GetSpecialFolderPath(CSIDL_STARTUP) / "Namecoin.lnk";
+        return GetSpecialFolderPath(CSIDL_STARTUP) / "MarsX.lnk";
     if (chain == ChainType::TESTNET) // Remove this special case when testnet CBaseChainParams::DataDir() is incremented to "testnet4"
-        return GetSpecialFolderPath(CSIDL_STARTUP) / "Namecoin (testnet).lnk";
-    return GetSpecialFolderPath(CSIDL_STARTUP) / fs::u8path(strprintf("Namecoin (%s).lnk", ChainTypeToString(chain)));
+        return GetSpecialFolderPath(CSIDL_STARTUP) / "MarsX (testnet).lnk";
+    return GetSpecialFolderPath(CSIDL_STARTUP) / fs::u8path(strprintf("MarsX (%s).lnk", ChainTypeToString(chain)));
 }
 
 bool GetStartOnSystemStartup()
@@ -596,7 +604,7 @@ fs::path static GetAutostartFilePath()
 {
     ChainType chain = gArgs.GetChainType();
     if (chain == ChainType::MAIN)
-        return GetAutostartDir() / "namecoin.desktop";
+        return GetAutostartDir() / "marsx.desktop";
     return GetAutostartDir() / fs::u8path(strprintf("namecoin-%s.desktop", ChainTypeToString(chain)));
 }
 
@@ -642,9 +650,9 @@ bool SetStartOnSystemStartup(bool fAutoStart)
         optionFile << "[Desktop Entry]\n";
         optionFile << "Type=Application\n";
         if (chain == ChainType::MAIN)
-            optionFile << "Name=Namecoin\n";
+            optionFile << "Name=MarsX\n";
         else
-            optionFile << strprintf("Name=Namecoin (%s)\n", ChainTypeToString(chain));
+            optionFile << strprintf("Name=MarsX (%s)\n", ChainTypeToString(chain));
         optionFile << "Exec=" << pszExePath << strprintf(" -min -chain=%s\n", ChainTypeToString(chain));
         optionFile << "Terminal=false\n";
         optionFile << "Hidden=false\n";

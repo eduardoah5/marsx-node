@@ -162,6 +162,13 @@ public:
    */
   static CPureBlockHeader& initAuxPow (CBlockHeader& header);
 
+  /**
+   * Attach a dummy parent and grind its nonce until it meets header.nBits.
+   * The MarsX header is not the proof of work. Returns false if the parent
+   * nonce space is exhausted.
+   */
+  static bool mineDummyParent (CBlockHeader& header, const Consensus::Params& params);
+
 };
 
 #endif // BITCOIN_AUXPOW_H

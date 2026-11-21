@@ -30,7 +30,8 @@ class SignMessagesWithPrivTest(BitcoinTestFramework):
 
         self.log.info('test signing with priv_key')
         priv_key = 'cUeKHd5orzT3mz8P9pxyREHfsWtVfgsfDjiZZBcjUBAaGk1BTj7N'
-        expected_signature = 'Hx6I/QmVmh4EePAdNrPm1ud7M/w6r9Oz2FNMUz4jxTPnW3FiYTTjNWzV1ESB2NeeoAIG7hEsNVRaVFLyE3dG2VE='
+        # MESSAGE_MAGIC is "MarsX Signed Message:\n", so this is not the Bitcoin vector.
+        expected_signature = 'Hxh7N1VMoZvuz1P1LrJfwxXumygGuArhDK01O7nMKpKdXtHEXloZCMqQHdoZpoZKJbEkKTkoNq1WfmZhFoJqejM='
         signature = self.nodes[0].signmessagewithprivkey(priv_key, message)
         assert_equal(expected_signature, signature)
 

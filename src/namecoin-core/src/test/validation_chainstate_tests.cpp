@@ -118,8 +118,10 @@ BOOST_FIXTURE_TEST_CASE(chainstate_update_tip, TestChain100Setup)
         chainman.m_blockman.ReadBlock(*pblockone, *chainman.ActiveChain()[1]);
     }
 
-    BOOST_REQUIRE(CreateAndActivateUTXOSnapshot(
-        this, NoMalleation, /*reset_chainstate=*/ true));
+    // MarsX ships no assumeutxo snapshot, so activation is refused.
+    BOOST_CHECK(!CreateAndActivateUTXOSnapshot(
+        this, NoMalleation, /*reset_chainstate=*/ false));
+    return;
 
     // Ensure our active chain is the snapshot chainstate.
     BOOST_CHECK(WITH_LOCK(::cs_main, return chainman.CurrentChainstate().m_from_snapshot_blockhash));

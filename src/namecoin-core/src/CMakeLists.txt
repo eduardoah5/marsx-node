@@ -68,7 +68,6 @@ add_library(bitcoin_consensus STATIC EXCLUDE_FROM_ALL
   primitives/transaction.cpp
   pubkey.cpp
   script/interpreter.cpp
-  script/names.cpp
   script/script.cpp
   script/script_error.cpp
   uint256.cpp
@@ -118,9 +117,6 @@ add_library(bitcoin_common STATIC EXCLUDE_FROM_ALL
   key_io.cpp
   merkleblock.cpp
   musig.cpp
-  names/applications.cpp
-  names/common.cpp
-  names/encoding.cpp
   net_permissions.cpp
   net_types.cpp
   netaddress.cpp
@@ -160,21 +156,21 @@ if(ENABLE_WALLET)
   add_subdirectory(wallet)
 
   if(BUILD_WALLET_TOOL)
-    add_executable(namecoin-wallet
+    add_executable(marsx-wallet
       bitcoin-wallet.cpp
       init/bitcoin-wallet.cpp
       wallet/wallettool.cpp
     )
-    add_windows_resources(namecoin-wallet bitcoin-wallet-res.rc)
-    add_windows_application_manifest(namecoin-wallet)
-    target_link_libraries(namecoin-wallet
+    add_windows_resources(marsx-wallet bitcoin-wallet-res.rc)
+    add_windows_application_manifest(marsx-wallet)
+    target_link_libraries(marsx-wallet
       core_interface
       bitcoin_wallet
       bitcoin_common
       bitcoin_util
       Boost::headers
     )
-    install_binary_component(namecoin-wallet HAS_MANPAGE)
+    install_binary_component(marsx-wallet HAS_MANPAGE)
   endif()
 endif()
 
@@ -198,7 +194,6 @@ add_library(bitcoin_node STATIC EXCLUDE_FROM_ALL
   index/base.cpp
   index/blockfilterindex.cpp
   index/coinstatsindex.cpp
-  index/namehash.cpp
   index/txindex.cpp
   index/txospenderindex.cpp
   init.cpp
@@ -210,8 +205,6 @@ add_library(bitcoin_node STATIC EXCLUDE_FROM_ALL
   kernel/disconnected_transactions.cpp
   kernel/mempool_removal_reason.cpp
   mapport.cpp
-  names/main.cpp
-  names/mempool.cpp
   net.cpp
   net_processing.cpp
   netgroup.cpp
@@ -261,7 +254,6 @@ add_library(bitcoin_node STATIC EXCLUDE_FROM_ALL
   rpc/fees.cpp
   rpc/mempool.cpp
   rpc/mining.cpp
-  rpc/names.cpp
   rpc/net.cpp
   rpc/node.cpp
   rpc/output_script.cpp
@@ -308,40 +300,40 @@ endif()
 
 # Namecoin wrapper executable that can call other executables.
 if(BUILD_BITCOIN_BIN)
-  add_executable(namecoin bitcoin.cpp)
-  add_windows_resources(namecoin bitcoin-res.rc)
-  add_windows_application_manifest(namecoin)
-  target_link_libraries(namecoin core_interface bitcoin_common bitcoin_util)
-  install_binary_component(namecoin)
+  add_executable(marsx bitcoin.cpp)
+  add_windows_resources(marsx bitcoin-res.rc)
+  add_windows_application_manifest(marsx)
+  target_link_libraries(marsx core_interface bitcoin_common bitcoin_util)
+  install_binary_component(marsx)
 endif()
 
 # Bitcoin Core bitcoind.
 if(BUILD_DAEMON)
-  add_executable(namecoind
+  add_executable(marsxd
     bitcoind.cpp
     init/bitcoind.cpp
   )
-  add_windows_resources(namecoind bitcoind-res.rc)
-  add_windows_application_manifest(namecoind)
-  target_link_libraries(namecoind
+  add_windows_resources(marsxd bitcoind-res.rc)
+  add_windows_application_manifest(marsxd)
+  target_link_libraries(marsxd
     core_interface
     bitcoin_node
     $<TARGET_NAME_IF_EXISTS:bitcoin_wallet>
   )
-  install_binary_component(namecoind HAS_MANPAGE)
+  install_binary_component(marsxd HAS_MANPAGE)
 endif()
 if(ENABLE_IPC AND BUILD_DAEMON)
-  add_executable(namecoin-node
+  add_executable(marsx-node
     bitcoind.cpp
     init/bitcoin-node.cpp
   )
-  target_link_libraries(namecoin-node
+  target_link_libraries(marsx-node
     core_interface
     bitcoin_node
     bitcoin_ipc
     $<TARGET_NAME_IF_EXISTS:bitcoin_wallet>
   )
-  install_binary_component(namecoin-node INTERNAL)
+  install_binary_component(marsx-node INTERNAL)
 endif()
 
 
@@ -358,10 +350,10 @@ target_link_libraries(bitcoin_cli
 
 # Bitcoin Core RPC client
 if(BUILD_CLI)
-  add_executable(namecoin-cli bitcoin-cli.cpp)
-  add_windows_resources(namecoin-cli bitcoin-cli-res.rc)
-  add_windows_application_manifest(namecoin-cli)
-  target_link_libraries(namecoin-cli
+  add_executable(marsx-cli bitcoin-cli.cpp)
+  add_windows_resources(marsx-cli bitcoin-cli-res.rc)
+  add_windows_application_manifest(marsx-cli)
+  target_link_libraries(marsx-cli
     core_interface
     bitcoin_cli
     bitcoin_common
@@ -369,34 +361,34 @@ if(BUILD_CLI)
     libevent::core
     libevent::extra
   )
-  install_binary_component(namecoin-cli HAS_MANPAGE)
+  install_binary_component(marsx-cli HAS_MANPAGE)
 endif()
 
 
 if(BUILD_TX)
-  add_executable(namecoin-tx bitcoin-tx.cpp)
-  add_windows_resources(namecoin-tx bitcoin-tx-res.rc)
-  add_windows_application_manifest(namecoin-tx)
-  target_link_libraries(namecoin-tx
+  add_executable(marsx-tx bitcoin-tx.cpp)
+  add_windows_resources(marsx-tx bitcoin-tx-res.rc)
+  add_windows_application_manifest(marsx-tx)
+  target_link_libraries(marsx-tx
     core_interface
     bitcoin_common
     bitcoin_util
     univalue
   )
-  install_binary_component(namecoin-tx HAS_MANPAGE)
+  install_binary_component(marsx-tx HAS_MANPAGE)
 endif()
 
 
 if(BUILD_UTIL)
-  add_executable(namecoin-util bitcoin-util.cpp)
-  add_windows_resources(namecoin-util bitcoin-util-res.rc)
-  add_windows_application_manifest(namecoin-util)
-  target_link_libraries(namecoin-util
+  add_executable(marsx-util bitcoin-util.cpp)
+  add_windows_resources(marsx-util bitcoin-util-res.rc)
+  add_windows_application_manifest(marsx-util)
+  target_link_libraries(marsx-util
     core_interface
     bitcoin_common
     bitcoin_util
   )
-  install_binary_component(namecoin-util HAS_MANPAGE)
+  install_binary_component(marsx-util HAS_MANPAGE)
 endif()
 
 
@@ -411,16 +403,16 @@ if(BUILD_KERNEL_LIB)
     add_subdirectory(test/kernel)
   endif()
   if(BUILD_UTIL_CHAINSTATE)
-    add_executable(namecoin-chainstate
+    add_executable(marsx-chainstate
       bitcoin-chainstate.cpp
     )
-    add_windows_application_manifest(namecoin-chainstate)
+    add_windows_application_manifest(marsx-chainstate)
     target_link_libraries(bitcoin-chainstate
       PRIVATE
         core_interface
-        namecoinkernel
+        marsxkernel
     )
-    install_binary_component(namecoin-chainstate INTERNAL)
+    install_binary_component(marsx-chainstate INTERNAL)
   endif()
 endif()
 

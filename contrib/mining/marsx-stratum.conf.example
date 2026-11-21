@@ -1,0 +1,12 @@
+{
+  "rpc_host": "127.0.0.1",
+  "rpc_port": 37420,
+  "rpc_user": "miner",
+  "rpc_password": "YOUR_PASSWORD",
+  "payout_address": "marsx1REPLACE_WITH_YOUR_PAYOUT_ADDRESS",
+  "stratum_bind": "0.0.0.0",
+  "stratum_port": 3433,
+  "share_difficulty": 16384,
+  "refresh_seconds": 30,
+  "log": "marsx-stratum.log"
+}

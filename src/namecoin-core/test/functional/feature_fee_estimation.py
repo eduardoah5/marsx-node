@@ -208,7 +208,10 @@ class EstimateFeeTest(BitcoinTestFramework):
         """Split two coinbase UTxOs into many small coins"""
         self.confutxo = self.wallet.send_self_transfer_multi(
             from_node=node,
-            utxos_to_spend=[self.wallet.get_utxo() for _ in range(2)],
+            # Two era-1 rewards are too small to split into 2048 outputs that
+            # can each pay the 0.005 amount used below. Twelve mature
+            # coinbases leave a bit over 0.01 in each output.
+            utxos_to_spend=[self.wallet.get_utxo() for _ in range(12)],
             num_outputs=2048)['new_utxos']
         while len(node.getrawmempool()) > 0:
             self.generate(node, 1, sync_fun=self.no_op)
@@ -267,18 +270,25 @@ class EstimateFeeTest(BitcoinTestFramework):
         txids_to_replace = []
 
         assert_greater_than_or_equal(len(self.confutxo), 250)
+        # 10 sat/vB does not fit in the dust left by repeated 0.005 spends.
+        minimum = Decimal("0.00005")
+        def pop_utxo():
+            while self.confutxo and Decimal(self.confutxo[0]["value"]) < minimum:
+                self.confutxo.pop(0)
+            assert self.confutxo, "no utxo large enough for the high feerate"
+            return self.confutxo.pop(0)
         for _ in range(5):
             # Broadcast 45 low fee transactions that will need to be RBF'd
             txs = []
             for _ in range(45):
-                u = self.confutxo.pop(0)
+                u = pop_utxo()
                 tx = make_tx(self.wallet, u, low_feerate)
                 utxos_to_respend.append(u)
                 txids_to_replace.append(tx["txid"])
                 txs.append(tx)
             # Broadcast 5 low fee transaction which don't need to
             for _ in range(5):
-                tx = make_tx(self.wallet, self.confutxo.pop(0), low_feerate)
+                tx = make_tx(self.wallet, pop_utxo(), low_feerate)
                 self.memutxo.append(tx["new_utxo"])
                 txs.append(tx)
             batch_send_tx = [node.sendrawtransaction.get_request(tx["hex"]) for tx in txs]
@@ -415,6 +425,9 @@ class EstimateFeeTest(BitcoinTestFramework):
     def broadcast_many(self, broadcaster, feerate, count, miner=None):
         """Broadcast and maybe mine some number of transactions with a specified fee rate."""
         for _ in range(count):
+            # Era-1 splits leave some dust. A high feerate does not fit in it.
+            while self.confutxo and self.confutxo[0]["value"] <= feerate:
+                self.confutxo.pop(0)
             tx = self.wallet.send_self_transfer(from_node=broadcaster, fee_rate=feerate, confirmed_only=True, utxo_to_spend=self.confutxo.pop(0))
             self.memutxo.append(tx["new_utxo"])
         self.sync_mempools(wait=0.1, nodes=[self.nodes[0], self.nodes[1], self.nodes[2]])
