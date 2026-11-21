@@ -1,0 +1,42 @@
+# Runs marsxd and the solo stratum bridge on the host network so the node's
+# compiled P2P/RPC ports are unchanged and stratum can use 3433.
+#
+# Before starting:
+#   1. Build marsxd (src/namecoin-core/build/bin/marsxd).
+#   2. Copy marsxd-lan.conf.example and marsx-stratum.conf.example, fill in
+#      rpcauth, the RPC password, and the marsx payout address.
+#   3. From this directory:
+#        docker compose up
+#
+# The VM verification uses contrib/mining/verify-two-workers.sh. This file is
+# the same two processes for an operator who already runs Docker.
+
+services:
+  marsxd:
+    image: ubuntu:24.04
+    network_mode: host
+    volumes:
+      - ../../src/namecoin-core/build/bin/marsxd:/usr/local/bin/marsxd:ro
+      - marsx-data:/data
+      - ./marsxd-lan.conf:/data/marsx.conf:ro
+    command:
+      - /usr/local/bin/marsxd
+      - -conf=/data/marsx.conf
+      - -datadir=/data
+
+  stratum:
+    image: python:3.12-slim
+    network_mode: host
+    depends_on:
+      - marsxd
+    volumes:
+      - ../..:/opt/marsx-node:ro
+      - ./marsx-stratum.conf:/opt/marsx-stratum.conf:ro
+    command:
+      - python3
+      - /opt/marsx-node/contrib/mining/marsx-stratum.py
+      - --config
+      - /opt/marsx-stratum.conf
+
+volumes:
+  marsx-data:

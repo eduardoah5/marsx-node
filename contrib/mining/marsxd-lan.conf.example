@@ -1,0 +1,17 @@
+# MarsX node configured so a stratum bridge on the same machine can mine.
+# Copy to the datadir marsx.conf. Ports stay at the MarsX defaults
+# (mainnet P2P 37421, RPC 37420). Do not set port= or rpcport=.
+#
+# Generate rpcauth with:
+#   python3 src/namecoin-core/share/rpcauth/rpcauth.py miner YOUR_PASSWORD
+# and paste the printed rpcauth= line here. The bridge config uses the
+# same username and the plaintext password.
+
+server=1
+# Listen on the LAN interface as well as localhost. Pair this with rpcallowip.
+rpcbind=127.0.0.1
+rpcbind=0.0.0.0
+rpcallowip=127.0.0.1
+# The subnet the stratum host (and, if you must, an operator workstation) lives on.
+rpcallowip=192.168.0.0/16
+rpcauth=miner:0123456789abcdef0123456789abcdef$0000000000000000000000000000000000000000000000000000000000000000
