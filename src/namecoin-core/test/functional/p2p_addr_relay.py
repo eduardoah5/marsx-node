@@ -327,6 +327,9 @@ class AddrTest(BitcoinTestFramework):
     def blocksonly_mode_tests(self):
         self.log.info('Test addr relay in -blocksonly mode')
         self.restart_node(0, ["-blocksonly", "-whitelist=addr@127.0.0.1"])
+        # Drop the mocktime left by the earlier tests. Addresses stamped with
+        # "now" are otherwise too old for the frozen clock and are not relayed.
+        self.nodes[0].setmocktime(0)
         self.mocktime = int(time.time())
 
         self.log.info('Check that we send getaddr messages')

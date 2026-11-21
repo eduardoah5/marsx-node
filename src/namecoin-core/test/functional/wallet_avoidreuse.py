@@ -6,6 +6,7 @@
 
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
+    btc_amount,
     assert_not_equal,
     assert_approx,
     assert_equal,
@@ -269,18 +270,19 @@ class AvoidReuseTest(BitcoinTestFramework):
 
         # send multiple transactions, reusing one address
         for _ in range(101):
-            self.nodes[0].sendtoaddress(new_addr, 1)
+            self.nodes[0].sendtoaddress(new_addr, btc_amount(1))
 
         self.generate(self.nodes[0], 1)
 
         # send transaction that should not use all the available outputs
         # per the current coin selection algorithm
-        self.nodes[1].sendtoaddress(ret_addr, 5)
+        self.nodes[1].sendtoaddress(ret_addr, btc_amount(5))
 
         # getbalances and listunspent should show the remaining outputs
         # in the reused address as used/reused
-        assert_unspent(self.nodes[1], total_count=2, total_sum=96, reused_count=1, reused_sum=1, margin=0.01)
-        assert_balances(self.nodes[1], mine={"used": 1, "trusted": 95}, margin=0.01)
+        one = btc_amount(1)
+        assert_unspent(self.nodes[1], total_count=2, total_sum=96 * one, reused_count=1, reused_sum=one, margin=0.01)
+        assert_balances(self.nodes[1], mine={"used": one, "trusted": 95 * one}, margin=0.01)
 
     def test_full_destination_group_is_preferred(self):
         '''
@@ -300,13 +302,13 @@ class AvoidReuseTest(BitcoinTestFramework):
 
         # Send 101 outputs of 1 BTC to the same, reused address in the wallet
         for _ in range(101):
-            self.nodes[0].sendtoaddress(new_addr, 1)
+            self.nodes[0].sendtoaddress(new_addr, btc_amount(1))
 
         self.generate(self.nodes[0], 1)
 
         # Sending a transaction that is smaller than each one of the
         # available outputs
-        txid = self.nodes[1].sendtoaddress(address=ret_addr, amount=0.5)
+        txid = self.nodes[1].sendtoaddress(address=ret_addr, amount=btc_amount("0.5"))
         inputs = self.nodes[1].getrawtransaction(txid, 1)["vin"]
 
         # The transaction should use 100 inputs exactly
@@ -328,13 +330,13 @@ class AvoidReuseTest(BitcoinTestFramework):
 
         # Send 202 outputs of 1 BTC to the same, reused address in the wallet
         for _ in range(202):
-            self.nodes[0].sendtoaddress(new_addr, 1)
+            self.nodes[0].sendtoaddress(new_addr, btc_amount(1))
 
         self.generate(self.nodes[0], 1)
 
         # Sending a transaction that needs to use the full groups
         # of 100 inputs but also the incomplete group of 2 inputs.
-        txid = self.nodes[1].sendtoaddress(address=ret_addr, amount=200.5)
+        txid = self.nodes[1].sendtoaddress(address=ret_addr, amount=btc_amount("200.5"))
         inputs = self.nodes[1].getrawtransaction(txid, 1)["vin"]
 
         # The transaction should use 202 inputs exactly

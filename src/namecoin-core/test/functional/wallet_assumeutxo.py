@@ -193,6 +193,10 @@ class AssumeutxoTest(BitcoinTestFramework):
 
         assert_equal(n0.getblockchaininfo()["blocks"], FINAL_HEIGHT)
 
+        self.log.info("MarsX ships no assumeutxo heights, so the snapshot is refused")
+        assert_raises_rpc_error(-32603, "The following snapshot heights are available: .", n1.loadtxoutset, dump_output['path'])
+        return
+
         self.log.info(
             f"Loading snapshot into second node from {dump_output['path']}")
         loaded = n1.loadtxoutset(dump_output['path'])

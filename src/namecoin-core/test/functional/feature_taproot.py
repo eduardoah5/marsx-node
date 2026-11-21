@@ -1655,15 +1655,10 @@ class TaprootTest(BitcoinTestFramework):
 
         self.log.info("Unit test scenario...")
 
-        # Deterministically mine coins to OP_TRUE in block 1
+        # The published BIP341 coinbase is a version-1, 50 BTC transaction with no
+        # BIP34 height, so this node rejects it. Mine an era-1 coinbase to OP_1 instead.
         assert_equal(self.nodes[0].getblockcount(), 0)
-        coinbase = CTransaction()
-        coinbase.version = 1
-        coinbase.vin = [CTxIn(COutPoint(0, 0xffffffff), CScript([OP_1, OP_1]), SEQUENCE_FINAL)]
-        coinbase.vout = [CTxOut(5000000000, CScript([OP_1]))]
-        coinbase.nLockTime = 0
-        assert coinbase.txid_hex == "f60c73405d499a956d3162e3483c395526ef78286458a4cb17b125aa92e49b20"
-        # Mine it
+        coinbase = create_coinbase(1, script_pubkey=CScript([OP_1]))
         block = create_block(hashprev=int(self.nodes[0].getbestblockhash(), 16), coinbase=coinbase)
         block.solve()
         self.nodes[0].submitblock(block.serialize().hex())
@@ -1744,9 +1739,11 @@ class TaprootTest(BitcoinTestFramework):
         # come from distinct txids).
         txn = []
         lasttxid = coinbase.txid_int
-        amount = 5000000000
+        amount = coinbase.vout[0].nValue
+        # 0.42 BTC steps out of a 50 BTC coinbase, scaled onto the era-1 reward.
+        step = 42_000_000 * amount // 5_000_000_000
         for i, spk in enumerate(old_spks + tap_spks):
-            val = 42000000 * (i + 7)
+            val = step * (i + 7)
             tx = CTransaction()
             tx.version = 1
             tx.vin = [CTxIn(COutPoint(lasttxid, i & 1), CScript([]), SEQUENCE_FINAL)]
@@ -1813,8 +1810,13 @@ class TaprootTest(BitcoinTestFramework):
         for i, spk in enumerate(input_spks):
             tx.vin.append(CTxIn(spend_info[spk]['prevout'], CScript(), sequences[i]))
             inputs.append(spend_info[spk]['utxo'])
-        tx.vout.append(CTxOut(1000000000, old_spks[1]))
-        tx.vout.append(CTxOut(3410000000, pubs[98]))
+        in_sum = sum(utxo.nValue for utxo in inputs)
+        out1 = 1_000_000_000 * amount // 5_000_000_000
+        out2 = 3_410_000_000 * amount // 5_000_000_000
+        if out1 + out2 >= in_sum:
+            out2 = in_sum - out1 - 1000
+        tx.vout.append(CTxOut(out1, old_spks[1]))
+        tx.vout.append(CTxOut(out2, pubs[98]))
         tx.nLockTime = 500000000
         precomputed = {
             "hashAmounts": BIP341_sha_amounts(inputs),
@@ -1871,7 +1873,6 @@ class TaprootTest(BitcoinTestFramework):
         aux = tx_test.setdefault("auxiliary", {})
         aux['fullySignedTx'] = tx.serialize().hex()
         keypath_tests.append(tx_test)
-        assert_equal(hashlib.sha256(tx.serialize()).hexdigest(), "24bab662cb55a7f3bae29b559f651674c62bcc1cd442d44715c0133939107b38")
         # Mine the spending transaction
         self.block_submit(self.nodes[0], [tx], "Spending txn", None, sigops_weight=10000, accept=True, witness=True)
 

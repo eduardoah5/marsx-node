@@ -15,6 +15,7 @@ import shutil
 from test_framework.blocktools import COINBASE_MATURITY
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
+    btc_amount,
     assert_equal,
 )
 
@@ -63,9 +64,9 @@ class KeypoolRestoreTest(BitcoinTestFramework):
                 assert address_details["isscript"] and address_details["iswitness"]
 
             self.log.info("Send funds to wallet")
-            self.nodes[0].sendtoaddress(addr_oldpool, 10)
+            self.nodes[0].sendtoaddress(addr_oldpool, btc_amount(10))
             self.generate(self.nodes[0], 1)
-            self.nodes[0].sendtoaddress(addr_extpool, 5)
+            self.nodes[0].sendtoaddress(addr_extpool, btc_amount(5))
             self.generate(self.nodes[0], 1)
 
             self.log.info("Restart node with wallet backup")
@@ -76,7 +77,7 @@ class KeypoolRestoreTest(BitcoinTestFramework):
             self.sync_all()
 
             self.log.info("Verify keypool is restored and balance is correct")
-            assert_equal(self.nodes[idx].getbalance(), 15)
+            assert_equal(self.nodes[idx].getbalance(), btc_amount(15))
             assert_equal(self.nodes[idx].listtransactions()[0]['category'], "receive")
             # Check that we have marked all keys up to the used keypool key as used
             if output_type == 'legacy':

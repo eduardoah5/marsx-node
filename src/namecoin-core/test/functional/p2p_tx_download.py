@@ -175,6 +175,10 @@ class TxDownloadTest(BitcoinTestFramework):
         self.nodes[0].setmocktime(int(time.time()) + GETDATA_TX_INTERVAL + 1)  # Wait for request to _peer_expiry to expire
         peer_fallback.wait_until(lambda: peer_fallback.tx_getdata_count >= 1, timeout=1)
         self.restart_node(0)  # reset mocktime
+        # A previous setmocktime() is kept across the restart and freezes the
+        # clock, so the next test's getdata timer never fires. Resume the
+        # running test clock.
+        self.nodes[0].setmocktime(0)
 
     def test_disconnect_fallback(self):
         self.log.info('Check that disconnect will select another peer for download')
@@ -307,12 +311,14 @@ class TxDownloadTest(BitcoinTestFramework):
     def test_large_inv_batch(self):
         self.log.info('Test how large inv batches are handled with relay permission')
         self.restart_node(0, extra_args=['-whitelist=relay@127.0.0.1'])
+        self.nodes[0].setmocktime(0)
         peer = self.nodes[0].add_p2p_connection(TestP2PConn())
         peer.send_without_ping(msg_inv([CInv(t=MSG_WTX, h=wtxid) for wtxid in range(MAX_PEER_TX_ANNOUNCEMENTS + 1)]))
         peer.wait_until(lambda: peer.tx_getdata_count == MAX_PEER_TX_ANNOUNCEMENTS + 1)
 
         self.log.info('Test how large inv batches are handled without relay permission')
         self.restart_node(0)
+        self.nodes[0].setmocktime(0)
         peer = self.nodes[0].add_p2p_connection(TestP2PConn())
         peer.send_without_ping(msg_inv([CInv(t=MSG_WTX, h=wtxid) for wtxid in range(MAX_PEER_TX_ANNOUNCEMENTS + 1)]))
         peer.wait_until(lambda: peer.tx_getdata_count == MAX_PEER_TX_ANNOUNCEMENTS)

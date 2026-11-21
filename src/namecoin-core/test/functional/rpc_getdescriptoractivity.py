@@ -6,7 +6,7 @@
 from decimal import Decimal
 
 from test_framework.test_framework import BitcoinTestFramework
-from test_framework.util import assert_equal, assert_raises_rpc_error, btc_sats
+from test_framework.util import assert_equal, assert_raises_rpc_error, btc_amount, btc_sats
 from test_framework.messages import COIN
 from test_framework.wallet import MiniWallet, MiniWalletMode, getnewdestination
 
@@ -112,10 +112,10 @@ class GetBlocksActivityTest(BitcoinTestFramework):
         [a2] = [a for a in result['activity'] if a['output_spk']['address'] == addr_2]
 
         assert a1['blockhash'] == blockhash
-        assert a1['amount'] == 1.0
+        assert_equal(a1['amount'], btc_amount(1))
 
         assert a2['blockhash'] == blockhash
-        assert a2['amount'] == 2.0
+        assert_equal(a2['amount'], btc_amount(2))
 
     def test_invalid_blockhash(self, node, wallet):
         self.log.info("Test that passing an invalid blockhash raises appropriate RPC error")

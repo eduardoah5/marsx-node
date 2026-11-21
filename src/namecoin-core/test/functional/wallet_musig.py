@@ -10,6 +10,7 @@ from test_framework.key import H_POINT
 from test_framework.script import hash160
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
+    btc_amount,
     assert_equal,
     assert_greater_than,
 )
@@ -97,13 +98,13 @@ class WalletMuSigTest(BitcoinTestFramework):
         for wallet in wallets[1:]:
             assert_equal(addr, wallet.getnewaddress(address_type="bech32m"))
 
-        self.def_wallet.sendtoaddress(addr, 10)
+        self.def_wallet.sendtoaddress(addr, btc_amount(10))
         self.generate(self.nodes[0], 1)
 
         # Create PSBT
         utxo = wallets[0].listunspent()[0]
         psbt = wallets[0].walletcreatefundedpsbt(
-            outputs=[{self.def_wallet.getnewaddress(): 5}],
+            outputs=[{self.def_wallet.getnewaddress(): btc_amount(5)}],
             inputs=[utxo],
             change_type="bech32m",
             changePosition=1
@@ -210,7 +211,7 @@ class WalletMuSigTest(BitcoinTestFramework):
                     assert_equal(change_addr, wallet.getrawchangeaddress(address_type="bech32m"))
 
         # Fund that address
-        self.def_wallet.sendtoaddress(addr, 10)
+        self.def_wallet.sendtoaddress(addr, btc_amount(10))
         self.generate(self.nodes[0], 1)
 
         # Spend that UTXO
@@ -222,7 +223,7 @@ class WalletMuSigTest(BitcoinTestFramework):
                 utxo = wallet.listunspent()[0]
             else:
                 assert_equal(utxo, wallet.listunspent()[0])
-        psbt = wallets[0].walletcreatefundedpsbt(outputs=[{self.def_wallet.getnewaddress(): 5}], inputs=[utxo], change_type="bech32m", changePosition=1, locktime=self.nodes[0].getblockcount())["psbt"]
+        psbt = wallets[0].walletcreatefundedpsbt(outputs=[{self.def_wallet.getnewaddress(): btc_amount(5)}], inputs=[utxo], change_type="bech32m", changePosition=1, locktime=self.nodes[0].getblockcount())["psbt"]
 
         dec_psbt = self.nodes[0].decodepsbt(psbt)
         assert_equal(len(dec_psbt["inputs"]), 1)

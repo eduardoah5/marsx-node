@@ -5,7 +5,7 @@
 """Helpful routines for regression testing."""
 
 from base64 import b64encode
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from subprocess import CalledProcessError
 import hashlib
 import inspect
@@ -37,8 +37,11 @@ def btc_amount(amount):
     50 (one historical subsidy) becomes 1.74985 MarsX. Integer coin counts
     and Decimal amounts are both accepted.
     """
-    scaled = Decimal(str(amount)) * MARSX_BLOCK_REWARD / Decimal(50)
-    return scaled.quantize(SATOSHI_PRECISION)
+    # Some tests shrink the process-wide decimal context. Scale in a local one.
+    with localcontext() as ctx:
+        ctx.prec = 28
+        scaled = Decimal(str(amount)) * MARSX_BLOCK_REWARD / Decimal(50)
+        return scaled.quantize(SATOSHI_PRECISION)
 
 
 def btc_sats(amount):
