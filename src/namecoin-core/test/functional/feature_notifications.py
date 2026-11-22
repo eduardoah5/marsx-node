@@ -68,7 +68,7 @@ class NotificationsTest(BitcoinTestFramework):
     def run_test(self):
         if self.is_wallet_compiled():
             # Setup the descriptors to be imported to the wallet
-            xpriv = "tprv8ZgxMBicQKsPfHCsTwkiM1KT56RXbGGTqvc2hgqzycpwbHqqpcajQeMRZoBD35kW4RtyCemu6j34Ku5DEspmgjKdt2qe4SvRch5Kk8B8A2v"
+            xpriv = "tmxvR5a1ajtL7B3XkcpJK2mk5tUnLSMxsenUnZSvX96rAg4jdZzDc2TYniFN9y7HkiXeuBvpe14nzgJbQM4NVfRc7mMALb1wuZvKWdmxnp1HSDi"
             desc_imports = [{
                 "desc": descsum_create(f"wpkh({xpriv}/0/*)"),
                 "timestamp": 0,

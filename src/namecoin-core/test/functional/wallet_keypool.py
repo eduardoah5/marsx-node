@@ -33,39 +33,39 @@ class KeyPoolTest(BitcoinTestFramework):
         nodes[0].walletpassphrase('test', 10)
         nodes[0].importdescriptors([
             {
-                "desc": "wpkh(tprv8ZgxMBicQKsPd7Uf69XL1XwhmjHopUGep8GuEiJDZmbQz6o58LninorQAfcKZWARbtRtfnLcJ5MQ2AtHcQJCCRUcMRvmDUjyEmNUWwx8UbK/0h/*h)#y4dfsj7n",
+                "desc": "wpkh(tmxvR5a1ajtL7B3XiT65wEYMkR7335EF6rnfkm7o4AZ4kpqD2NwSukfYAskLkqYQH8waSeTk78dWC2cw6csSsBu2dTW8oz754bjs8i57ZhsAvNP/0h/*h)#wh2g277z",
                 "timestamp": "now",
                 "range": [0,0],
                 "active": True
             },
             {
-                "desc": "pkh(tprv8ZgxMBicQKsPd7Uf69XL1XwhmjHopUGep8GuEiJDZmbQz6o58LninorQAfcKZWARbtRtfnLcJ5MQ2AtHcQJCCRUcMRvmDUjyEmNUWwx8UbK/1h/*h)#a0nyvl0k",
+                "desc": "pkh(tmxvR5a1ajtL7B3XiT65wEYMkR7335EF6rnfkm7o4AZ4kpqD2NwSukfYAskLkqYQH8waSeTk78dWC2cw6csSsBu2dTW8oz754bjs8i57ZhsAvNP/1h/*h)#neastz25",
                 "timestamp": "now",
                 "range": [0,0],
                 "active": True
             },
             {
-                "desc": "sh(wpkh(tprv8ZgxMBicQKsPd7Uf69XL1XwhmjHopUGep8GuEiJDZmbQz6o58LninorQAfcKZWARbtRtfnLcJ5MQ2AtHcQJCCRUcMRvmDUjyEmNUWwx8UbK/2h/*h))#lmeu2axg",
+                "desc": "sh(wpkh(tmxvR5a1ajtL7B3XiT65wEYMkR7335EF6rnfkm7o4AZ4kpqD2NwSukfYAskLkqYQH8waSeTk78dWC2cw6csSsBu2dTW8oz754bjs8i57ZhsAvNP/2h/*h))#3pa73jau",
                 "timestamp": "now",
                 "range": [0,0],
                 "active": True
             },
             {
-                "desc": "wpkh(tprv8ZgxMBicQKsPd7Uf69XL1XwhmjHopUGep8GuEiJDZmbQz6o58LninorQAfcKZWARbtRtfnLcJ5MQ2AtHcQJCCRUcMRvmDUjyEmNUWwx8UbK/3h/*h)#jkl636gm",
+                "desc": "wpkh(tmxvR5a1ajtL7B3XiT65wEYMkR7335EF6rnfkm7o4AZ4kpqD2NwSukfYAskLkqYQH8waSeTk78dWC2cw6csSsBu2dTW8oz754bjs8i57ZhsAvNP/3h/*h)#c5cmtkg2",
                 "timestamp": "now",
                 "range": [0,0],
                 "active": True,
                 "internal": True
             },
             {
-                "desc": "pkh(tprv8ZgxMBicQKsPd7Uf69XL1XwhmjHopUGep8GuEiJDZmbQz6o58LninorQAfcKZWARbtRtfnLcJ5MQ2AtHcQJCCRUcMRvmDUjyEmNUWwx8UbK/4h/*h)#l3crwaus",
+                "desc": "pkh(tmxvR5a1ajtL7B3XiT65wEYMkR7335EF6rnfkm7o4AZ4kpqD2NwSukfYAskLkqYQH8waSeTk78dWC2cw6csSsBu2dTW8oz754bjs8i57ZhsAvNP/4h/*h)#38khfqej",
                 "timestamp": "now",
                 "range": [0,0],
                 "active": True,
                 "internal": True
             },
             {
-                "desc": "sh(wpkh(tprv8ZgxMBicQKsPd7Uf69XL1XwhmjHopUGep8GuEiJDZmbQz6o58LninorQAfcKZWARbtRtfnLcJ5MQ2AtHcQJCCRUcMRvmDUjyEmNUWwx8UbK/5h/*h))#qg8wa75f",
+                "desc": "sh(wpkh(tmxvR5a1ajtL7B3XiT65wEYMkR7335EF6rnfkm7o4AZ4kpqD2NwSukfYAskLkqYQH8waSeTk78dWC2cw6csSsBu2dTW8oz754bjs8i57ZhsAvNP/5h/*h))#wjrvx30a",
                 "timestamp": "now",
                 "range": [0,0],
                 "active": True,

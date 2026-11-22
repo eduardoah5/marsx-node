@@ -205,8 +205,8 @@ class WalletSendTest(BitcoinTestFramework):
         # w2 contains the private keys for w3
         self.nodes[1].createwallet(wallet_name="w2", blank=True)
         w2 = self.nodes[1].get_wallet_rpc("w2")
-        xpriv = "tprv8ZgxMBicQKsPfHCsTwkiM1KT56RXbGGTqvc2hgqzycpwbHqqpcajQeMRZoBD35kW4RtyCemu6j34Ku5DEspmgjKdt2qe4SvRch5Kk8B8A2v"
-        xpub = "tpubD6NzVbkrYhZ4YkEfMbRJkQyZe7wTkbTNRECozCtJPtdLRn6cT1QKb8yHjwAPcAr26eHBFYs5iLiFFnCbwPRsncCKUKCfubHDMGKzMVcN1Jg"
+        xpriv = "tmxvR5a1ajtL7B3XkcpJK2mk5tUnLSMxsenUnZSvX96rAg4jdZzDc2TYniFN9y7HkiXeuBvpe14nzgJbQM4NVfRc7mMALb1wuZvKWdmxnp1HSDi"
+        xpub = "tmxbWnyZwF678tGD2zuYUoWGv8Jg5AbM2oDBHvH4Vmc8XAzCthx6ZMgsGzgZET7x9Gz5RkZaRUYS5NZhALphRWN1Qv6jRWyZDcDbD3oxdbrjbwQ"
         w2.importdescriptors([{
             "desc": descsum_create("wpkh(" + xpriv + "/0/0/*)"),
             "timestamp": "now",

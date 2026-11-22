@@ -31,8 +31,8 @@ What is MarsX?
   Base58, if used, is mainnet pubkey `k...` (version 107), script `J...`
   (43), WIF `4...` / `F...` (95), extended keys `Mpub` / `Mprv`. Testnet and
   testnet4 are pubkey `W...` (73), script `h...` (100), WIF `4...` / `G...`
-  (102), extended keys `tmxb` / `tmxv`. Signet and regtest keep the Bitcoin
-  testnet legacy versions.
+  (102), extended keys `tmxb` / `tmxv`. Signet and regtest use that same
+  testnet set. Bech32 addresses are unchanged.
 - **Genesis:** timestamp `1792972800` (Oct 26, 2026 00:00 UTC), message
   `10/26/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
 - **Soft-fork signaling:** a window of 1,344 blocks (14 days, 9 hours, 20 minutes) with an 80% threshold. The coin-stake fallback, the 192-block wait (2 days, 1 hour, 20 minutes), and the 672-block grace (7 days, 4 hours, 40 minutes) stay confirmed.

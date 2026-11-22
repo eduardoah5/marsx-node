@@ -83,7 +83,7 @@ BOOST_AUTO_TEST_CASE(bloom_create_insert_serialize_with_tweak)
 
 BOOST_AUTO_TEST_CASE(bloom_create_insert_key)
 {
-    std::string strSecret = std::string("74kirqWPtTq6jbvNXxYPe5qhHxnSPZETVxpiyzKoFURcZqSV5Pa");
+    std::string strSecret = std::string("4DXSs8MgTJLrGsXRUgnTZpssTGSQ8hc2cdoaFFrbkmrecyUFFnF");
     CKey key = DecodeSecret(strSecret);
     CPubKey pubkey = key.GetPubKey();
     std::vector<unsigned char> vchPubKey(pubkey.begin(), pubkey.end());

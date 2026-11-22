@@ -208,9 +208,9 @@ class ImportDescriptorsTest(BitcoinTestFramework):
                      ismine=False)
 
         # # Test ranged descriptors
-        xpriv = "tprv8ZgxMBicQKsPeuVhWwi6wuMQGfPKi9Li5GtX35jVNknACgqe3CY4g5xgkfDDJcmtF7o1QnxWDRYw4H5P26PXq7sbcUkEqeR4fg3Kxp2tigg"
-        xpub = "tpubD6NzVbkrYhZ4YNXVQbNhMK1WqguFsUXceaVJKbmno2aZ3B6QfbMeraaYvnBSGpV3vxLyTTK9DYT1yoEck4XUScMzXoQ2U2oSmE2JyMedq3H"
-        addresses = ["2N7yv4p8G8yEaPddJxY41kPihnWvs39qCMf", "2MsHxyb2JS3pAySeNUsJ7mNnurtpeenDzLA"] # hdkeypath=m/0'/0'/0' and 1'
+        xpriv = "tmxvR5a1ajtL7B3XkF78N2j8gnWjY1KkzXrj1ujQrXzLZp1xExz1pcQt49rdLq9J2FZ35sprr9FQ7NpU8j4YGszNG9u852vYgmQxZcjy1Xsb5dn"
+        xpub = "tmxbWnyZwF678tGD2dCNXoTfX2LdGjZ99gHRXGZYqAVcvJwRW6wtmweCYSHpRJ8zovd7G4dNdNzVaaJTtMriEBTc4vGQV1Aun3jpd1WHFWdU7CF"
+        addresses = ["hVY1YPWbyekTt2EzcG5RCMbBN6CJrQe1TQ", "hEr4TAQeGjL4TqG48bKXDLfPSU66Ln6vfD"] # hdkeypath=m/0'/0'/0' and 1'
         addresses += ["rmarsx1qrd3n235cj2czsfmsuvqqpr3lu6lg0ju7vm7g34", "rmarsx1qfqeppuvj0ww98r6qghmdkj70tv8qpchet6fv3p"] # wpkh subscripts corresponding to the above addresses
         desc = "sh(wpkh(" + xpub + "/0/0/*" + "))"
 
@@ -324,7 +324,7 @@ class ImportDescriptorsTest(BitcoinTestFramework):
         # Make sure ranged imports import keys in order
         w1 = self.nodes[1].get_wallet_rpc('w1')
         self.log.info('Key ranges should be imported in order')
-        xpub = "tpubDAXcJ7s7ZwicqjprRaEWdPoHKrCS215qxGYxpusRLLmJuT69ZSicuGdSfyvyKpvUNYBW1s2U3NSrT6vrCYB9e6nZUEvrqnwXPF8ArTCRXMY"
+        xpub = "tmxbWs8BjmCNA8RmKzVjYnKUo78PktrKJCqepxdDLUbFTd8BNNwdfo1Ab8LiAVtXrw4XheTuBnhpQQJJMfYwgf7HGQgyRShk9osuF2c98Z7L3Yd"
         addresses = [
             'rmarsx1qtmp74ayg7p24uslctssvjm06q5phz4yr6le822', # m/0'/0'/0
             'rmarsx1q8vprchan07gzagd5e6v9wd7azyucksq26ml40p', # m/0'/0'/1
@@ -403,7 +403,7 @@ class ImportDescriptorsTest(BitcoinTestFramework):
                               },
                              success=True)
         address = w1.getrawchangeaddress('legacy')
-        assert_equal(address, "mpA2Wh9dvZT7yfELq1UnrUmAoc5qCkMetg")
+        assert_equal(address, "WXK76ZpgwhqpuBw3u4pgRiRGtSHzC9C5Aj")
 
         self.log.info('Check can deactivate active descriptor')
         self.test_importdesc({'desc': descsum_create('pkh([12345678]' + xpub + '/*)'),
@@ -421,8 +421,8 @@ class ImportDescriptorsTest(BitcoinTestFramework):
         assert_raises_rpc_error(-4, 'This wallet has no available keys', w1.getrawchangeaddress, 'legacy')
 
         # # Test importing a descriptor containing a WIF private key
-        wif_priv = "cTe1f5rdT8A8DFgVWTjyPwACsDPJM9ff4QngFxUixCSvvbg1x6sh"
-        address = "2MuhcG52uHPknxDgmGPsV18jSHFBnnRgjPg"
+        wif_priv = "GCCdKyVPU4eHiMsFk5fdL6CUmgrvypX4ktSpbj1kgeCRMFRFtQeE"
+        address = "hHFhjeRF85GgScJSv7ttT6burpTEcPVfL9"
         desc = "sh(wpkh(" + wif_priv + "))"
         self.log.info("Should import a descriptor with a WIF private key as spendable")
         self.test_importdesc({"desc": descsum_create(desc),
@@ -450,25 +450,25 @@ class ImportDescriptorsTest(BitcoinTestFramework):
         wmulti_priv = self.nodes[1].get_wallet_rpc("wmulti_priv")
         assert_equal(wmulti_priv.getwalletinfo()['keypoolsize'], 0)
 
-        xprv1 = 'tprv8ZgxMBicQKsPevADjDCWsa6DfhkVXicu8NQUzfibwX2MexVwW4tCec5mXdCW8kJwkzBRRmAay1KZya4WsehVvjTGVW6JLqiqd8DdZ4xSg52'
-        acc_xpub1 = 'tpubDCJtdt5dgJpdhW4MtaVYDhG4T4tF6jcLR1PxL43q9pq1mxvXgMS9Mzw1HnXG15vxUGQJMMSqCQHMTy3F1eW5VkgVroWzchsPD5BUojrcWs8'  # /84'/0'/0'
-        chg_xpub1 = 'tpubDCXqdwWZcszwqYJSnZp8eARkxGJfHAk23KDxbztV4BbschfaTfYLTcSkSJ3TN64dRqwa1rnFUScsYormKkGqNbbPwkorQimVevXjxzUV9Gf'  # /84'/1'/0'
-        xprv2 = 'tprv8ZgxMBicQKsPdSNWUhDiwTScDr6JfkZuLshTRwzvZGnMSnGikV6jxpmdDkC3YRc4T3GD6Nvg9uv6hQg73RVv1EiTXDZwxVbsLugVHU8B1aq'
-        acc_xprv2 = 'tprv8gVCsmRAxVSxyUpsL13Y7ZEWBFPWbgS5E2MmFVNGuANrknvmmn2vWnmHvU8AwEFYzR2ji6EeZLSCLVacsYkvor3Pcb5JY5FGcevqTwYvdYx'
-        acc_xpub2 = 'tpubDDBF2BTR6s8drwrfDei8WxtckGuSm1cyoKxYY1QaKSBFbHBYQArWhHPA6eJrzZej6nfHGLSURYSLHr7GuYch8aY5n61tGqgn8b4cXrMuoPH'
-        chg_xpub2 = 'tpubDCYfZY2ceyHzYzMMVPt9MNeiqtQ2T7Uyp9QSFwYXh8Vi9iJFYXcuphJaGXfF3jUQJi5Y3GMNXvM11gaL4txzZgNGK22BFAwMXynnzv4z2Jh'
-        xprv3 = 'tprv8ZgxMBicQKsPeonDt8Ka2mrQmHa61hQ5FQCsvWBTpSNzBFgM58cV2EuXNAHF14VawVpznnme3SuTbA62sGriwWyKifJmXntfNeK7zeqMCj1'
-        acc_xpub3 = 'tpubDCsWoW1kuQB9kG5MXewHqkbjPtqPueRnXju7uM2NK7y3JYb2ajAZ9EiuZXNNuE4661RAfriBWhL8UsnAPpk8zrKKnZw1Ug7X4oHgMdZiU4E'
-        chg_xpub3 = 'tpubDC6UGqnsQStngYuGD4MKsMy7eD1Yg9NTJfPdvjdG2JE5oZ7EsSL3WHg4Gsw2pR5K39ZwJ46M1wZayhedVdQtMGaUhq5S23PH6fnENK3V1sb'
+        xprv1 = 'tmxvR5a1ajtL7B3XkFmeaJDYcTFYw3gvp78v51FNp7yT8aG9hEeKHUm22fyi7o8arP66bkDGs7TUrxb7423g8SJLMmUnx4GcBxijX4vGbmpc4Vv'
+        acc_xpub1 = 'tmxbWtuU5XQtGVXnBkjF1naWPQbAt7Y8NwN9HhUCqcmfH7BtEtn1nhih3reGnJUpYC51oNghXH8BZS8oNXfLVmSD84aup1Hsviom4rfT5rVW5za'  # /84'/0'/0'
+        chg_xpub1 = 'tmxbWu8R5aqpD4i6KnyKumu6osksPJxYZNVpv1JD7ZcKBTxk5dX4a1pt9UA1vp11uCCgkxDyBnTbqUUKTNUrosCxzuVotxajijhsWi1iF8BD53T'  # /84'/1'/0'
+        xprv2 = 'tmxvR5a1ajtL7B3XimywKnEkgLbwVC2jx95vHWYMFQFmkL29V4R6XtyZLtfZov88G4PDHoJ4XjDa3sBdmrfGJD6kSGjyymkFocbmErP8L9cdKEc'
+        acc_xprv2 = 'tmxvRCNG7KatfLd74pSJB64ZrSPqSbKwt4x6AfCf4wd86Dceo559ZBujtrfEWe4Fes2hqB4b9SXYTHhjQwZn8LMmEt4v59FcPCFAWbdUWjdiKEg'
+        acc_xpub2 = 'tmxbWumpTpnfh3qnMCXYLro6ggDjBKZL3DNng22o3a8QSiY84D32WX94P96RbAGRXfnnRtwgSG7pnaHnCQjNPfYpktSVjHnmard9zNYap4yYoyz'
+        chg_xpub2 = 'tmxbWu9F1BMsFA193F2Ecby7X5yqGw3ujKEngqUgmWGMpQrace9jesuTWZ1qm3coaqcTdpMwDC2itxCSvFCRZ1u8BzGgGDo4ZBsjPmGmH225MZR'
+        xprv3 = 'tmxvR5a1ajtL7B3Xk9PejDLbmf1k2dWXJ5v6C33mjxSK1VcnDXpirYVJQJoTxLDKihGjnFrrE94XwQAzfc5C84TZNYzrBDV5NutZGb1m3MoeiNn'
+        acc_xpub3 = 'tmxbWuU6F9M1VatJEWkEes2G1TvqpwVHBrBbQRyNQukCSQKumUSWh5T6q6SB43KwSLC9R7hZqnPXsjBaPSQFswgGdADjjmhtnh3tvamedm18zrJ'
+        chg_xpub3 = 'tmxbWth3iV87zdbwAoa9LGSJ35JE5FfRxM8GBMTtSJM69aaxGUxiyncbC9PKmPtbMXDNNFrLTymhNyR2tGGiykM1yaUtf2rKL4KexTGCeW9h6CB'
 
-        self.test_importdesc({"desc":"wsh(multi(2," + xprv1 + "/84h/0h/0h/*," + xprv2 + "/84h/0h/0h/*," + xprv3 + "/84h/0h/0h/*))#m2sr93jn",
+        self.test_importdesc({"desc":"wsh(multi(2," + xprv1 + "/84h/0h/0h/*," + xprv2 + "/84h/0h/0h/*," + xprv3 + "/84h/0h/0h/*))#m0nxgdr0",
                             "active": True,
                             "range": 1000,
                             "next_index": 0,
                             "timestamp": "now"},
                             success=True,
                             wallet=wmulti_priv)
-        self.test_importdesc({"desc":"wsh(multi(2," + xprv1 + "/84h/1h/0h/*," + xprv2 + "/84h/1h/0h/*," + xprv3 + "/84h/1h/0h/*))#q3sztvx5",
+        self.test_importdesc({"desc":"wsh(multi(2," + xprv1 + "/84h/1h/0h/*," + xprv2 + "/84h/1h/0h/*," + xprv3 + "/84h/1h/0h/*))#q5n8xshg",
                             "active": True,
                             "internal" : True,
                             "range": 1000,
@@ -494,14 +494,14 @@ class ImportDescriptorsTest(BitcoinTestFramework):
         wmulti_pub = self.nodes[1].get_wallet_rpc("wmulti_pub")
         assert_equal(wmulti_pub.getwalletinfo()['keypoolsize'], 0)
 
-        self.test_importdesc({"desc":"wsh(multi(2,[7b2d0242/84h/0h/0h]" + acc_xpub1 + "/*,[59b09cd6/84h/0h/0h]" + acc_xpub2 + "/*,[e81a0532/84h/0h/0h]" + acc_xpub3 +"/*))#tsry0s5e",
+        self.test_importdesc({"desc":"wsh(multi(2,[7b2d0242/84h/0h/0h]" + acc_xpub1 + "/*,[59b09cd6/84h/0h/0h]" + acc_xpub2 + "/*,[e81a0532/84h/0h/0h]" + acc_xpub3 +"/*))#q496agpw",
                             "active": True,
                             "range": 1000,
                             "next_index": 0,
                             "timestamp": "now"},
                             success=True,
                             wallet=wmulti_pub)
-        self.test_importdesc({"desc":"wsh(multi(2,[7b2d0242/84h/1h/0h]" + chg_xpub1 + "/*,[59b09cd6/84h/1h/0h]" + chg_xpub2 + "/*,[e81a0532/84h/1h/0h]" + chg_xpub3 + "/*))#c08a2rzv",
+        self.test_importdesc({"desc":"wsh(multi(2,[7b2d0242/84h/1h/0h]" + chg_xpub1 + "/*,[59b09cd6/84h/1h/0h]" + chg_xpub2 + "/*,[e81a0532/84h/1h/0h]" + chg_xpub3 + "/*))#9z3eluxc",
                             "active": True,
                             "internal" : True,
                             "range": 1000,
@@ -589,8 +589,8 @@ class ImportDescriptorsTest(BitcoinTestFramework):
         self.log.info("We can create and use a huge multisig under P2WSH")
         self.nodes[1].createwallet(wallet_name='wmulti_priv_big', blank=True)
         wmulti_priv_big = self.nodes[1].get_wallet_rpc('wmulti_priv_big')
-        xkey = "tprv8ZgxMBicQKsPeZSeYx7VXDDTs3XrTcmZQpRLbAeSQFCQGgKwR4gKpcxHaKdoTNHniv4EPDJNdzA3KxRrrBHcAgth8fU5X4oCndkkxk39iAt/*"
-        xkey_int = "tprv8ZgxMBicQKsPeZSeYx7VXDDTs3XrTcmZQpRLbAeSQFCQGgKwR4gKpcxHaKdoTNHniv4EPDJNdzA3KxRrrBHcAgth8fU5X4oCndkkxk39iAt/1/*"
+        xkey = "tmxvR5a1ajtL7B3Xju45Q38XG6No8PUHk1HaMTGEQcuHbJSCJxUKCUZ9CgrEAVZtB14wZg65pZbGXwRaQQR26xtSbivDbDePNBo6gaTQ1XKtSrq/*"
+        xkey_int = "tmxvR5a1ajtL7B3Xju45Q38XG6No8PUHk1HaMTGEQcuHbJSCJxUKCUZ9CgrEAVZtB14wZg65pZbGXwRaQQR26xtSbivDbDePNBo6gaTQ1XKtSrq/1/*"
         res = wmulti_priv_big.importdescriptors([
         {
             "desc": descsum_create(f"wsh(sortedmulti(20,{(xkey + ',') * 19}{xkey}))"),
@@ -679,7 +679,7 @@ class ImportDescriptorsTest(BitcoinTestFramework):
         self.nodes[1].sendrawtransaction(tx['hex'])
 
         self.log.info("Combo descriptors cannot be active")
-        self.test_importdesc({"desc": descsum_create("combo(tpubDCJtdt5dgJpdhW4MtaVYDhG4T4tF6jcLR1PxL43q9pq1mxvXgMS9Mzw1HnXG15vxUGQJMMSqCQHMTy3F1eW5VkgVroWzchsPD5BUojrcWs8/*)"),
+        self.test_importdesc({"desc": descsum_create("combo(tmxbWtuU5XQtGVXnBkjF1naWPQbAt7Y8NwN9HhUCqcmfH7BtEtn1nhih3reGnJUpYC51oNghXH8BZS8oNXfLVmSD84aup1Hsviom4rfT5rVW5za/*)"),
                               "active": True,
                               "range": 1,
                               "timestamp": "now"},
@@ -688,7 +688,7 @@ class ImportDescriptorsTest(BitcoinTestFramework):
                               error_message="Combo descriptors cannot be set to active")
 
         self.log.info("Descriptors with no type cannot be active")
-        self.test_importdesc({"desc": descsum_create("pk(tpubDCJtdt5dgJpdhW4MtaVYDhG4T4tF6jcLR1PxL43q9pq1mxvXgMS9Mzw1HnXG15vxUGQJMMSqCQHMTy3F1eW5VkgVroWzchsPD5BUojrcWs8/*)"),
+        self.test_importdesc({"desc": descsum_create("pk(tmxbWtuU5XQtGVXnBkjF1naWPQbAt7Y8NwN9HhUCqcmfH7BtEtn1nhih3reGnJUpYC51oNghXH8BZS8oNXfLVmSD84aup1Hsviom4rfT5rVW5za/*)"),
                               "active": True,
                               "range": 1,
                               "timestamp": "now"},

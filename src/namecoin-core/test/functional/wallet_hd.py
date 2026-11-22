@@ -40,7 +40,7 @@ class WalletHDTest(BitcoinTestFramework):
 
         # Import a non-HD private key in the HD wallet
         non_hd_add = 'rmarsx1qmevj8zfx0wdvp05cqwkmr6mxkfx60yezj3hlzd'
-        non_hd_key = 'cS9umN9w6cDMuRVYdbkfE4c7YUFLJRoXMfhQ569uY4odiQbVN8Rt'
+        non_hd_key = 'GAiXSFnh7YhXQXgJsDgKADePSwixw6ew49MYQrgwGWZ894JxknGU'
         wallet_importprivkey(self.nodes[1], non_hd_key, "now")
 
         # This should be enough to keep the master key and the non-HD key

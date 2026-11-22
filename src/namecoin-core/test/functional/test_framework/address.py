@@ -109,12 +109,12 @@ def base58_to_byte(s):
 
 def keyhash_to_p2pkh(hash, main=False):
     assert len(hash) == 20
-    version = 0 if main else 111
+    version = 0x6b if main else 0x49
     return byte_to_base58(hash, version)
 
 def scripthash_to_p2sh(hash, main=False):
     assert len(hash) == 20
-    version = 5 if main else 196
+    version = 0x2b if main else 0x64
     return byte_to_base58(hash, version)
 
 def key_to_p2pkh(key, main=False):
@@ -189,9 +189,9 @@ def address_to_scriptpubkey(address):
     if version is not None:
         return program_to_witness_script(version, payload) # testnet segwit scriptpubkey
     payload, version = base58_to_byte(address)
-    if version == 111:  # testnet pubkey hash
+    if version in (0x6b, 0x49):  # MarsX pubkey hash (mainnet, or test/regtest)
         return keyhash_to_p2pkh_script(payload)
-    elif version == 196:  # testnet script hash
+    elif version in (0x2b, 0x64):  # MarsX script hash
         return scripthash_to_p2sh_script(payload)
     raise ValueError(f"Unsupported address type: {address}")
 

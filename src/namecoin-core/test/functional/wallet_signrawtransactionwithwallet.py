@@ -65,7 +65,7 @@ class SignRawTransactionWithWalletTest(BitcoinTestFramework):
         5) Script verification errors have certain properties ("txid", "vout", "scriptSig", "sequence", "error")
         6) The verification errors refer to the invalid (vin 1) and missing input (vin 2)"""
         self.log.info("Test script verification errors")
-        privKeys = ['cUeKHd5orzT3mz8P9pxyREHfsWtVfgsfDjiZZBcjUBAaGk1BTj7N']
+        privKeys = ['GDCvxWiZsvwDH6K9PStdMPKwmzN8JMj4vDNhtx9mCcv4hPimvDmG']
 
         inputs = [
             # Valid pay-to-pubkey script
@@ -85,7 +85,7 @@ class SignRawTransactionWithWalletTest(BitcoinTestFramework):
              'scriptPubKey': 'badbadbadbad'}
         ]
 
-        outputs = {'mpLQjfK79b7CCV4VMJWEWAj5Mpx8Up5zxB': 0.1}
+        outputs = {'WXVVKXzAAjVu81mCRMr85QPBSfAHVtyia6': 0.1}
 
         rawTx = self.nodes[0].createrawtransaction(inputs, outputs)
 

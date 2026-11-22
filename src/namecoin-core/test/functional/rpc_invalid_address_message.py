@@ -32,7 +32,7 @@ BECH32_NO_SEPARATOR = 'rmarsxqtmp74ayg7p24uslctssvjm06q5phz4yr6le822'
 BECH32_INVALID_CHAR = 'rmarsx1q04oldschfnwystcqnsvyfpj23mpsg3jcedq9xv'
 BECH32_MULTISIG_TWO_ERRORS = 'rmarsx1qdg3myrg8zw7ml9q0ejxhlkyxm7vl9r56yzkfgvzclrf4hkpx9yfqlm73l0'
 
-BASE58_VALID = 'mipcBbFg9gMiCh81Kj8tqqdgoZub1ZJRfn'
+BASE58_VALID = 'WRygmTvjApkR8DpiPnUnR5HntQ7jwPAYjU'
 BASE58_INVALID_PREFIX = '17VZNX1SN5NtKa8UQFxwQbFeFc3iqRYhem'
 BASE58_INVALID_CHECKSUM = 'mipcBbFg9gMiCh81Kj8tqqdgoZub1ZJJfn'
 BASE58_INVALID_LENGTH = '2VKf7XKMrp4bVNVmuRbyCewkP8FhGLP2E54LHDPakr9Sq5mtU2'

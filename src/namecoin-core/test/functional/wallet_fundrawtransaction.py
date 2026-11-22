@@ -623,12 +623,12 @@ class RawTransactionsTest(BitcoinTestFramework):
 
         with WalletUnlock(wallet, "test"):
             wallet.importdescriptors([{
-                'desc': descsum_create('wpkh(tprv8ZgxMBicQKsPdYeeZbPSKd2KYLmeVKtcFA7kqCxDvDR13MQ6us8HopUR2wLcS2ZKPhLyKsqpDL2FtL73LMHcgoCL7DXsciA8eX8nbjCR2eG/0h/*h)'),
+                'desc': descsum_create('wpkh(tmxvR5a1ajtL7B3XitG5QgQU4WBeogi5miQdBnxeefD57Geo5dYUhH17BtNMd7Gh9fLUETNpmE8i7HHnxn6Cb8tT7qDrZmiBTqA2YTqReXZyV9f/0h/*h)'),
                 'timestamp': 'now',
                 'active': True
             },
             {
-                'desc': descsum_create('wpkh(tprv8ZgxMBicQKsPdYeeZbPSKd2KYLmeVKtcFA7kqCxDvDR13MQ6us8HopUR2wLcS2ZKPhLyKsqpDL2FtL73LMHcgoCL7DXsciA8eX8nbjCR2eG/1h/*h)'),
+                'desc': descsum_create('wpkh(tmxvR5a1ajtL7B3XitG5QgQU4WBeogi5miQdBnxeefD57Geo5dYUhH17BtNMd7Gh9fLUETNpmE8i7HHnxn6Cb8tT7qDrZmiBTqA2YTqReXZyV9f/1h/*h)'),
                 'timestamp': 'now',
                 'active': True,
                 'internal': True
@@ -767,7 +767,7 @@ class RawTransactionsTest(BitcoinTestFramework):
         wwatch = self.nodes[3].get_wallet_rpc('wwatch')
         # Setup change addresses for the watchonly wallet
         desc_import = [{
-            "desc": descsum_create("wpkh(tpubD6NzVbkrYhZ4YNXVQbNhMK1WqguFsUXceaVJKbmno2aZ3B6QfbMeraaYvnBSGpV3vxLyTTK9DYT1yoEck4XUScMzXoQ2U2oSmE2JyMedq3H/1/*)"),
+            "desc": descsum_create("wpkh(tmxbWnyZwF678tGD2dCNXoTfX2LdGjZ99gHRXGZYqAVcvJwRW6wtmweCYSHpRJ8zovd7G4dNdNzVaaJTtMriEBTc4vGQV1Aun3jpd1WHFWdU7CF/1/*)"),
             "timestamp": "now",
             "internal": True,
             "active": True,

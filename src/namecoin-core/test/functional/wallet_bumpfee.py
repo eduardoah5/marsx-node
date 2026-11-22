@@ -548,9 +548,9 @@ def test_maxtxfee_fails(self, rbf_node, dest_address):
 
 def test_watchonly_psbt(self, peer_node, rbf_node, dest_address):
     self.log.info('Test that PSBT is returned for bumpfee in watchonly wallets')
-    priv_rec_desc = "wpkh([00000001/84'/1'/0']tprv8ZgxMBicQKsPd7Uf69XL1XwhmjHopUGep8GuEiJDZmbQz6o58LninorQAfcKZWARbtRtfnLcJ5MQ2AtHcQJCCRUcMRvmDUjyEmNUWwx8UbK/0/*)#rweraev0"
+    priv_rec_desc = "wpkh([00000001/84'/1'/0']tmxvR5a1ajtL7B3XiT65wEYMkR7335EF6rnfkm7o4AZ4kpqD2NwSukfYAskLkqYQH8waSeTk78dWC2cw6csSsBu2dTW8oz754bjs8i57ZhsAvNP/0/*)#s29sxjvc"
     pub_rec_desc = rbf_node.getdescriptorinfo(priv_rec_desc)["descriptor"]
-    priv_change_desc = "wpkh([00000001/84'/1'/0']tprv8ZgxMBicQKsPd7Uf69XL1XwhmjHopUGep8GuEiJDZmbQz6o58LninorQAfcKZWARbtRtfnLcJ5MQ2AtHcQJCCRUcMRvmDUjyEmNUWwx8UbK/1/*)#j6uzqvuh"
+    priv_change_desc = "wpkh([00000001/84'/1'/0']tmxvR5a1ajtL7B3XiT65wEYMkR7335EF6rnfkm7o4AZ4kpqD2NwSukfYAskLkqYQH8waSeTk78dWC2cw6csSsBu2dTW8oz754bjs8i57ZhsAvNP/1/*)#p7q3m8uq"
     pub_change_desc = rbf_node.getdescriptorinfo(priv_change_desc)["descriptor"]
     # Create a wallet with private keys that can sign PSBTs
     rbf_node.createwallet(wallet_name="signer", disable_private_keys=False, blank=True)

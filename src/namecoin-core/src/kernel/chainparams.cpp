@@ -558,11 +558,12 @@ public:
 
         m_assumeutxo_data = {};
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239);
-        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
-        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
+        // Same legacy versions as testnet and testnet4.
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,0x49);
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,0x64);
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,0x66);
+        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x34, 0x79, 0x42};
+        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x34, 0x79, 0xc6};
 
         // Signet addresses start with smarsx1.
         // Eduardo confirmed this HRP on 22 October 2026.
@@ -695,11 +696,13 @@ public:
             .dTxRate = 0.001, // Set a non-zero rate to make it testable
         };
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239);
-        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
-        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
+        // Same legacy versions as testnet. Regtest wallets created before
+        // this change cannot import their old base58 addresses or tprv keys.
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,0x49);
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,0x64);
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,0x66);
+        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x34, 0x79, 0x42};
+        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x34, 0x79, 0xc6};
 
         // Regtest addresses start with rmarsx1.
         // Eduardo confirmed this HRP on 22 October 2026.

@@ -533,8 +533,8 @@ class WalletTest(BitcoinTestFramework):
 
         # Test getaddressinfo on external address. Note that these addresses are taken from disablewallet.py
         assert_raises_rpc_error(-5, "Invalid or unsupported Base58-encoded address.", self.nodes[0].getaddressinfo, "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy")
-        address_info = self.nodes[0].getaddressinfo("mneYUmWYsuk7kySiURxCi3AGxrAqZxLgPZ")
-        assert_equal(address_info['address'], "mneYUmWYsuk7kySiURxCi3AGxrAqZxLgPZ")
+        address_info = self.nodes[0].getaddressinfo("WVod4eBbu48pgW9RYVJ6HGpP3gNzbeqR78")
+        assert_equal(address_info['address'], "WVod4eBbu48pgW9RYVJ6HGpP3gNzbeqR78")
         assert_equal(address_info["scriptPubKey"], "76a9144e3854046c7bd1594ac904e4793b6a45b36dea0988ac")
         assert not address_info["ismine"]
         assert not address_info["isscript"]
@@ -602,8 +602,8 @@ class WalletTest(BitcoinTestFramework):
 
         self.log.info("Testing 'listunspent' outputs the parent descriptor(s) of coins")
         # Create two multisig descriptors, and send a UTxO each.
-        multi_a = descsum_create("wsh(multi(1,tpubD6NzVbkrYhZ4YBNjUo96Jxd1u4XKWgnoc7LsA1jz3Yc2NiDbhtfBhaBtemB73n9V5vtJHwU6FVXwggTbeoJWQ1rzdz8ysDuQkpnaHyvnvzR/*,tpubD6NzVbkrYhZ4YHdDGMAYGaWxMSC1B6tPRTHuU5t3BcfcS3nrF523iFm5waFd1pP3ZvJt4Jr8XmCmsTBNx5suhcSgtzpGjGMASR3tau1hJz4/*))")
-        multi_b = descsum_create("wsh(multi(1,tpubD6NzVbkrYhZ4YHdDGMAYGaWxMSC1B6tPRTHuU5t3BcfcS3nrF523iFm5waFd1pP3ZvJt4Jr8XmCmsTBNx5suhcSgtzpGjGMASR3tau1hJz4/*,tpubD6NzVbkrYhZ4Y2RLiuEzNQkntjmsLpPYDm3LTRBYynUQtDtpzeUKAcb9sYthSFL3YR74cdFgF5mW8yKxv2W2CWuZDFR2dUpE5PF9kbrVXNZ/*))")
+        multi_a = descsum_create("wsh(multi(1,tmxbWnyZwF678tGD2S3cc1E4Ufx8L7BCntYcUoR7faTpApxtqe55pEwjPRuA9H8fatHYR3AhTs9ScXPPbF5h8vEe2KmQbBusBEqnccGYa6vb1sg/*,tmxbWnyZwF678tGD2YJ6PZFWSHr4nUqtTJeCJ9N9yebsJu2UtyeLMRJbQ7UMS6DBYvX6u2bHEEXUto4Dn1oUSCp3KvM6rCbA3HHYJCXrs4VSHQX/*))")
+        multi_b = descsum_create("wsh(multi(1,tmxbWnyZwF678tGD2YJ6PZFWSHr4nUqtTJeCJ9N9yebsJu2UtyeLMRJbQ7UMS6DBYvX6u2bHEEXUto4Dn1oUSCp3KvM6rCbA3HHYJCXrs4VSHQX/*,tmxbWnyZwF678tGD2H6Dr7KxY85uKnRkd29M6T7axyuP74qHM9kK6zkrrUJRN4rFyMU6sXPTnYw2c7cx3Xx4Q9S9ppoyATBuwVkbwAj82d9EhQq/*))")
         addr_a = self.nodes[0].deriveaddresses(multi_a, 0)[0]
         addr_b = self.nodes[0].deriveaddresses(multi_b, 0)[0]
         txid_a = self.nodes[0].sendtoaddress(addr_a, 0.01)

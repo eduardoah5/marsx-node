@@ -280,7 +280,7 @@
   { "exec": "./marsx-tx",
     "args":
     ["-create",
-     "outaddr=1:MyUGVwiPwomjPJwBBud1pxnmNp73dKB9s1:garbage"],
+     "outaddr=1:k74Sev7EzjFvN9bwXywYVrm2zZGvjrLZRG:garbage"],
     "return_code": 1,
     "error_txt": "error: TX output missing or too many separators",
     "description": "Malformed outaddr argument (too many separators). Expected to fail."
@@ -307,8 +307,8 @@
      "in=5897de6bd6027a475eadd57019d4e6872c396d0716c4875a5f1a6fcfdf385c1f:0",
      "in=bf829c6bcf84579331337659d31f89dfd138f7f7785802d5501c92333145ca7c:18",
      "in=22a6f904655d53ae2ff70e701a0bbd90aa3975c0f40bfc6cc996a9049e31cdfc:1",
-     "outaddr=0.18:NC5bKA1hrFzd7ZxLSRsBmx32FnXpCb35t6",
-     "outaddr=4:N4ZLnKnrjuLgzjb6dCH2B5oZpBMvQ5RXRE"],
+     "outaddr=0.18:kKfmU8QYuBUp6Qd6nWBiSr1HsXhhJSosqM",
+     "outaddr=4:kC9WwJBhnppsyaFryGbYqymqRvXoYFXkLM"],
     "output_cmp": "txcreate1.hex",
     "description": "Creates a new transaction with three inputs and two outputs"
   },
@@ -319,8 +319,8 @@
      "in=5897de6bd6027a475eadd57019d4e6872c396d0716c4875a5f1a6fcfdf385c1f:0",
      "in=bf829c6bcf84579331337659d31f89dfd138f7f7785802d5501c92333145ca7c:18",
      "in=22a6f904655d53ae2ff70e701a0bbd90aa3975c0f40bfc6cc996a9049e31cdfc:1",
-     "outaddr=0.18:MyUGVwiPwomjPJwBBud1pxnmNp73dKB9s1",
-     "outaddr=4:NJiLia4V47bHDvG7G6yQskDVXkmaBJJpUL"],
+     "outaddr=0.18:k74Sev7EzjFvN9bwXywYVrm2zZGvjrLZRG",
+     "outaddr=4:kSJWsYTL735UCkvscBHwYeBm9VwTFKimRV"],
     "output_cmp": "txcreate1.json",
     "description": "Creates a new transaction with three inputs and two outputs (output in json)"
   },
@@ -434,10 +434,10 @@
     "args":
     ["-create",
      "in=4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc59485:0",
-     "set=privatekeys:[\"72tzkjnkPajmGfbxBLirgivPqXrG1kgce3kNuxpMvxCoq86mi8f\"]",
+     "set=privatekeys:[\"4Bfim2e2xRFWowD184xvcTxZzqWDku4BkijEBEMASFdqtETPJQa\"]",
      "set=prevtxs:[{\"txid\":\"4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc59485\",\"vout\":0,\"scriptPubKey\":\"76a91491b24bf9f5288532960ac687abb035127b1d28a588ac\"}]",
      "sign=ALL",
-     "outaddr=0.001:N5Tk6cvP91f2Cbb72PoKKMMLTuKTXZ6w7c"],
+     "outaddr=0.001:kD3vFbKEBw9DBSFsNU7qzFKc5eVLc9Ya5x"],
     "output_cmp": "txcreatesign.hex",
     "description": "Creates a new transaction with a single input and a single output, and then signs the transaction"
   },
@@ -446,10 +446,10 @@
     ["-json",
      "-create",
      "in=4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc59485:0",
-     "set=privatekeys:[\"72tzkjnkPajmGfbxBLirgivPqXrG1kgce3kNuxpMvxCoq86mi8f\"]",
+     "set=privatekeys:[\"4Bfim2e2xRFWowD184xvcTxZzqWDku4BkijEBEMASFdqtETPJQa\"]",
      "set=prevtxs:[{\"txid\":\"4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc59485\",\"vout\":0,\"scriptPubKey\":\"76a91491b24bf9f5288532960ac687abb035127b1d28a588ac\"}]",
      "sign=ALL",
-     "outaddr=0.001:N4ckHzPuMSsmKHURcyE6zXqnAfEk2Mxd2P"],
+     "outaddr=0.001:kCCvSxnkQNMxJ89By3YdfRp3nQQd3zAeY4"],
     "output_cmp": "txcreatesign.json",
     "description": "Creates a new transaction with a single input and a single output, and then signs the transaction (output in json)"
   },
@@ -457,10 +457,10 @@
     "args":
     ["-create",
       "in=4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc59485:0",
-      "set=privatekeys:[\"72tzkjnkPajmGfbxBLirgivPqXrG1kgce3kNuxpMvxCoq86mi8f\"]",
+      "set=privatekeys:[\"4Bfim2e2xRFWowD184xvcTxZzqWDku4BkijEBEMASFdqtETPJQa\"]",
       "set=prevtxs:[{\"txid\":\"4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc59485\",\"vout\":\"0foo\",\"scriptPubKey\":\"76a91491b24bf9f5288532960ac687abb035127b1d28a588ac\"}]",
       "sign=ALL",
-      "outaddr=0.001:N4ckHzPuMSsmKHURcyE6zXqnAfEk2Mxd2P"],
+      "outaddr=0.001:kCCvSxnkQNMxJ89By3YdfRp3nQQd3zAeY4"],
     "return_code": 1,
     "error_txt": "error: prevtxs internal object typecheck fail",
     "description": "Tests the check for invalid vout index in prevtxs for sign"
@@ -469,10 +469,10 @@
     "args":
     ["-create",
       "in=4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc59485:0",
-      "set=privatekeys:[\"72tzkjnkPajmGfbxBLirgivPqXrG1kgce3kNuxpMvxCoq86mi8f\"]",
+      "set=privatekeys:[\"4Bfim2e2xRFWowD184xvcTxZzqWDku4BkijEBEMASFdqtETPJQa\"]",
       "set=prevtxs:[{\"txid\":\"Zd49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc59412\",\"vout\":0,\"scriptPubKey\":\"76a91491b24bf9f5288532960ac687abb035127b1d28a588ac\"}]",
       "sign=ALL",
-      "outaddr=0.001:N4ckHzPuMSsmKHURcyE6zXqnAfEk2Mxd2P"],
+      "outaddr=0.001:kCCvSxnkQNMxJ89By3YdfRp3nQQd3zAeY4"],
     "return_code": 1,
     "error_txt": "error: txid must be hexadecimal string (not 'Zd49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc59412')",
     "description": "Tests the check for invalid txid due to invalid hex"
@@ -481,10 +481,10 @@
     "args":
     ["-create",
       "in=4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc59485:0",
-      "set=privatekeys:[\"72tzkjnkPajmGfbxBLirgivPqXrG1kgce3kNuxpMvxCoq86mi8f\"]",
+      "set=privatekeys:[\"4Bfim2e2xRFWowD184xvcTxZzqWDku4BkijEBEMASFdqtETPJQa\"]",
       "set=prevtxs:[{\"txid\":\"4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc594\",\"vout\":0,\"scriptPubKey\":\"76a91491b24bf9f5288532960ac687abb035127b1d28a588ac\"}]",
       "sign=ALL",
-      "outaddr=0.001:N4ckHzPuMSsmKHURcyE6zXqnAfEk2Mxd2P"],
+      "outaddr=0.001:kCCvSxnkQNMxJ89By3YdfRp3nQQd3zAeY4"],
     "return_code": 1,
     "error_txt": "error: txid must be hexadecimal string (not '4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc594')",
     "description": "Tests the check for invalid txid valid hex, but too short"
@@ -493,10 +493,10 @@
     "args":
     ["-create",
       "in=4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc59485:0",
-      "set=privatekeys:[\"72tzkjnkPajmGfbxBLirgivPqXrG1kgce3kNuxpMvxCoq86mi8f\"]",
+      "set=privatekeys:[\"4Bfim2e2xRFWowD184xvcTxZzqWDku4BkijEBEMASFdqtETPJQa\"]",
       "set=prevtxs:[{\"txid\":\"4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc5948512\",\"vout\":0,\"scriptPubKey\":\"76a91491b24bf9f5288532960ac687abb035127b1d28a588ac\"}]",
       "sign=ALL",
-      "outaddr=0.001:N4ckHzPuMSsmKHURcyE6zXqnAfEk2Mxd2P"],
+      "outaddr=0.001:kCCvSxnkQNMxJ89By3YdfRp3nQQd3zAeY4"],
     "return_code": 1,
     "error_txt": "error: txid must be hexadecimal string (not '4d49a71ec9da436f71ec4ee231d04f292a29cd316f598bb7068feccabdc5948512')",
     "description": "Tests the check for invalid txid valid hex, but too long"
@@ -505,10 +505,10 @@
     "args":
     ["-create",
       "in=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff:0",
-      "set=privatekeys:[\"TdNVv3rvWfukQ9PGYe3kJL2foDARGKorJX8TimN3P8f7h5uGyJzz\"]",
+      "set=privatekeys:[\"F45uKLETdc34aAFyYCVqdXzGeH5yJkm4TyBPA9uzeTbckwxfLaGu\"]",
       "set=prevtxs:[{\"txid\":\"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\",\"vout\":0,\"amount\":\"0\", \"scriptPubKey\":\"0014751e76e8199196d454941c45d1b3a323f1433bd6\"}]",
       "sign=ALL",
-      "outaddr=0.001:N4ckHzPuMSsmKHURcyE6zXqnAfEk2Mxd2P"],
+      "outaddr=0.001:kCCvSxnkQNMxJ89By3YdfRp3nQQd3zAeY4"],
     "output_cmp": "txcreatesignsegwit1.hex",
     "description": "Creates a new transaction with a single witness input and a single output, and then signs the transaction"
   },
@@ -516,10 +516,10 @@
     "args":
     ["-create",
       "in=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff:0",
-      "set=privatekeys:[\"TdNVv3rvWfukQ9PGYe3kJL2foDARGKorJX8TimN3P8f7h5uGyJzz\"]",
+      "set=privatekeys:[\"F45uKLETdc34aAFyYCVqdXzGeH5yJkm4TyBPA9uzeTbckwxfLaGu\"]",
       "set=prevtxs:[{\"txid\":\"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\",\"vout\":0,\"scriptPubKey\":\"0014751e76e8199196d454941c45d1b3a323f1433bd6\"}]",
       "sign=ALL",
-      "outaddr=0.001:193P6LtvS4nCnkDvM9uXn1gsSRqh4aDAz7"],
+      "outaddr=0.001:kCCvSxnkQNMxJ89By3YdfRp3nQQd3zAeY4"],
     "return_code": 1,
     "error_txt": "Missing amount for CTxOut with scriptPubKey=0014751e76e8199196d454941c45d1b3a323f1433bd6",
     "description": "Tests the check for missing input amount for witness transactions"
@@ -589,7 +589,7 @@
     "args":
     ["-create",
      "in=5897de6bd6027a475eadd57019d4e6872c396d0716c4875a5f1a6fcfdf385c1f:0",
-     "outaddr=0.18:MyUGVwiPwomjPJwBBud1pxnmNp73dKB9s1",
+     "outaddr=0.18:k74Sev7EzjFvN9bwXywYVrm2zZGvjrLZRG",
      "outdata=4:54686973204f505f52455455524e207472616e73616374696f6e206f7574707574207761732063726561746564206279206d6f646966696564206372656174657261777472616e73616374696f6e2e"],
     "output_cmp": "txcreatedata1.hex",
     "description": "Creates a new transaction with one input, one address output and one data output"
@@ -599,7 +599,7 @@
     ["-json",
      "-create",
      "in=5897de6bd6027a475eadd57019d4e6872c396d0716c4875a5f1a6fcfdf385c1f:0",
-     "outaddr=0.18:MyUGVwiPwomjPJwBBud1pxnmNp73dKB9s1",
+     "outaddr=0.18:k74Sev7EzjFvN9bwXywYVrm2zZGvjrLZRG",
      "outdata=4:54686973204f505f52455455524e207472616e73616374696f6e206f7574707574207761732063726561746564206279206d6f646966696564206372656174657261777472616e73616374696f6e2e"],
     "output_cmp": "txcreatedata1.json",
     "description": "Creates a new transaction with one input, one address output and one data output (output in json)"
@@ -608,7 +608,7 @@
     "args":
     ["-create",
      "in=5897de6bd6027a475eadd57019d4e6872c396d0716c4875a5f1a6fcfdf385c1f:0",
-     "outaddr=0.18:MyUGVwiPwomjPJwBBud1pxnmNp73dKB9s1",
+     "outaddr=0.18:k74Sev7EzjFvN9bwXywYVrm2zZGvjrLZRG",
      "outdata=54686973204f505f52455455524e207472616e73616374696f6e206f7574707574207761732063726561746564206279206d6f646966696564206372656174657261777472616e73616374696f6e2e"],
     "output_cmp": "txcreatedata2.hex",
     "description": "Creates a new transaction with one input, one address output and one data (zero value) output"
@@ -618,7 +618,7 @@
     ["-json",
      "-create",
      "in=5897de6bd6027a475eadd57019d4e6872c396d0716c4875a5f1a6fcfdf385c1f:0",
-     "outaddr=0.18:MyUGVwiPwomjPJwBBud1pxnmNp73dKB9s1",
+     "outaddr=0.18:k74Sev7EzjFvN9bwXywYVrm2zZGvjrLZRG",
      "outdata=54686973204f505f52455455524e207472616e73616374696f6e206f7574707574207761732063726561746564206279206d6f646966696564206372656174657261777472616e73616374696f6e2e"],
     "output_cmp": "txcreatedata2.json",
     "description": "Creates a new transaction with one input, one address output and one data (zero value) output (output in json)"
@@ -651,7 +651,7 @@
     "args":
     ["-create",
      "in=5897de6bd6027a475eadd57019d4e6872c396d0716c4875a5f1a6fcfdf385c1f:0:4294967293",
-     "outaddr=0.18:MyUGVwiPwomjPJwBBud1pxnmNp73dKB9s1"],
+     "outaddr=0.18:k74Sev7EzjFvN9bwXywYVrm2zZGvjrLZRG"],
     "output_cmp": "txcreatedata_seq0.hex",
     "description": "Creates a new transaction with one input with sequence number and one address output"
   },
@@ -659,7 +659,7 @@
     "args":
     ["-create",
      "in=5897de6bd6027a475eadd57019d4e6872c396d0716c4875a5f1a6fcfdf385c1f:0: 4294967293 ",
-     "outaddr=0.18:MyUGVwiPwomjPJwBBud1pxnmNp73dKB9s1"],
+     "outaddr=0.18:k74Sev7EzjFvN9bwXywYVrm2zZGvjrLZRG"],
     "output_cmp": "txcreatedata_seq0.hex",
     "description": "Creates a new transaction with one input with sequence number (+whitespace) and one address output"
   },
@@ -668,7 +668,7 @@
     ["-json",
      "-create",
      "in=5897de6bd6027a475eadd57019d4e6872c396d0716c4875a5f1a6fcfdf385c1f:0:4294967293",
-     "outaddr=0.18:MyUGVwiPwomjPJwBBud1pxnmNp73dKB9s1"],
+     "outaddr=0.18:k74Sev7EzjFvN9bwXywYVrm2zZGvjrLZRG"],
     "output_cmp": "txcreatedata_seq0.json",
     "description": "Creates a new transaction with one input with sequence number and one address output (output in json)"
   },

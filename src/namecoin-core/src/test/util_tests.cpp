@@ -1506,7 +1506,7 @@ BOOST_AUTO_TEST_CASE(message_sign)
 {
     const std::array<unsigned char, 32> privkey_bytes = {
         // just some random data
-        // derived address from this private key: Mzmo9u8xMCN7s3QSQ76s91npTE2P1CAQdw
+        // derived address from this private key: k8MyJsXoQ7rJqt5CkBRPoum64yCG6UeLyq
         0xD9, 0x7F, 0x51, 0x08, 0xF1, 0x1C, 0xDA, 0x6E,
         0xEE, 0xBA, 0xAA, 0x42, 0x0F, 0xEF, 0x07, 0x26,
         0xB1, 0xF8, 0x98, 0x06, 0x0B, 0x98, 0x48, 0x9F,
@@ -1549,47 +1549,47 @@ BOOST_AUTO_TEST_CASE(message_verify)
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "6PnVHjcpv2C9TZajr6DA1XkcZCpXBCNDub",
+            "JTvapzZUDS6RzZmLagCiZHvDSLYpVwUKpg",
             "signature should be irrelevant",
             "message too"),
         MessageVerificationResult::ERR_ADDRESS_NO_KEY);
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "NFQxPTqwzdFzHzdiLJtMRjyTTysyjBG6zV",
+            "kP18YSEo3YkBGqJUgPCt6dwj5j3rq2aAyn",
             "invalid signature, not in base64 encoding",
             "message should be irrelevant"),
         MessageVerificationResult::ERR_MALFORMED_SIGNATURE);
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "NFQxPTqwzdFzHzdiLJtMRjyTTysyjBG6zV",
+            "kP18YSEo3YkBGqJUgPCt6dwj5j3rq2aAyn",
             "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
             "message should be irrelevant"),
         MessageVerificationResult::ERR_PUBKEY_NOT_RECOVERED);
 
-    /* For the signatures, we use N4sm2FCx896aRjtzpex7rrFbRFpnrcvGYr as the
+    /* For the signatures, we use kCTwBDboB4amQaZmAjGeXkDs2zzg12PATn as the
        signing address.  The corresponding private key is
-       TdaRhYXbedL5g81EJA7bLMgfQDUwdfvi9qxcN4BMsZRPi6uAc7kb.
+       F4Hq6pu8mZTPr8swHiZgfZeGFHQVg6svKJ1XoSjK8tMtmy5xR4NQ.
        The signatures are for MESSAGE_MAGIC "MarsX Signed Message:\n".  */
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "Mzmo9u8xMCN7s3QSQ76s91npTE2P1CAQdw",
+            "k8MyJsXoQ7rJqt5CkBRPoum64yCG6UeLyq",
             "IB45dwTxClrM2DFEW4eW5lpe9HJA7gZqbwHyCvMdNGaML6qgjyfpdA4Vou6eIBO0DzIrEq8ztBnW8ytfRU7yWjA=",
             "I never signed this"),
         MessageVerificationResult::ERR_NOT_SIGNED);
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "N4sm2FCx896aRjtzpex7rrFbRFpnrcvGYr",
+            "kCTwBDboB4amQaZmAjGeXkDs2zzg12PATn",
             "IKoqsxvtHgWob6lfHMWAIxvpTcZiyR3NB6MXZUDidlqNAe6J0wETXKiLnBhnArkvaH7/QREuMFN/c6w/4I9Io3U=",
             "Trust no one"),
         MessageVerificationResult::OK);
 
     BOOST_CHECK_EQUAL(
         MessageVerify(
-            "N4sm2FCx896aRjtzpex7rrFbRFpnrcvGYr",
+            "kCTwBDboB4amQaZmAjGeXkDs2zzg12PATn",
             "IK0KkAKpHtmJu+qgpgPWqzDRVakIlEHmylJcMKL79xhhZ/ZTa5bzWsSNP5OpG25JwUc+WkA+Bwesb7nqVW6/yzc=",
             "Trust me"),
         MessageVerificationResult::OK);
