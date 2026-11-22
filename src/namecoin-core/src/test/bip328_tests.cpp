@@ -35,7 +35,7 @@ BOOST_AUTO_TEST_CASE(valid_keys)
                 "02F9308A019258C31049344F85F89D5229B531C845836F99B08601F113BCE036F9"
             },
             .expected_aggregate_pubkey = "0354240c76b8f2999143301a99c7f721ee57eee0bce401df3afeaa9ae218c70f23",
-            .expected_aggregate_xpub = "xpub661MyMwAqRbcFt6tk3uaczE1y6EvM1TqXvawXcYmFEWijEM4PDBnuCXwwXEKGEouzXE6QLLRxjatMcLLzJ5LV5Nib1BN7vJg6yp45yHHRbm"
+            .expected_aggregate_xpub = "MpubBLHVnqToDZrYrUJR8kduQTLAzCW9u2hVu9hb74W8gsqjn6hJhtRnQP7ss2X4Mj4Xa489PeH4d5g8sEmLNCbSjar5H2rXhPWyxKJU6VkYw2P"
         },
         // Test vector 1
         {
@@ -45,7 +45,7 @@ BOOST_AUTO_TEST_CASE(valid_keys)
                 "023590A94E768F8E1815C2F24B4D80A8E3149316C3518CE7B7AD338368D038CA66"
             },
             .expected_aggregate_pubkey = "0290539eede565f5d054f32cc0c220126889ed1e5d193baf15aef344fe59d4610c",
-            .expected_aggregate_xpub = "xpub661MyMwAqRbcFt6tk3uaczE1y6EvM1TqXvawXcYmFEWijEM4PDBnuCXwwVk5TFJk8Tw5WAdV3DhrGfbFA216sE9BsQQiSFTdudkETnKdg8k"
+            .expected_aggregate_xpub = "MpubBLHVnqToDZrYrUJR8kduQTLAzCW9u2hVu9hb74W8gsqjn6hJhtRnQP7ss12pYjZMhzq8VUa7hZo6nJ2EXvXD7jcYZS5t1ifwkyEeUHfdqdp"
         },
         // Test vector 2
         {
@@ -56,7 +56,7 @@ BOOST_AUTO_TEST_CASE(valid_keys)
                 "03935F972DA013F80AE011890FA89B67A27B7BE6CCB24D3274D18B2D4067F261A9"
             },
             .expected_aggregate_pubkey = "022479f134cdb266141dab1a023cbba30a870f8995b95a91fc8464e56a7d41f8ea",
-            .expected_aggregate_xpub = "xpub661MyMwAqRbcFt6tk3uaczE1y6EvM1TqXvawXcYmFEWijEM4PDBnuCXwwUvaZYpysLX4wN59tjwU5pBuDjNrPEJbfxjLwn7ruzbXTcUTHkZ"
+            .expected_aggregate_xpub = "MpubBLHVnqToDZrYrUJR8kduQTLAzCW9u2hVu9hb74W8gsqjn6hJhtRnQP7srzDKf35bSsR7vg1nZ62ibSctbdtxdjmxMzQWXFLAmL5wU8BaULV"
         }
     };
 
