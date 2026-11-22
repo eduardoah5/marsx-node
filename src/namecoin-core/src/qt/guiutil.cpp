@@ -605,7 +605,7 @@ fs::path static GetAutostartFilePath()
     ChainType chain = gArgs.GetChainType();
     if (chain == ChainType::MAIN)
         return GetAutostartDir() / "marsx.desktop";
-    return GetAutostartDir() / fs::u8path(strprintf("namecoin-%s.desktop", ChainTypeToString(chain)));
+    return GetAutostartDir() / fs::u8path(strprintf("marsx-%s.desktop", ChainTypeToString(chain)));
 }
 
 bool GetStartOnSystemStartup()
