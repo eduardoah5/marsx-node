@@ -45,6 +45,11 @@ def merkle_root(coinbase_txid: bytes, branch):
     return root
 
 
+def flip32(data: bytes) -> bytes:
+    """Undo the per-word swap cgminer applies to the mining.notify prevhash."""
+    return b"".join(data[i:i + 4][::-1] for i in range(0, len(data), 4))
+
+
 class Client:
     def __init__(self, host, port, worker, password):
         self.worker = worker
@@ -118,7 +123,9 @@ class Client:
         extranonce2 = (1).to_bytes(self.extranonce2_size, "big")
         coinbase = bytes.fromhex(coinb1) + self.extranonce1 + extranonce2 + bytes.fromhex(coinb2)
         root = merkle_root(dsha256(coinbase), [bytes.fromhex(part) for part in branch])
-        prev = bytes.fromhex(prevhash)[::-1]
+        # Notify prevhash is eight display words reversed. flip32 of that is
+        # the internal prevhash that goes in the hashed header.
+        prev = flip32(bytes.fromhex(prevhash))
         version_i = int(version, 16)
         nbits_i = int(nbits, 16)
         ntime_i = int(ntime, 16)

@@ -39,6 +39,29 @@ def hash_to_int(internal: bytes) -> int:
     return int.from_bytes(internal, "little")
 
 
+def flip32(data: bytes) -> bytes:
+    """Byte-swap each 4-byte word. cgminer flip80/flip32 does this to the header."""
+    if len(data) % 4:
+        raise ValueError("length must be a multiple of 4")
+    return b"".join(data[i:i + 4][::-1] for i in range(0, len(data), 4))
+
+
+def stratum_prevhash(display_hex: str) -> str:
+    """Prevhash for mining.notify.
+
+    getblocktemplate gives the hash in display order. cgminer copies the notify
+    hex into the work header and hashes flip32 of that header. Sending the
+    eight display words in reverse order makes that flip land on the internal
+    (consensus) prevhash. A full 32-byte reversal does not: the miner would
+    hash a different header from the one this bridge rebuilds.
+    """
+    raw = bytes.fromhex(display_hex)
+    if len(raw) != 32:
+        raise ValueError("prevhash must be 32 bytes")
+    words = [raw[i:i + 4] for i in range(0, 32, 4)]
+    return b"".join(reversed(words)).hex()
+
+
 def ser_varint(n: int) -> bytes:
     if n < 0xFD:
         return bytes([n])
@@ -220,9 +243,11 @@ class Job:
             index //= 2
         return branch
 
-    def header(self, merkle: bytes, ntime: int, nonce: int) -> bytes:
+    def header(self, merkle: bytes, ntime: int, nonce: int, version: int = None) -> bytes:
+        # Consensus order. This is the header after the miner's flip32, not the
+        # bytes stored in cgminer's work->data.
         return (
-            struct.pack("<I", self.version)
+            struct.pack("<I", self.version if version is None else version)
             + self.prevhash
             + merkle
             + struct.pack("<I", ntime)
@@ -246,6 +271,7 @@ class Bridge:
         self.payout_script = b""
         self.shares = []
         self.blocks = []
+        self.debug = False
 
     def log_line(self, text):
         stamp = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -297,7 +323,7 @@ class Bridge:
             if session in self.sessions:
                 self.sessions.remove(session)
 
-    def submit(self, session, worker, job_id, extranonce2_hex, ntime_hex, nonce_hex):
+    def submit(self, session, worker, job_id, extranonce2_hex, ntime_hex, nonce_hex, version_hex=None):
         with self.lock:
             job = self.jobs.get(job_id)
         if job is None:
@@ -305,21 +331,33 @@ class Bridge:
             return False
         try:
             extranonce2 = bytes.fromhex(extranonce2_hex)
-            ntime = int(ntime_hex, 16)
-            nonce = int(nonce_hex, 16)
+            ntime = int(ntime_hex, 16) & 0xFFFFFFFF
+            nonce = int(nonce_hex, 16) & 0xFFFFFFFF
+            version = job.version if version_hex is None else int(version_hex, 16) & 0xFFFFFFFF
         except ValueError:
             self.log_line(f"SHARE rejected worker={worker} reason=malformed")
             return False
         if len(extranonce2) != EXTRANONCE2_SIZE:
             self.log_line(f"SHARE rejected worker={worker} reason=extranonce2-size")
             return False
+        mask = getattr(session, "version_mask", 0)
+        if version_hex is not None and (version ^ job.version) & ~mask:
+            self.log_line(f"SHARE rejected worker={worker} reason=version job={job_id}")
+            return False
         _raw, witness_tx, txid = job.coinbase(session.extranonce1, extranonce2)
         merkle = job.merkle_root(txid)
-        header = job.header(merkle, ntime, nonce)
+        header = job.header(merkle, ntime, nonce, version)
         digest = dsha256(header)
         value = hash_to_int(digest)
         if value > self.share_target:
-            self.log_line(f"SHARE rejected worker={worker} reason=low-hash job={job_id}")
+            if self.debug:
+                self.log_line(
+                    f"SHARE rejected worker={worker} reason=low-hash job={job_id} "
+                    f"hash={digest[::-1].hex()} target={self.share_target:064x} "
+                    f"header={header.hex()}"
+                )
+            else:
+                self.log_line(f"SHARE rejected worker={worker} reason=low-hash job={job_id}")
             return False
         block_hex = header.hex() + ser_varint(1 + len(job.tx_data)).hex() + witness_tx.hex()
         for raw_tx in job.tx_data:
@@ -365,6 +403,7 @@ class Session:
         self.extranonce1 = os.urandom(4)
         self.worker = None
         self.authorized = False
+        self.version_mask = 0
         self.lock = threading.Lock()
 
     def send(self, payload):
@@ -375,15 +414,18 @@ class Session:
     def send_job(self, job: Job, clean: bool):
         coinb1, coinb2 = job.coinb1_coinb2(self.extranonce1)
         branch = [part.hex() for part in job.merkle_branch()]
-        # prevhash, version, nbits and ntime are the usual stratum hex:
-        # prevhash is RPC display order (the miner reverses it into the header);
-        # the 32-bit fields are the integer in big-endian hex (the miner swab32s them).
+        # version, nbits and ntime are the integer in big-endian hex. cgminer
+        # hex2bins them into work->data and flip32s each word before hashing,
+        # which is the little-endian consensus field. prevhash is the eight
+        # display words reversed (see stratum_prevhash). Merkle branches stay
+        # in internal order: the miner flip32s the finished root, and the
+        # same flip on the way into SHA-256 puts the internal root back.
         self.send({
             "id": None,
             "method": "mining.notify",
             "params": [
                 job.job_id,
-                job.prevhash_hex,
+                stratum_prevhash(job.prevhash_hex),
                 coinb1.hex(),
                 coinb2.hex(),
                 branch,
@@ -451,17 +493,49 @@ class Session:
                 self.send({"id": mid, "result": False, "error": [20, "bad params", None]})
                 return
             worker, job_id, extranonce2, ntime, nonce = params[:5]
-            ok = self.bridge.submit(self, str(worker), str(job_id), str(extranonce2), str(ntime), str(nonce))
+            version = params[5] if len(params) > 5 else None
+            ok = self.bridge.submit(
+                self, str(worker), str(job_id), str(extranonce2), str(ntime), str(nonce),
+                None if version is None else str(version),
+            )
             if ok:
                 self.send({"id": mid, "result": True, "error": None})
             else:
                 self.send({"id": mid, "result": False, "error": [23, "low difficulty share", None]})
             return
-        if method in ("mining.configure", "mining.suggest_difficulty", "mining.extranonce.subscribe"):
+        if method == "mining.configure":
+            self.send({"id": mid, "result": self._configure(params), "error": None})
+            return
+        if method in ("mining.suggest_difficulty", "mining.extranonce.subscribe"):
             self.send({"id": mid, "result": True, "error": None})
             return
         if method:
             self.send({"id": mid, "result": None, "error": [20, f"unknown method {method}", None]})
+
+    def _configure(self, params):
+        """Answer mining.configure. Version rolling is BIP 320 bits 13..28."""
+        extensions = params[0] if params else []
+        options = params[1] if len(params) > 1 and isinstance(params[1], dict) else {}
+        result = {}
+        if "version-rolling" in extensions:
+            try:
+                requested = int(str(options.get("version-rolling.mask", "1fffe000")), 16)
+            except ValueError:
+                requested = 0
+            # Bits 13 through 28. Bit 29 is the version-bit prefix and stays put.
+            mask = requested & 0x1FFFE000
+            if mask:
+                self.version_mask = mask
+                result["version-rolling"] = True
+                result["version-rolling.mask"] = f"{mask:08x}"
+                self.bridge.log_line(
+                    f"CONFIGURE worker={self.worker or self.address[0]} version-rolling mask={mask:08x}"
+                )
+            else:
+                result["version-rolling"] = False
+        if "subscribe-extranonce" in extensions:
+            result["subscribe-extranonce"] = False
+        return result
 
 
 class Handler(socketserver.BaseRequestHandler):
@@ -497,13 +571,17 @@ def main():
     rpc = Rpc(url, cfg["rpc_user"], cfg["rpc_password"])
     log_path = cfg.get("log")
     bridge = Bridge(rpc, cfg["payout_address"], float(cfg["share_difficulty"]), log_path)
+    bridge.debug = bool(cfg.get("debug", False))
     bridge.load_payout()
     bridge.refresh_job("startup")
     server = Server((cfg.get("stratum_bind", "0.0.0.0"), port), bridge)
     refresher = threading.Thread(target=_refresh_loop, args=(bridge, float(cfg.get("refresh_seconds", 30))), daemon=True)
     refresher.start()
     bind = cfg.get("stratum_bind", "0.0.0.0")
-    bridge.log_line(f"LISTEN stratum={bind}:{port} difficulty={bridge.share_difficulty} rpc={rpc_port}")
+    bridge.log_line(
+        f"LISTEN stratum={bind}:{port} difficulty={bridge.share_difficulty} "
+        f"rpc={rpc_port} debug={'yes' if bridge.debug else 'no'}"
+    )
     try:
         server.serve_forever()
     except KeyboardInterrupt:

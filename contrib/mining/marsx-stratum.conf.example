@@ -8,5 +8,6 @@
   "stratum_port": 3433,
   "share_difficulty": 16384,
   "refresh_seconds": 30,
-  "log": "marsx-stratum.log"
+  "log": "marsx-stratum.log",
+  "debug": false
 }
