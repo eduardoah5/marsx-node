@@ -174,12 +174,20 @@ public:
         // is a reserved backup domain owned by Eduardo and is not a seed.
         vSeeds.emplace_back("seed.marsx2051.com.");
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,52);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,13);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,180);
-        /* FIXME: Update these below.  */
-        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x88, 0xB2, 0x1E};
-        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x88, 0xAD, 0xE4};
+        // Legacy Base58, chosen before block 1. Not Bitcoin (0/5/128),
+        // Litecoin (48/50/176), Namecoin (52/13/180), Dogecoin (30/22/158),
+        // Bitcoin Cash (0/5/128), or Dash (76/16/204).
+        // 0x6b is unused as a pub, script, or WIF version in the public
+        // coin-prefix tables. Every pubkey address starts with k.
+        // 0x2b script addresses start with J. 0x5f WIF starts with 4
+        // uncompressed and F compressed.
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,0x6b);
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,0x2b);
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,0x5f);
+        // Stable Base58 prefixes Mpub / Mprv. Not a SLIP-0132 version
+        // (xpub/ypub/zpub/tpub and the Litecoin/Vertcoin/Syscoin entries).
+        base58Prefixes[EXT_PUBLIC_KEY] = {0x01, 0xb0, 0xff, 0xe4};
+        base58Prefixes[EXT_SECRET_KEY] = {0x01, 0xb0, 0xfb, 0xab};
 
         // Mainnet addresses are Bech32/Bech32m and start with marsx1.
         // The other networks are tmarsx, t4marsx, smarsx, and rmarsx.
@@ -289,12 +297,14 @@ public:
         // Testnet DNS seed. The hostname still needs a DNS record and a running seeder.
         vSeeds.emplace_back("testnet-seed.marsx2051.com.");
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239);
-        /* FIXME: Update these below.  */
-        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
-        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
+        // Not Bitcoin testnet 111/196/239 or tpub/tprv. Pubkey addresses
+        // start with W, script addresses with h. WIF starts with 4
+        // uncompressed and G compressed. Extended keys are tmxb / tmxv.
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,0x49);
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,0x64);
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,0x66);
+        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x34, 0x79, 0x42};
+        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x34, 0x79, 0xc6};
 
         // Testnet (the "test" chain) addresses start with tmarsx1.
         // Eduardo confirmed this HRP on 22 October 2026.
@@ -399,11 +409,12 @@ public:
         // a DNS record and a running seeder.
         vSeeds.emplace_back("testnet-seed.marsx2051.com.");
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239);
-        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
-        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
+        // Same legacy versions as testnet. Not Bitcoin testnet 111/196/239.
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,0x49);
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,0x64);
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,0x66);
+        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x34, 0x79, 0x42};
+        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x34, 0x79, 0xc6};
 
         // Testnet4 addresses start with t4marsx1.
         // Eduardo confirmed this HRP on 22 October 2026.
