@@ -674,10 +674,18 @@ class FullBlockTest(BitcoinTestFramework):
         b54.solve()
         self.send_blocks([b54], False, force_send=True, reject_reason='time-too-old', reconnect=True)
 
-        # valid timestamp
+        self.log.info("Reject a block timestamp that does not move past its parent")
         self.move_tip(53)
+        b55_stuck = self.next_block("55stuck")
+        b55_stuck.nTime = self.blocks[53].nTime
+        b55_stuck.solve()
+        self.send_blocks([b55_stuck], False, force_send=True, reject_reason='time-not-monotonic', reconnect=True)
+
+        # valid timestamp: strictly later than the parent
+        self.move_tip(53)
+        parent_time = self.tip.nTime
         b55 = self.next_block(55, spend=out[15])
-        self.update_block(55, [], nTime=b35.nTime)
+        self.update_block(55, [], nTime=parent_time + 1)
         self.send_blocks([b55], True)
         self.save_spendable_output()
 

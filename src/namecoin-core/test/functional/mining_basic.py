@@ -221,8 +221,11 @@ class MiningTest(BitcoinTestFramework):
         self.generate(self.wallet, 1, sync_fun=self.no_op)
         assert_equal(node.getblock(node.getbestblockhash())['time'], t + MAX_FUTURE_BLOCK_TIME)
 
-        self.log.info("First block template of retarget period can't use wall clock time")
-        self.nodes[0].setmocktime(t)
+        self.log.info("First block template cannot stamp at or before its parent")
+        # Rewinding under the parent leaves the next legal stamp in the future
+        # and getblocktemplate cannot build a block the node would accept.
+        # Sit the clock on the parent so parent+1 is legal.
+        self.nodes[0].setmocktime(t + MAX_FUTURE_BLOCK_TIME)
         # The template will have an adjusted timestamp, which we then modify
         tmpl = node.getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)
         assert_greater_than_or_equal(tmpl['curtime'], t + MAX_FUTURE_BLOCK_TIME - MAX_TIMEWARP)
@@ -254,9 +257,16 @@ class MiningTest(BitcoinTestFramework):
         bad_block.solve()
         assert_raises_rpc_error(-25, 'time-timewarp-attack', lambda: node.submitheader(hexdata=CBlockHeader(bad_block).serialize().hex()))
 
+        # BIP94 still allows a stamp MAX_TIMEWARP before the parent on this
+        # boundary. The monotonic rule does not: the stamp has to move forward.
         bad_block.nTime = t + MAX_FUTURE_BLOCK_TIME - MAX_TIMEWARP
         bad_block.solve()
-        node.submitheader(hexdata=CBlockHeader(bad_block).serialize().hex())
+        assert_raises_rpc_error(-25, 'time-not-monotonic', lambda: node.submitheader(hexdata=CBlockHeader(bad_block).serialize().hex()))
+
+        ok_block = copy.deepcopy(block)
+        ok_block.nTime = t + MAX_FUTURE_BLOCK_TIME + 1
+        ok_block.solve()
+        node.submitheader(hexdata=CBlockHeader(ok_block).serialize().hex())
 
     def test_pruning(self):
         self.log.info("Test that submitblock stores previously pruned block")

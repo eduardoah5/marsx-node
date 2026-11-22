@@ -4166,12 +4166,14 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
     if (block.nBits != GetNextWorkRequired(pindexPrev, &block, consensusParams))
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-diffbits", "incorrect proof of work");
 
-    // Check timestamp against prev
+    // Check timestamp against the median of the previous 11 blocks.
     if (block.GetBlockTime() <= pindexPrev->GetMedianTimePast())
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "time-too-old", "block's timestamp is too early");
 
-    // Testnet4 and regtest only: Check timestamp against prev for difficulty-adjustment
-    // blocks to prevent timewarp attacks (see https://github.com/bitcoin/bitcoin/pull/15482).
+    // Testnet4 and regtest only: the historical BIP94 bound on retarget
+    // boundaries. The monotonic rule below is stricter on every block, so
+    // this fires only when a caller still has BIP94 enabled and the stamp
+    // is early enough to trip it first.
     if (consensusParams.enforce_BIP94) {
         // Check timestamp for the first block of each difficulty adjustment
         // interval, except the genesis block.
@@ -4181,6 +4183,15 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
             }
         }
     }
+
+    // Timestamps move strictly forward. ASERT prices the next block from the
+    // parent stamp, so a miner who could jump ahead and then stamp back at
+    // the median would lower the target without spending the time. Requiring
+    // nTime > parent nTime makes that sawtooth invalid: a future stamp has to
+    // be lived with, and the two-hour acceptance window caps how far ahead
+    // one stamp can go.
+    if (block.GetBlockTime() <= pindexPrev->GetBlockTime())
+        return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "time-not-monotonic", "block's timestamp must be strictly later than its parent");
 
     // Check timestamp
     if (block.Time() > NodeClock::now() + std::chrono::seconds{MAX_FUTURE_BLOCK_TIME}) {
