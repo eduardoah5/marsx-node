@@ -1,6 +1,6 @@
 # MarsX specification
 
-Status: **pre-alpha, skeleton only.** This document is the settled MarsX spec in one place. It is a design record. It is not an implementation, and this repository does not contain Bitcoin Core source.
+Status: **pre-alpha, skeleton only.** This document is the settled MarsX spec in one place. It is a design record. The node source is in [`src/namecoin-core/`](../src/namecoin-core/).
 
 MarsX is a planned fork of the current stable Bitcoin Core release. Binaries, paths, and the user agent are:
 
@@ -175,7 +175,7 @@ A proposal contains all of the following:
 | 4 | 17.5% |
 | 5 | 20% |
 
-The quorum starts at 10% of staked coins in era 1 and rises by 2.5 percentage points each era, up to 20%. The standard approval vote uses this quorum. The coin-stake force vote uses it as well (see [Activation signaling](#activation-signaling)). A qualification vote uses a separate flat 10% in every era, described below. The era scale and that flat figure are equal in era 1. From era 2 the approval and force quorums are higher. The text above assigns the era scale only to the standard approval vote and the force vote, so the flat qualification quorum does not contradict it.
+The quorum starts at 10% of staked coins in era 1 and rises by 2.5 percentage points each era, up to 20%. The standard approval vote uses this quorum. A qualification vote uses a separate flat 10% in every era, described below. The era scale and that flat figure are equal in era 1. From era 2 the approval quorum is higher. The text above assigns the era scale only to the standard approval vote, so the flat qualification quorum does not contradict it.
 
 **Qualification.** A qualification vote passes at 51% of the staked coins that vote. Confirmed 23 October 2026, it also requires a quorum of 10% of all staked coins participating. Participation is a share of the total staked supply. The 51% pass threshold stays a share of the staked coins that vote. If fewer than 10% of all staked coins participate, the qualification vote fails, whatever the yes/no split among the coins that voted. The 10% quorum is flat. It does not rise with the era. On the security fast track the qualification window is 96 blocks (24 hours, 40 minutes). That stage uses this same 51% rule, so the same flat 10% quorum applies there. The fast-track approval stage is a separate 70% vote and is unchanged.
 
@@ -196,19 +196,18 @@ The four stages total 772 blocks (8 days, 6 hours, 21 minutes, 40 seconds). The 
 
 ## Delivery
 
-When a proposal passes, operators receive the software change by downloading and upgrading to the release themselves, after they see the vote result. Confirmed 23 October 2026. There is no auto-update. The vote does not ship a binary, flip a remote flag, or switch a running node onto the new code by itself. The release hash in the proposal is the release they upgrade to.
+When a proposal passes, it does not update nodes. Operators choose to download and upgrade to the release themselves, after they see the vote result. Confirmed 23 October 2026. There is no auto-update. The vote does not ship a binary, flip a remote flag, or switch a running node onto the new code by itself. The release hash in the proposal is the release they upgrade to.
 
-The activation rules in the next section stay as confirmed: version-bit signaling after the exit window, the coin-stake fallback, the 192-block wait, and the 672-block grace. Whether "no automatic activation" only means there is no auto-update, or whether it also replaces version-bit activation of the consensus rule inside the upgraded software, is open for Eduardo. See [Open questions](#open-questions).
+Stake votes approve a proposal and never force activation. Activation always requires miner signaling at the threshold, in the next section (whitepaper section 10).
 
 ## Activation signaling
 
-Soft forks activate by version-bit signaling after the exit window. Manual delivery, above, does not remove this path.
+Soft forks activate by stock BIP9 miner signaling after the exit window (whitepaper section 10). Manual delivery, above, puts the release in operators' hands. Stake votes approve a proposal and never force activation. Activation always requires miner signaling at the threshold. No stake vote can enforce a rule over miners who have not signaled.
 
-- The signaling window is 1,344 blocks (14 days, 9 hours, 20 minutes), confirmed. If at least 1,076 blocks in that window signal (80% of 1,344, rounded up from 1,075.2), the soft fork activates. Regtest uses 116 of 144.
-- If the signaled share is in the 50%–79.9% band, a coin-stake fallback opens. The fallback uses the same proposal and the same release hash. It waits 192 blocks (2 days, 1 hour, 20 minutes). That wait is confirmed (whitepaper §9.8). It then holds a 100-block force vote. The force vote passes at 80% of the staked coins that vote and uses the standard quorum. If it passes, a grace period of 672 blocks (7 days, 4 hours, 40 minutes) runs and the change then becomes mandatory. That grace is confirmed (whitepaper §9.8). If it fails, the old rules stay in force and a cooldown of 480 blocks (5 days, 3 hours, 20 minutes) applies. That cooldown is confirmed.
-- If the signaled share is under 50%, there is no fallback. The old rules keep running, and there is no penalty.
-
-The 192-block wait (2 days, 1 hour, 20 minutes) after a 50%–79.9% signaling window is confirmed. The 672-block grace (7 days, 4 hours, 40 minutes) after a passed force vote is confirmed. The cooldown after a failed vote is 480 blocks (5 days, 3 hours, 20 minutes) and is confirmed. Chain-split risk of a mandatory activation is unresolved. Whether manual delivery replaces version-bit activation inside the upgraded software is unresolved. See [Open questions](#open-questions).
+- The signaling window is 1,344 blocks (14 days, 9 hours, 20 minutes), confirmed. If at least 1,076 blocks in that window signal (80% of 1,344, rounded up from 1,075.2), the deployment moves to locked_in and then to active. Regtest uses 116 of 144.
+- The BIP9 states are defined, started, locked_in, active, and failed.
+- Signaling uses the standard BIP9 version. The top bits are `0x20000000`. The signal bits are 0 through 28. The testdummy deployment uses bit 13.
+- A failed deployment leaves the proposal approved but inactive. The old rules keep running, and there is no penalty. Holders can resubmit after the cooldown in whitepaper section 9.3, which is 480 blocks (5 days, 3 hours, 20 minutes). See [Governance](#governance). Operators can ship a new deployment.
 
 ## Payments and Lightning
 
@@ -236,6 +235,7 @@ The following are locked forever and are outside governance changes:
 5. **Concurrent proposals.** A limit of 5 concurrent proposals has been suggested and is not settled. There is no per-person cap and no council. Each live proposal locks its own deposit (confirmed 23 October 2026).
 6. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
 7. **Rented hash power.** A solo SHA-256 chain is exposed to rented-hashpower 51% attacks. One S9 is a small fraction of the public SHA-256 market, so a short rental can outwork the chain. That exposure is accepted with this design.
-8. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
+8. **Forced activation.** Resolved: miner-only activation (whitepaper section 10). A stake vote approves a proposal and never forces activation. Activation requires miner signaling at the BIP9 threshold, 1,076 of 1,344 (80%; regtest 116 of 144). A failed deployment leaves the proposal approved but inactive. See [Activation signaling](#activation-signaling).
 9. **Deposit after issuance ends, and the height-850,000 bonus.** The amount during reward blocks and the unlock after the 480-block cooldown are confirmed (23 October 2026). The deposit equals one block subsidy at the submission height: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5. It stays locked through the vote and unlocks only after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the vote's end, and it is returned whether the proposal passes or fails. Still open: after height 850,000 the block subsidy is 0, so the deposit would be 0 — what applies then (for example the last era-5 reward, or a fixed floor). Also open: at exactly height 850,000 the block pays the era-5 subsidy plus the 9.72080 bonus; does that bonus count as part of one block reward for a proposal submitted at that height?
-10. **Manual upgrade and version-bit activation.** Confirmed 23 October 2026: a passed proposal reaches operators by a manual download and upgrade. There is no auto-update, and the vote does not flip a remote flag. Still open for Eduardo: whether "no automatic activation" only forbids an auto-update, or whether it also replaces version-bit activation of the consensus rule inside the upgraded software. Until that is settled, BIP9 version-bit signaling, the coin-stake fallback, the 192-block wait (2 days, 1 hour, 20 minutes), and the 672-block grace (7 days, 4 hours, 40 minutes) stay as confirmed.
+10. **Manual upgrade and version-bit activation.** Confirmed 23 October 2026: a passed proposal reaches operators by a manual download and upgrade. There is no auto-update, and the vote does not flip a remote flag. Resolved: version-bit activation stays, as stock BIP9 miner signaling (whitepaper section 10). See [Activation signaling](#activation-signaling).
+11. **Long-stalled approved proposals.** Whether a long-stalled approved proposal should expire.
