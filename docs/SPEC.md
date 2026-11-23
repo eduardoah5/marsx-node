@@ -1,6 +1,6 @@
 # MarsX specification
 
-Status: **pre-alpha, skeleton only.** This document is the settled MarsX spec in one place. It is a design record. The node source is in [`src/namecoin-core/`](../src/namecoin-core/).
+Status: **pre-alpha.** This document is the settled MarsX spec in one place. It is a design record. This repository contains the node source under [`src/namecoin-core/`](../src/namecoin-core/).
 
 MarsX is a planned fork of the current stable Bitcoin Core release. Binaries, paths, and the user agent are:
 
@@ -151,9 +151,9 @@ Who runs the first nodes is Satoshi-style, exactly one node at launch (confirmed
 
 ## Governance
 
-Staking is a lock transaction. Voting weight is 1 coin = 1 vote. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 960 blocks (10 days, 6 hours, 40 minutes). Unstaking takes effect after a delay of 96 blocks (24 hours, 40 minutes). Vote weight is snapshotted at the start of the notice period for that proposal.
+Staking is a lock transaction. Voting weight is 1 coin = 1 vote. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 960 blocks (10 days, 6 hours, 40 minutes). Unstaking takes effect after a delay of 96 blocks (24 hours, 40 minutes), except coins locked by a proposal snapshot. Vote weight is snapshotted at the start of the notice period for that proposal.
 
-There is no council and no per-person cap on submissions. Submitting a proposal requires a coin deposit, confirmed 23 October 2026. This reverses the 22 October 2026 decision that the deposit was none (`f7e2cad339`). The deposit stays locked while the proposal is live and is returned whether the proposal passes or fails. It is the spam limit, in place of a hard ban of one entry per person. A person may submit more than one proposal by locking a deposit for each. The deposit equals one block subsidy at the submission height, confirmed 23 October 2026. It scales with issuance: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5, the same schedule as `GetBlockSubsidy` on reward blocks. The coins stay locked through the vote and unlock only after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the vote's end, not when the vote ends. After height 850,000 the subsidy is 0, so a literal reading would make the deposit 0. What applies then, and whether the 9.72080 bonus at height 850,000 counts as one block reward for a submission at exactly that height, are open. See [Open questions](#open-questions). A suggested cap of 5 concurrent proposals is unresolved.
+There is no council and no per-person cap on submissions. Submitting a proposal requires a coin deposit, confirmed 23 October 2026. This reverses the 22 October 2026 decision that the deposit was none (`f7e2cad339`). The deposit stays locked while the proposal is live and is returned whether the proposal passes or fails. It is the spam limit, in place of a hard ban of one entry per person. A person may submit more than one proposal by locking a deposit for each. The deposit equals one block subsidy at the submission height, confirmed 23 October 2026. It scales with issuance: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5, the same schedule as `GetBlockSubsidy` on reward blocks. The coins stay locked through the vote and unlock only after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the proposal's last vote, not when that vote ends. After height 850,000 the subsidy is 0, so a literal reading would make the deposit 0. What applies then, and whether the 9.72080 bonus at height 850,000 counts as one block reward for a submission at exactly that height, are open. See [Open questions](#open-questions). A suggested cap of 5 concurrent proposals is unresolved.
 
 A proposal contains all of the following:
 
@@ -163,7 +163,7 @@ A proposal contains all of the following:
 - the exact code change
 - the release hash
 
-**Standard path.** Notice lasts 192 blocks (2 days, 1 hour, 20 minutes). The approval vote lasts 100 blocks and passes at 80% of the staked coins that vote. A passing vote is followed by a 960-block exit window (10 days, 6 hours, 40 minutes). During the guardian period (64,128 blocks, which is 686 days, 13 hours, 20 minutes), a standard change passes at 95% of the staked coins that vote.
+**Standard path** (whitepaper section 9.3). Notice lasts 192 blocks (2 days, 1 hour, 20 minutes). The qualification vote lasts 96 blocks (24.67 hours). The approval vote lasts 100 blocks and passes at 80% of the staked coins that vote. From the snapshot at the start of notice to the close of the approval vote is 388 blocks. A passing vote is followed by a 960-block exit window (10 days, 6 hours, 40 minutes). During the guardian period (whitepaper section 9.5; 64,128 blocks, which is 686 days, 13 hours, 20 minutes), a standard change passes at 95% of the staked coins that vote.
 
 **Quorum.** Quorum is a share of all staked coins, separate from the share of coins that vote:
 
@@ -177,18 +177,18 @@ A proposal contains all of the following:
 
 The quorum starts at 10% of staked coins in era 1 and rises by 2.5 percentage points each era, up to 20%. The standard approval vote uses this quorum. A qualification vote uses a separate flat 10% in every era, described below. The era scale and that flat figure are equal in era 1. From era 2 the approval quorum is higher. The text above assigns the era scale only to the standard approval vote, so the flat qualification quorum does not contradict it.
 
-**Qualification.** A qualification vote passes at 51% of the staked coins that vote. Confirmed 23 October 2026, it also requires a quorum of 10% of all staked coins participating. Participation is a share of the total staked supply. The 51% pass threshold stays a share of the staked coins that vote. If fewer than 10% of all staked coins participate, the qualification vote fails, whatever the yes/no split among the coins that voted. The 10% quorum is flat. It does not rise with the era. On the security fast track the qualification window is 96 blocks (24 hours, 40 minutes). That stage uses this same 51% rule, so the same flat 10% quorum applies there. The fast-track approval stage is a separate 70% vote and is unchanged.
+**Qualification.** A qualification vote passes at 51% of the staked coins that vote. Confirmed 23 October 2026, it also requires a quorum of 10% of all staked coins participating. Participation is a share of the total staked supply. The 51% pass threshold stays a share of the staked coins that vote. If fewer than 10% of all staked coins participate, the qualification vote fails, whatever the yes/no split among the coins that voted. The 10% quorum is flat. It does not rise with the era. The qualification window is 96 blocks (24.67 hours) here and on the security fast track. That stage uses this same 51% rule, so the same flat 10% quorum applies there. The fast-track approval stage is a separate 70% vote and is unchanged.
 
-**Failed votes.** A failed vote expires. There is no penalty. The same proposal may be submitted again after a cooldown of 480 blocks (5 days, 3 hours, 20 minutes). That cooldown is confirmed (Eduardo, 22 October 2026). It replaces the earlier suggestion of no waiting period.
+**Failed votes.** A failed vote expires. There is no penalty. The only 480-block cooldown is the one after a failed vote: 480 blocks (5 days, 3 hours, 20 minutes). The same proposal may be submitted again after that cooldown. That cooldown is confirmed (Eduardo, 22 October 2026). It replaces the earlier suggestion of no waiting period.
 
 ### Security fast track
 
-The fast track applies only to an active exploit or a loss-of-funds fix. A fast-track proposal is not bundled with other changes.
+The fast track (whitepaper section 9.6) applies only to an active exploit or a loss-of-funds fix. A fast-track proposal is not bundled with other changes.
 
 | Stage | Length | Pass condition |
 | --- | --- | --- |
 | Notice | 192 blocks (2 days, 1 hour, 20 minutes) | — |
-| Qualification vote | 96 blocks (24 hours, 40 minutes) | 51% of staked coins voting, and at least 10% of all staked coins participating |
+| Qualification vote | 96 blocks (24.67 hours) | 51% of staked coins voting, and at least 10% of all staked coins participating |
 | Approval vote | 100 blocks (1 day, 1 hour, 41 minutes, 40 seconds) | 70% of staked coins voting |
 | Delay | 384 blocks (4 days, 2 hours, 40 minutes) | — |
 
@@ -207,7 +207,7 @@ Soft forks activate by stock BIP9 miner signaling after the exit window (whitepa
 - The signaling window is 1,344 blocks (14 days, 9 hours, 20 minutes), confirmed. If at least 1,076 blocks in that window signal (80% of 1,344, rounded up from 1,075.2), the deployment moves to locked_in and then to active. Regtest uses 116 of 144.
 - The BIP9 states are defined, started, locked_in, active, and failed.
 - Signaling uses the standard BIP9 version. The top bits are `0x20000000`. The signal bits are 0 through 28. The testdummy deployment uses bit 13.
-- A failed deployment leaves the proposal approved but inactive. The old rules keep running, and there is no penalty. Holders can resubmit after the cooldown in whitepaper section 9.3, which is 480 blocks (5 days, 3 hours, 20 minutes). See [Governance](#governance). Operators can ship a new deployment.
+- A failed deployment leaves the proposal approved but inactive. The old rules keep running, and there is no penalty. A passed-but-inactive proposal can be redeployed after one 1,344-block window past its BIP9 timeout. That redeploy is not subject to the governance cooldown. Operators can ship a new deployment.
 
 ## Payments and Lightning
 
@@ -235,7 +235,7 @@ The following are locked forever and are outside governance changes:
 5. **Concurrent proposals.** A limit of 5 concurrent proposals has been suggested and is not settled. There is no per-person cap and no council. Each live proposal locks its own deposit (confirmed 23 October 2026).
 6. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
 7. **Rented hash power.** A solo SHA-256 chain is exposed to rented-hashpower 51% attacks. One S9 is a small fraction of the public SHA-256 market, so a short rental can outwork the chain. That exposure is accepted with this design.
-8. **Forced activation.** Resolved: miner-only activation (whitepaper section 10). A stake vote approves a proposal and never forces activation. Activation requires miner signaling at the BIP9 threshold, 1,076 of 1,344 (80%; regtest 116 of 144). A failed deployment leaves the proposal approved but inactive. See [Activation signaling](#activation-signaling).
-9. **Deposit after issuance ends, and the height-850,000 bonus.** The amount during reward blocks and the unlock after the 480-block cooldown are confirmed (23 October 2026). The deposit equals one block subsidy at the submission height: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5. It stays locked through the vote and unlocks only after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the vote's end, and it is returned whether the proposal passes or fails. Still open: after height 850,000 the block subsidy is 0, so the deposit would be 0 — what applies then (for example the last era-5 reward, or a fixed floor). Also open: at exactly height 850,000 the block pays the era-5 subsidy plus the 9.72080 bonus; does that bonus count as part of one block reward for a proposal submitted at that height?
+8. **Forced activation.** Resolved: miner-only activation (whitepaper section 10). A stake vote approves a proposal and never forces activation. Activation requires miner signaling at the BIP9 threshold, 1,076 of 1,344 (80%; regtest 116 of 144). A failed deployment leaves the proposal approved but inactive. A passed-but-inactive proposal can be redeployed after one 1,344-block window past its BIP9 timeout and is not subject to the governance cooldown. See [Activation signaling](#activation-signaling).
+9. **Deposit after issuance ends, and the height-850,000 bonus.** The amount during reward blocks and the unlock after the 480-block cooldown are confirmed (23 October 2026). The deposit equals one block subsidy at the submission height: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5. It stays locked through the vote and unlocks only after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the proposal's last vote, and it is returned whether the proposal passes or fails. The only 480-block cooldown is the one after a failed vote. Still open: after height 850,000 the block subsidy is 0, so the deposit would be 0 — what applies then (for example the last era-5 reward, or a fixed floor). Also open: at exactly height 850,000 the block pays the era-5 subsidy plus the 9.72080 bonus; does that bonus count as part of one block reward for a proposal submitted at that height?
 10. **Manual upgrade and version-bit activation.** Confirmed 23 October 2026: a passed proposal reaches operators by a manual download and upgrade. There is no auto-update, and the vote does not flip a remote flag. Resolved: version-bit activation stays, as stock BIP9 miner signaling (whitepaper section 10). See [Activation signaling](#activation-signaling).
 11. **Long-stalled approved proposals.** Whether a long-stalled approved proposal should expire.
