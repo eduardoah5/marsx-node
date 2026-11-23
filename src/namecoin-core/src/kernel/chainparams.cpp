@@ -111,19 +111,22 @@ public:
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
         // Easiest target is difficulty 1. The opening block is harder: see
-        // nInitialBits. ASERT can fall this far if the chain stalls, and no
-        // further. One day behind schedule halves the difficulty.
+        // nInitialBits. The solvetime cap stops a stall from falling here in
+        // one gap. Repeated slow blocks can still reach this floor.
         consensus.powLimit = uint256{"00000000ffff0000000000000000000000000000000000000000000000000000"};
-        // Height 1. Compact 0x1a059070 is difficulty ~3,015,156: one 14 TH/s
-        // Antminer S9 expects a block in 925 seconds. This block is the ASERT
-        // anchor. A launch after the genesis timestamp does not open it.
+        // Height 1 and height 2. Compact 0x1a059070 is difficulty ~3,015,156:
+        // one 14 TH/s Antminer S9 expects a block in 925 seconds. The gap from
+        // genesis to block 1 is not a solve time, so a late launch does not
+        // open height 2.
         consensus.nInitialBits = 0x1a059070;
-        // 925 s (15 minutes, 25 seconds). ASERT, half-life one day, anchored
-        // at height 1. This timespan is the getblocktemplate lookback, not
-        // the retarget window.
+        // 925 s (15 minutes, 25 seconds). ASERT, half-life one day, which is
+        // also the most solvetime one block may credit. Re-anchor every 144
+        // blocks. This timespan is the getblocktemplate lookback, not the
+        // retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
         consensus.nASERTHalfLife = 86400;
+        consensus.nASERTWindow = 144;
         consensus.fPowAllowMinDifficultyBlocks = false;
         consensus.enforce_BIP94 = false;
         consensus.fPowNoRetargeting = false;
@@ -244,9 +247,10 @@ public:
         // CPU/GPU-mineable floor. Compact 0x1e00ffff is 256 times easier
         // than difficulty 1: a 10 MH/s CPU expects a block in about 2 seconds.
         consensus.powLimit = uint256{"000000ffff000000000000000000000000000000000000000000000000000000"};
-        // 925 s (15 minutes, 25 seconds). ASERT, half-life one day, anchored
-        // at genesis (no pinned height-1 target on this network). This
-        // timespan is the getblocktemplate lookback, not the retarget window.
+        // 925 s (15 minutes, 25 seconds). Same one-day solvetime cap as
+        // mainnet. No pinned height-1 target, so the first block keeps the
+        // genesis target. This timespan is the getblocktemplate lookback,
+        // not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
         consensus.nASERTHalfLife = 86400;
@@ -357,9 +361,10 @@ public:
         consensus.MinBIP9WarningHeight = 0;
         // Same CPU/GPU-mineable floor as testnet: compact 0x1e00ffff.
         consensus.powLimit = uint256{"000000ffff000000000000000000000000000000000000000000000000000000"};
-        // 925 s (15 minutes, 25 seconds). ASERT, half-life one day, anchored
-        // at genesis (no pinned height-1 target on this network). This
-        // timespan is the getblocktemplate lookback, not the retarget window.
+        // 925 s (15 minutes, 25 seconds). Same one-day solvetime cap as
+        // mainnet. No pinned height-1 target, so the first block keeps the
+        // genesis target. This timespan is the getblocktemplate lookback,
+        // not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
         consensus.nASERTHalfLife = 86400;
@@ -507,9 +512,10 @@ public:
         consensus.BIP66Height = 0;
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
-        // 925 s (15 minutes, 25 seconds). ASERT, half-life one day, anchored
-        // at genesis (no pinned height-1 target on this network). This
-        // timespan is the getblocktemplate lookback, not the retarget window.
+        // 925 s (15 minutes, 25 seconds). Same one-day solvetime cap as
+        // mainnet. No pinned height-1 target, so the first block keeps the
+        // genesis target. This timespan is the getblocktemplate lookback,
+        // not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
         consensus.nASERTHalfLife = 86400;

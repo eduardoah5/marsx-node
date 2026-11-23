@@ -121,13 +121,18 @@ struct Params {
      */
     uint32_t nInitialBits{0};
     /**
-     * ASERT half-life in seconds. The target doubles when the chain is this
-     * far behind the 925 s schedule, and halves when it is this far ahead.
-     * One day. Short enough that a second miner joining an S9 is absorbed
-     * over a couple of days, long enough that one block barely moves the
-     * target.
+     * ASERT half-life in seconds, and the most solvetime one block may
+     * credit. A gap longer than this is forgotten instead of stored as
+     * backlog. One day: a block can get just under 2x easier, and no more.
+     * Steady hashrate still settles over a few days.
      */
     int64_t nASERTHalfLife{86400};
+    /**
+     * Blocks between ASERT anchors. 144 is a day and a half at 925 s.
+     * Inside a window the schedule is absolute, so honest spacing stays
+     * unbiased. The solvetime cap still forgets a stall before the next anchor.
+     */
+    int nASERTWindow{144};
     bool fPowAllowMinDifficultyBlocks;
     int64_t nMinDifficultySince;
     /**

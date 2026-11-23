@@ -41,10 +41,10 @@ bool CheckProofOfWorkImpl(uint256 hash, unsigned int nBits, const Consensus::Par
  *
  * Used by header pre-sync, which has not checked proof of work yet. A harder
  * target inflates claimed work, so the step may not exceed the hardest move
- * ASERT can make when timestamps increase (about 1% per block). An easier
- * target does not inflate work and may fall to powLimit. Height 1 on mainnet
- * must be nInitialBits. The consensus rule itself is the exact ASERT target
- * from GetNextWorkRequired, not this bound.
+ * a 1-second gap can make (about 1% per block). An easier target may at most
+ * double, which is what one half-life of credited solvetime does, and may
+ * not pass powLimit. Height 1 on mainnet must be nInitialBits. The consensus
+ * rule itself is the capped relative ASERT target from GetNextWorkRequired.
  *
  * Always returns true on networks where min difficulty blocks are allowed,
  * such as regtest/testnet. Regtest also has no retargeting, which is checked
