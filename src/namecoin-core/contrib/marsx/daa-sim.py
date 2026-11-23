@@ -2,12 +2,12 @@
 # Copyright (c) 2026 The MarsX developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
-"""Simulate MarsX block spacing under the old per-block retarget and under ASERT.
+"""Simulate MarsX difficulty: clamped per-block, absolute ASERT, and capped ASERT.
 
-The old rule prices the next target from one timestamp gap, clamped to
-1/4..4x the 925 s spacing. The new rule is integer ASERT (aserti3-2d)
-anchored at height 1, half-life one day, with timestamps required to move
-forward by at least one second.
+Absolute ASERT (the merged rule) keeps an ideal schedule from height 1. A
+long stall is stored as backlog and paid back as easy blocks. Capped ASERT
+credits at most one half-life of solvetime per block and forgets the rest,
+so a stall delays issuance instead of being caught up.
 
 Run from anywhere:
 
@@ -20,6 +20,9 @@ import statistics
 
 SPACING = 925
 HALF_LIFE = 86400
+# Re-anchor this often so honest spacing stays on the absolute schedule.
+# The stall cap is applied to each interval inside the window.
+WINDOW = 144
 FUTURE_LIMIT = 2 * 60 * 60
 ANCHOR_BITS = 0x1A059070
 PLANNED_PER_DAY = 86400 / SPACING
@@ -41,6 +44,8 @@ def compact_target(bits):
 
 
 ANCHOR = compact_target(ANCHOR_BITS)
+# Mainnet powLimit, compact 0x1d00ffff.
+POW_LIMIT = 0xFFFF << 208
 
 
 def asert_target(anchor, time_diff, height_diff, spacing=SPACING, half_life=HALF_LIFE):
@@ -70,6 +75,8 @@ def asert_target(anchor, time_diff, height_diff, spacing=SPACING, half_life=HALF
         next_target >>= -shifts
     if next_target <= 0:
         next_target = 1
+    if next_target > POW_LIMIT:
+        next_target = POW_LIMIT
     return next_target
 
 
@@ -92,8 +99,45 @@ def self_check():
     assert 1.0 < ratio < 1.01, ratio
 
 
+class CappedChain:
+    """Absolute ASERT inside a window, with each solvetime clamped to one half-life.
+
+    Re-anchoring every WINDOW blocks drops forgotten stall time. Honest
+    gaps never hit the clamp, so this matches absolute ASERT block for block
+    until a stall.
+    """
+
+    def __init__(self):
+        self.times = []
+        self.targets = []
+
+    def add(self, stamp):
+        tgt = self.target
+        self.times.append(int(stamp))
+        self.targets.append(tgt)
+
+    @property
+    def target(self):
+        n = len(self.times)
+        if n == 0:
+            return ANCHOR
+        parent = n - 1
+        anchor = (parent // WINDOW) * WINDOW
+        if parent == anchor:
+            return self.targets[anchor]
+        total = 0
+        for i in range(anchor + 1, parent + 1):
+            dt = self.times[i] - self.times[i - 1]
+            if dt < 1:
+                dt = 1
+            if dt > HALF_LIFE:
+                dt = HALF_LIFE
+            total += dt
+        return asert_target(self.targets[anchor], total, parent - anchor)
+
+
 class AsertChain:
-    """Anchor at the first recorded block. Height diff is blocks after it."""
+    """Absolute ASERT anchored at the first recorded block. The merged rule."""
 
     def __init__(self):
         self.times = []
@@ -128,10 +172,10 @@ def honest_old(n, seed):
     return total / n
 
 
-def honest_asert(n, seed):
+def honest_chain(n, seed, chain_cls):
     rng = random.Random(seed)
-    chain = AsertChain()
-    chain.add(0)  # height 1, the anchor, at t = 0
+    chain = chain_cls()
+    chain.add(0)  # height 1 at t = 0
     real = 0.0
     total = 0.0
     for _ in range(n):
@@ -190,10 +234,10 @@ def legal_stamp(desired, prev, mtp, real):
     return stamp, real
 
 
-def run_attacker(policy, days, hashrate=1.0, seed=1):
+def run_attacker(policy, days, hashrate=1.0, seed=1, chain_cls=AsertChain):
     """policy(prev, mtp, real, solve_dt) -> desired stamp."""
     rng = random.Random(seed)
-    chain = AsertChain()
+    chain = chain_cls()
     # Eleven blocks already on schedule, so the median rule is live.
     # The anchor is the first of them. Relative targets use ANCHOR as height 1.
     start = 0
@@ -270,6 +314,74 @@ def hashrate_shock(hashrate, days, seed=7):
     return blocks, (real - start) / 86400, blocks / ((real - start) / 86400), chain.target / ANCHOR, samples
 
 
+def stall_then_burst(chain_cls, stall_days, hashrate, seed):
+    """Burn in, jump the clock, then mine until difficulty matches `hashrate`.
+
+    A block is counted as cheap while its target is more than 5% easier than
+    the equilibrium for that hashrate. Each such block pays one subsidy, so
+    the cheap-block count is the cheap-coin count.
+    """
+    rng = random.Random(seed)
+    chain = chain_cls()
+    chain.add(0)
+    real = 0.0
+    while real < 2 * HALF_LIFE:
+        mean = SPACING * (ANCHOR / chain.target)
+        real += exp_dt(rng, mean)
+        chain.add(max(chain.times[-1] + 1, math.ceil(real)))
+    real += stall_days * 86400
+    # The block that ends the stall still carries the pre-stall target.
+    chain.add(max(chain.times[-1] + 1, math.ceil(real)))
+    eq = ANCHOR / hashrate
+    cheap = 0
+    blocks = 0
+    start = real
+    while True:
+        mean = SPACING * (ANCHOR / chain.target) / hashrate
+        real += exp_dt(rng, mean)
+        if chain.target > eq * 1.05:
+            cheap += 1
+        chain.add(max(chain.times[-1] + 1, math.ceil(real)))
+        blocks += 1
+        rel = chain.target / eq
+        if blocks > 20 and 0.95 <= rel <= 1.05:
+            break
+        if blocks > 20000 or real > start + 80 * 86400:
+            break
+    return cheap, blocks, (real - start) / 86400, chain.target / ANCHOR
+
+
+def recover_hashrate_loss(chain_cls, hashrate, seed):
+    """Drop hashrate and mine until the target is within 10% of equilibrium."""
+    rng = random.Random(seed)
+    chain = chain_cls()
+    chain.add(0)
+    real = 0.0
+    while real < 2 * HALF_LIFE:
+        mean = SPACING * (ANCHOR / chain.target)
+        real += exp_dt(rng, mean)
+        chain.add(max(chain.times[-1] + 1, math.ceil(real)))
+    eq = ANCHOR / hashrate
+    start = real
+    blocks = 0
+    recent = []
+    while True:
+        mean = SPACING * (ANCHOR / chain.target) / hashrate
+        dt = exp_dt(rng, mean)
+        real += dt
+        recent.append(dt)
+        if len(recent) > 200:
+            recent.pop(0)
+        chain.add(max(chain.times[-1] + 1, math.ceil(real)))
+        blocks += 1
+        if blocks > 40 and 0.98 * eq <= chain.target <= 1.02 * eq:
+            break
+        if real > start + 90 * 86400:
+            break
+    window = statistics.mean(recent) if recent else 0.0
+    return (real - start) / 86400, blocks, chain.target / ANCHOR, window
+
+
 def years_to_end(mean_interval):
     return 850_000 * mean_interval / (86400 * 365.25)
 
@@ -284,15 +396,18 @@ def main():
 
     print(f"Honest constant hashrate, {n} blocks, exponential solve times")
     old_means = [honest_old(n, seed) for seed in (1, 2, 3)]
-    new_rows = [honest_asert(n, seed) for seed in (1, 2, 3)]
-    new_means = [row[0] for row in new_rows]
+    abs_rows = [honest_chain(n, seed, AsertChain) for seed in (1, 2, 3)]
+    cap_rows = [honest_chain(n, seed, CappedChain) for seed in (1, 2, 3)]
+    abs_means = [row[0] for row in abs_rows]
+    cap_means = [row[0] for row in cap_rows]
     print(f"  old clamped per-block:  mean {statistics.mean(old_means):.1f} s  "
           f"(seeds {', '.join(f'{m:.1f}' for m in old_means)})")
-    print(f"    implied years to height 850000: {years_to_end(statistics.mean(old_means)):.1f}")
-    print(f"  ASERT + forward stamps: mean {statistics.mean(new_means):.1f} s  "
-          f"(seeds {', '.join(f'{m:.1f}' for m in new_means)})")
-    print(f"    implied years to height 850000: {years_to_end(statistics.mean(new_means)):.2f}")
-    print(f"    final relative targets: {', '.join(f'{row[1]:.3f}' for row in new_rows)}")
+    print(f"  absolute ASERT (merged): mean {statistics.mean(abs_means):.1f} s  "
+          f"(seeds {', '.join(f'{m:.1f}' for m in abs_means)})")
+    print(f"  capped relative ASERT:   mean {statistics.mean(cap_means):.1f} s  "
+          f"(seeds {', '.join(f'{m:.1f}' for m in cap_means)})")
+    print(f"    capped years to height 850000: {years_to_end(statistics.mean(cap_means)):.2f}")
+    print(f"    capped final relative targets: {', '.join(f'{row[1]:.3f}' for row in cap_rows)}")
     print()
 
     n_blocks, days, per_day, violations, final = sawtooth_old()
@@ -301,7 +416,7 @@ def main():
           f"(planned {PLANNED_PER_DAY:.1f}), future-limit violations {violations}, final relative target {final:.3g}")
     print()
 
-    print("ASERT, same hashrate, 60 real days, stamps forced inside the new rules")
+    print("Capped ASERT, same hashrate, 60 real days, stamps forced inside the rules")
     for name, policy in (
         ("honest wall-clock stamps", honest_stamp),
         ("sawtooth projected onto monotonic + median + 2h cap", sawtooth_desired),
@@ -309,9 +424,30 @@ def main():
         ("always stamp parent+1 (slows the clock)", min_forward),
     ):
         sawtooth_desired.i = 0
-        blocks, elapsed, per_day, rel = run_attacker(policy, days=60, hashrate=1.0, seed=11)
+        blocks, elapsed, per_day, rel = run_attacker(
+            policy, days=60, hashrate=1.0, seed=11, chain_cls=CappedChain)
         print(f"  {name}: blocks/day {per_day:.2f} over {elapsed:.1f} d, "
               f"final relative target {rel:.3f} (planned {PLANNED_PER_DAY:.2f})")
+    print()
+
+    print("3-week stall, then a miner returns and works until difficulty matches them")
+    print("  Cheap blocks are those easier than 1.05x that miner's equilibrium.")
+    print("  Each is one block subsidy, so this is the cheap-coin count.")
+    for label, hashrate in (("original hashrate returns", 1.0), ("100x hashrate burst", 100.0)):
+        print(f"  {label}:")
+        for kind, cls in (("absolute ASERT", AsertChain), ("capped ASERT", CappedChain)):
+            cheap, blocks, days, rel = stall_then_burst(cls, 21, hashrate, seed=5)
+            print(f"    {kind}: cheap blocks {cheap}, burst blocks {blocks}, "
+                  f"burst days {days:.2f}, relative target at end {rel:.3f}")
+    print()
+
+    print("Genuine 90% hashrate loss (hashrate x0.1), from a settled chain")
+    for kind, cls in (("absolute ASERT", AsertChain), ("capped ASERT", CappedChain)):
+        days, blocks, rel, window = recover_hashrate_loss(cls, 0.1, seed=9)
+        instant = SPACING * (10.0 / rel)
+        print(f"  {kind}: {days:.2f} days, {blocks} blocks until relative "
+              f"target {rel:.2f} (equilibrium 10), instantaneous interval "
+              f"{instant:.0f} s, mean of the trailing intervals {window:.0f} s")
     print()
 
     print("ASERT hashrate shocks after a 2-day honest burn-in (stamps = wall clock)")
@@ -328,10 +464,10 @@ def main():
     # target easy. Mining honestly afterwards should pay that slowness back
     # and not leave the attacker ahead of the 925 s schedule.
     print()
-    print("Sawtooth for 30 days, then honest stamps until the target is back near 1")
+    print("Capped ASERT: sawtooth for 30 days, then honest stamps until the target is back near 1")
     sawtooth_desired.i = 0
     rng = random.Random(11)
-    chain = AsertChain()
+    chain = CappedChain()
     for i in range(11):
         chain.add(i * SPACING)
     real = float(chain.times[-1])
