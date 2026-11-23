@@ -115,9 +115,19 @@ struct Params {
     /**
      * Compact nBits required at height 1. 0 means "start from the genesis
      * header". Mainnet sets this to the solo opening target (one S9 at the
-     * 925 s spacing). Later blocks retarget from the previous header.
+     * 925 s spacing). That block is the ASERT anchor: later targets are
+     * priced from its timestamp and nBits, so a launch after the genesis
+     * time does not open the target by itself.
      */
     uint32_t nInitialBits{0};
+    /**
+     * ASERT half-life in seconds. The target doubles when the chain is this
+     * far behind the 925 s schedule, and halves when it is this far ahead.
+     * One day. Short enough that a second miner joining an S9 is absorbed
+     * over a couple of days, long enough that one block barely moves the
+     * target.
+     */
+    int64_t nASERTHalfLife{86400};
     bool fPowAllowMinDifficultyBlocks;
     int64_t nMinDifficultySince;
     /**
@@ -133,6 +143,8 @@ struct Params {
         return std::chrono::seconds{nPowTargetSpacing};
     }
     int64_t DifficultyAdjustmentInterval() const { return nPowTargetTimespan / nPowTargetSpacing; }
+    /** Block the ASERT schedule is measured from. Mainnet uses height 1. */
+    int ASERTAnchorHeight() const { return nInitialBits != 0 ? 1 : 0; }
     /** The best chain should have at least this much work */
     uint256 nMinimumChainWork;
     /** By default assume that the signatures in ancestors of this block are valid */

@@ -14,6 +14,7 @@
 #include <util/overflow.h>
 
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -93,32 +94,39 @@ FUZZ_TARGET(pow_transition, .init = initialize_pow)
     const Consensus::Params& consensus_params{Params().GetConsensus()};
     std::vector<std::unique_ptr<CBlockIndex>> blocks;
 
-    const uint32_t old_time{fuzzed_data_provider.ConsumeIntegral<uint32_t>()};
-    const uint32_t new_time{fuzzed_data_provider.ConsumeIntegral<uint32_t>()};
     const int32_t version{fuzzed_data_provider.ConsumeIntegral<int32_t>()};
-    uint32_t nbits{fuzzed_data_provider.ConsumeIntegral<uint32_t>()};
-
-    const arith_uint256 pow_limit = UintToArith256(consensus_params.powLimit);
-    arith_uint256 old_target;
-    old_target.SetCompact(nbits);
-    if (old_target > pow_limit) {
-        nbits = pow_limit.GetCompact();
-    }
-    // Create one difficulty adjustment period worth of headers
-    for (int height = 0; height < consensus_params.DifficultyAdjustmentInterval(); ++height) {
+    // Timestamps move forward. Each header's nBits is the ASERT value for that
+    // height, which is what a real chain stores. The next step must then be
+    // inside the pre-sync bound.
+    uint32_t time{1'600'000'000};
+    constexpr int span{48};
+    for (int height = 0; height < span; ++height) {
         CBlockHeader header;
         header.nVersion = version;
-        header.nTime = old_time;
-        header.nBits = nbits;
-        if (height == consensus_params.DifficultyAdjustmentInterval() - 1) {
-            header.nTime = new_time;
+        header.nTime = time;
+        if (blocks.empty()) {
+            header.nBits = UintToArith256(consensus_params.powLimit).GetCompact();
+        } else {
+            header.nBits = GetNextWorkRequired(blocks.back().get(), &header, consensus_params);
         }
         auto current_block{std::make_unique<CBlockIndex>(header)};
         current_block->pprev = blocks.empty() ? nullptr : blocks.back().get();
         current_block->nHeight = height;
+        current_block->nTime = time;
+        current_block->nBits = header.nBits;
+        current_block->BuildSkip();
         blocks.emplace_back(std::move(current_block));
+
+        uint32_t step{static_cast<uint32_t>(consensus_params.nPowTargetSpacing)};
+        if (fuzzed_data_provider.remaining_bytes() > 0) {
+            step = fuzzed_data_provider.ConsumeIntegralInRange<uint32_t>(1, static_cast<uint32_t>(consensus_params.nPowTargetSpacing * 4));
+        }
+        if (time > std::numeric_limits<uint32_t>::max() - step) break;
+        time += step;
     }
     auto last_block{blocks.back().get()};
-    unsigned int new_nbits{GetNextWorkRequired(last_block, nullptr, consensus_params)};
+    CBlockHeader next_header;
+    next_header.nTime = time;
+    unsigned int new_nbits{GetNextWorkRequired(last_block, &next_header, consensus_params)};
     Assert(PermittedDifficultyTransition(consensus_params, last_block->nHeight + 1, last_block->nBits, new_nbits));
 }

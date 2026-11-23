@@ -39,11 +39,16 @@ bool CheckProofOfWorkImpl(uint256 hash, unsigned int nBits, const Consensus::Par
  * given height is not possible, given the proof-of-work on the prior block as
  * specified by old_nbits.
  *
- * Difficulty moves every block. The new target has to stay inside a 4x
- * band around the previous one. Height 1 on mainnet must be nInitialBits.
+ * Used by header pre-sync, which has not checked proof of work yet. A harder
+ * target inflates claimed work, so the step may not exceed the hardest move
+ * ASERT can make when timestamps increase (about 1% per block). An easier
+ * target does not inflate work and may fall to powLimit. Height 1 on mainnet
+ * must be nInitialBits. The consensus rule itself is the exact ASERT target
+ * from GetNextWorkRequired, not this bound.
  *
  * Always returns true on networks where min difficulty blocks are allowed,
- * such as regtest/testnet.
+ * such as regtest/testnet. Regtest also has no retargeting, which is checked
+ * first and requires the bits to stay unchanged.
  */
 bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t height, uint32_t old_nbits, uint32_t new_nbits);
 

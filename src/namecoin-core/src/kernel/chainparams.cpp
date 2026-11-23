@@ -111,17 +111,19 @@ public:
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
         // Easiest target is difficulty 1. The opening block is harder: see
-        // nInitialBits. Per-block retarget can fall this far if the miner stops,
-        // and no further.
+        // nInitialBits. ASERT can fall this far if the chain stalls, and no
+        // further. One day behind schedule halves the difficulty.
         consensus.powLimit = uint256{"00000000ffff0000000000000000000000000000000000000000000000000000"};
         // Height 1. Compact 0x1a059070 is difficulty ~3,015,156: one 14 TH/s
-        // Antminer S9 expects a block in 925 seconds. Later blocks move at
-        // most 4x per block.
+        // Antminer S9 expects a block in 925 seconds. This block is the ASERT
+        // anchor. A launch after the genesis timestamp does not open it.
         consensus.nInitialBits = 0x1a059070;
-        // 925 s (15 minutes, 25 seconds). Difficulty moves every block, at most 4x.
-        // This timespan is the getblocktemplate lookback, not the retarget window.
+        // 925 s (15 minutes, 25 seconds). ASERT, half-life one day, anchored
+        // at height 1. This timespan is the getblocktemplate lookback, not
+        // the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
+        consensus.nASERTHalfLife = 86400;
         consensus.fPowAllowMinDifficultyBlocks = false;
         consensus.enforce_BIP94 = false;
         consensus.fPowNoRetargeting = false;
@@ -242,10 +244,12 @@ public:
         // CPU/GPU-mineable floor. Compact 0x1e00ffff is 256 times easier
         // than difficulty 1: a 10 MH/s CPU expects a block in about 2 seconds.
         consensus.powLimit = uint256{"000000ffff000000000000000000000000000000000000000000000000000000"};
-        // 925 s (15 minutes, 25 seconds). Difficulty moves every block, at most 4x.
-        // This timespan is the getblocktemplate lookback, not the retarget window.
+        // 925 s (15 minutes, 25 seconds). ASERT, half-life one day, anchored
+        // at genesis (no pinned height-1 target on this network). This
+        // timespan is the getblocktemplate lookback, not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
+        consensus.nASERTHalfLife = 86400;
         consensus.fPowAllowMinDifficultyBlocks = true;
         // Min-difficulty blocks are allowed only after genesis
         // (2026-10-26 00:00:00 UTC). The Namecoin date 15 Mar 2014 is gone.
@@ -353,10 +357,12 @@ public:
         consensus.MinBIP9WarningHeight = 0;
         // Same CPU/GPU-mineable floor as testnet: compact 0x1e00ffff.
         consensus.powLimit = uint256{"000000ffff000000000000000000000000000000000000000000000000000000"};
-        // 925 s (15 minutes, 25 seconds). Difficulty moves every block, at most 4x.
-        // This timespan is the getblocktemplate lookback, not the retarget window.
+        // 925 s (15 minutes, 25 seconds). ASERT, half-life one day, anchored
+        // at genesis (no pinned height-1 target on this network). This
+        // timespan is the getblocktemplate lookback, not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
+        consensus.nASERTHalfLife = 86400;
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.enforce_BIP94 = true;
         consensus.fPowNoRetargeting = false;
@@ -501,10 +507,12 @@ public:
         consensus.BIP66Height = 0;
         consensus.CSVHeight = 0;
         consensus.SegwitHeight = 0;
-        // 925 s (15 minutes, 25 seconds). Difficulty moves every block, at most 4x.
-        // This timespan is the getblocktemplate lookback, not the retarget window.
+        // 925 s (15 minutes, 25 seconds). ASERT, half-life one day, anchored
+        // at genesis (no pinned height-1 target on this network). This
+        // timespan is the getblocktemplate lookback, not the retarget window.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
+        consensus.nASERTHalfLife = 86400;
         consensus.fPowAllowMinDifficultyBlocks = false;
         consensus.enforce_BIP94 = false;
         consensus.fPowNoRetargeting = false;
@@ -602,8 +610,10 @@ public:
         consensus.MinBIP9WarningHeight = 0;
         consensus.powLimit = uint256{"7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
         // Same 925 s spacing as the other networks. Regtest does not retarget.
+        // The half-life is recorded so the parameter matches the other networks.
         consensus.nPowTargetTimespan = 925 * 2880;
         consensus.nPowTargetSpacing = 925;
+        consensus.nASERTHalfLife = 86400;
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.nMinDifficultySince = 0;
         consensus.enforce_BIP94 = opts.enforce_bip94;

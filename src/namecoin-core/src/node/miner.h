@@ -123,9 +123,10 @@ private:
 };
 
 /**
- * Get the minimum time a miner should use in the next block. This always
- * accounts for the BIP94 timewarp rule, so does not necessarily reflect the
- * consensus limit.
+ * Minimum timestamp a miner should put on the next block: one second past
+ * the parent, and past the median time of the previous 11 blocks. The
+ * difficulty-interval argument is unused; it remains so call sites that
+ * still pass DifficultyAdjustmentInterval() do not change.
  */
 int64_t GetMinimumTime(const CBlockIndex* pindexPrev, int64_t difficulty_adjustment_interval);
 

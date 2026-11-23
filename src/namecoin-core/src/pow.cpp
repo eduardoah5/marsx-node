@@ -12,7 +12,9 @@
 #include <util/check.h>
 
 #include <algorithm>
+#include <cassert>
 #include <cstdint>
+#include <limits>
 
 /** Floor of value * numerator / denominator.
  *
@@ -45,6 +47,111 @@ static arith_uint256 MulDiv(const arith_uint256& value, int64_t numerator, int64
     return result;
 }
 
+/** Height the ASERT skiplist jumps to. Same rule as CBlockIndex::GetAncestor. */
+static int SkipHeight(int height)
+{
+    if (height < 2) return 0;
+    auto invert_lowest_one = [](int n) { return n & (n - 1); };
+    return (height & 1) ? invert_lowest_one(invert_lowest_one(height - 1)) + 1 : invert_lowest_one(height);
+}
+
+/**
+ * Ancestor lookup that returns null on a broken chain instead of asserting.
+ * Validation always links headers back to genesis; fuzz inputs sometimes do not.
+ */
+static const CBlockIndex* FindAncestor(const CBlockIndex* pindex, int height)
+{
+    if (pindex == nullptr || height > pindex->nHeight || height < 0) return nullptr;
+    int height_walk = pindex->nHeight;
+    while (height_walk > height) {
+        const int height_skip = SkipHeight(height_walk);
+        const int height_skip_prev = SkipHeight(height_walk - 1);
+        const bool use_skip = pindex->pskip != nullptr &&
+                              pindex->pskip->nHeight == height_skip &&
+                              (height_skip == height ||
+                               (height_skip > height && !(height_skip_prev < height_skip - 2 &&
+                                                          height_skip_prev >= height)));
+        if (use_skip) {
+            pindex = pindex->pskip;
+            height_walk = height_skip;
+        } else {
+            if (pindex->pprev == nullptr || pindex->pprev->nHeight != height_walk - 1) return nullptr;
+            pindex = pindex->pprev;
+            --height_walk;
+        }
+    }
+    return pindex;
+}
+
+/**
+ * ASERT target, integer form of Bitcoin Cash aserti3-2d.
+ *
+ *   next = anchor * 2^((time_diff - spacing * height_diff) / half_life)
+ *
+ * time_diff and height_diff are measured from the anchor block itself, so an
+ * on-schedule chain (each step equal to the spacing) keeps the anchor target.
+ * The cubic approximation of 2^(fraction) is the one specified for aserti3-2d.
+ * Relative error of that cubic on [0, 1) is under 0.013%.
+ *
+ * Clamps to [1, powLimit]. A stalled chain falls to powLimit and stops there.
+ */
+static arith_uint256 CalculateASERT(const arith_uint256& ref_target, int64_t spacing, int64_t time_diff, int64_t height_diff, const arith_uint256& pow_limit, int64_t half_life)
+{
+    assert(ref_target > 0 && ref_target <= pow_limit);
+    // Room for ref_target * factor, with factor < 2^17. Testnet's powLimit is
+    // just under 2^232; mainnet's is just under 2^224.
+    assert((pow_limit >> 232) == 0);
+    assert(height_diff >= 0);
+    assert(half_life > 0);
+    // Arithmetic right shift of a negative int64 is required below. C++20
+    // defines it; this locks the assumption in on every compiler we use.
+    static_assert(int64_t{-1} >> 1 == int64_t{-1}, "ASERT needs arithmetic right shift");
+
+    const __int128 elapsed = static_cast<__int128>(time_diff) - static_cast<__int128>(spacing) * height_diff;
+    __int128 exponent_wide = (elapsed * 65536) / half_life;
+    if (exponent_wide > std::numeric_limits<int64_t>::max()) exponent_wide = std::numeric_limits<int64_t>::max();
+    if (exponent_wide < std::numeric_limits<int64_t>::min()) exponent_wide = std::numeric_limits<int64_t>::min();
+    const int64_t exponent = static_cast<int64_t>(exponent_wide);
+
+    int64_t shifts = exponent >> 16;
+    const auto frac = static_cast<uint16_t>(exponent);
+    assert(exponent == shifts * 65536 + frac);
+
+    // 2^(frac/65536) ≈ 1 + 0.695502049*x + 0.2262698*x^2 + 0.0782318*x^3
+    // for x in [0, 1). factor is that value scaled by 65536, so it lies in
+    // [65536, 131072).
+    const uint32_t factor = 65536 + static_cast<uint32_t>((
+        (195766423245049ull * frac
+         + 971821376ull * frac * frac
+         + 5127ull * frac * frac * frac
+         + (1ull << 47)) >> 48));
+
+    arith_uint256 next = ref_target * factor;
+    shifts -= 16;
+    if (shifts > 256) {
+        return pow_limit;
+    }
+    if (shifts < -256) {
+        return arith_uint256{1};
+    }
+    if (shifts <= 0) {
+        next >>= static_cast<unsigned int>(-shifts);
+    } else {
+        const auto shifted = next << static_cast<unsigned int>(shifts);
+        if ((shifted >> static_cast<unsigned int>(shifts)) != next) {
+            return pow_limit;
+        }
+        next = shifted;
+    }
+
+    if (next == 0) {
+        next = arith_uint256{1};
+    } else if (next > pow_limit) {
+        next = pow_limit;
+    }
+    return next;
+}
+
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
 {
     assert(pindexLast != nullptr);
@@ -56,6 +163,9 @@ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHead
 
     // Testnet only: a block that is late, or stamped before its parent,
     // drops to the easiest target. pblock is null in some unit-test callers.
+    // The parent-stamp case cannot occur on a chain that enforces monotonic
+    // timestamps; the late-block case is how a public test chain is restarted
+    // after a stall.
     if (pblock && params.AllowMinDifficultyBlocks(pblock->GetBlockTime())) {
         if (pblock->GetBlockTime() < pindexLast->GetBlockTime())
             return nProofOfWorkLimit;
@@ -65,28 +175,35 @@ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHead
 
     // Height 1 uses the solo opening target when one is set. Genesis itself
     // may be easier, so the first block a miner finds is the launch difficulty.
+    // The ASERT schedule is anchored at this block, not at genesis, so a launch
+    // that happens after the genesis timestamp does not open the target.
     if (next_height == 1 && params.nInitialBits != 0)
         return params.nInitialBits;
 
-    // Per-block adjustment. One timestamp can move the target by at most 4x.
-    // A rented spike or a stopped miner is absorbed within a few blocks.
-    int64_t dt = params.nPowTargetSpacing;
-    if (pblock)
-        dt = pblock->GetBlockTime() - pindexLast->GetBlockTime();
-    const int64_t min_dt = std::max<int64_t>(params.nPowTargetSpacing / 4, 1);
-    const int64_t max_dt = params.nPowTargetSpacing * 4;
-    if (dt < min_dt)
-        dt = min_dt;
-    if (dt > max_dt)
-        dt = max_dt;
+    const int anchor_height = params.ASERTAnchorHeight();
+    const CBlockIndex* anchor = FindAncestor(pindexLast, anchor_height);
+    if (anchor == nullptr) {
+        // Detached header (fuzz). Do not invent a target.
+        return pindexLast->nBits;
+    }
 
-    arith_uint256 bn;
-    bn.SetCompact(pindexLast->nBits);
-    bn = MulDiv(bn, dt, params.nPowTargetSpacing);
+    arith_uint256 ref;
+    bool negative = false;
+    bool overflow = false;
+    ref.SetCompact(anchor->nBits, &negative, &overflow);
     const arith_uint256 limit = UintToArith256(params.powLimit);
-    if (bn > limit)
-        bn = limit;
-    return bn.GetCompact();
+    if (negative || overflow || ref == 0 || ref > limit) {
+        return pindexLast->nBits;
+    }
+
+    // The block being priced does not choose its own target. Only the parent
+    // timestamp counts, so grinding nTime cannot make the block in hand easier.
+    const int64_t time_diff = pindexLast->GetBlockTime() - anchor->GetBlockTime();
+    const int64_t height_diff = int64_t{pindexLast->nHeight} - anchor->nHeight;
+    if (height_diff < 0) return pindexLast->nBits;
+
+    const arith_uint256 next = CalculateASERT(ref, params.nPowTargetSpacing, time_diff, height_diff, limit, params.nASERTHalfLife);
+    return next.GetCompact();
 }
 
 unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params& params, bool launch)
@@ -94,8 +211,8 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
     if (params.fPowNoRetargeting)
         return pindexLast->nBits;
 
-    // Kept for callers that still want a clamped timespan retarget.
-    // Consensus uses the per-block rule in GetNextWorkRequired.
+    // Not the consensus retarget. Consensus prices every block with ASERT in
+    // GetNextWorkRequired. This remains for the legacy timespan helper.
     (void)launch;
     const int64_t target_timespan = params.nPowTargetTimespan;
     int64_t nActualTimespan = pindexLast->GetBlockTime() - nFirstBlockTime;
@@ -130,44 +247,35 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
     return bnNew.GetCompact();
 }
 
-// Check that on difficulty adjustments, the new difficulty does not increase
-// or decrease beyond the permitted limits.
-static bool RetargetInRange(const Consensus::Params& params, uint32_t old_nbits, uint32_t new_nbits, int64_t target_timespan, int64_t smallest_timespan, int64_t largest_timespan)
-{
-    const arith_uint256 pow_limit = UintToArith256(params.powLimit);
-    arith_uint256 observed_new_target;
-    observed_new_target.SetCompact(new_nbits);
-
-    arith_uint256 largest_difficulty_target;
-    largest_difficulty_target.SetCompact(old_nbits);
-    largest_difficulty_target = MulDiv(largest_difficulty_target, largest_timespan, target_timespan);
-    if (largest_difficulty_target > pow_limit) {
-        largest_difficulty_target = pow_limit;
-    }
-    arith_uint256 maximum_new_target;
-    maximum_new_target.SetCompact(largest_difficulty_target.GetCompact());
-    if (maximum_new_target < observed_new_target) return false;
-
-    arith_uint256 smallest_difficulty_target;
-    smallest_difficulty_target.SetCompact(old_nbits);
-    smallest_difficulty_target = MulDiv(smallest_difficulty_target, smallest_timespan, target_timespan);
-    if (smallest_difficulty_target > pow_limit) {
-        smallest_difficulty_target = pow_limit;
-    }
-    arith_uint256 minimum_new_target;
-    minimum_new_target.SetCompact(smallest_difficulty_target.GetCompact());
-    if (minimum_new_target > observed_new_target) return false;
-    return true;
-}
-
 bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t height, uint32_t old_nbits, uint32_t new_nbits)
 {
     if (params.fPowNoRetargeting) return old_nbits == new_nbits;
+    // Testnet may jump to the floor for one late block and then snap back to
+    // the ASERT target. Header pre-sync cannot see that exception's timestamp,
+    // so it does not try to bound the step.
     if (params.fPowAllowMinDifficultyBlocks) return true;
     if (height == 1 && params.nInitialBits != 0) return new_nbits == params.nInitialBits;
-    const int64_t spacing = params.nPowTargetSpacing;
-    const int64_t min_dt = spacing / 4 > 0 ? spacing / 4 : 1;
-    return RetargetInRange(params, old_nbits, new_nbits, spacing, min_dt, spacing * 4);
+
+    bool negative = false;
+    bool overflow = false;
+    arith_uint256 old_target;
+    old_target.SetCompact(old_nbits, &negative, &overflow);
+    if (negative || overflow || old_target == 0) return false;
+    arith_uint256 observed;
+    observed.SetCompact(new_nbits, &negative, &overflow);
+    if (negative || overflow || observed == 0) return false;
+    const arith_uint256 pow_limit = UintToArith256(params.powLimit);
+    if (observed > pow_limit) return false;
+
+    // Header pre-sync does not check proof of work, so a claimed target that
+    // is much harder than the previous header inflates apparent chainwork.
+    // On a monotonic clock the hardest ASERT step is a 1-second gap, about
+    // 0.75% with a one-day half-life. One percent covers that step plus the
+    // cubic approximation. Easier targets are allowed all the way to
+    // powLimit: a stalled chain has to be able to fall, and an easier target
+    // does not inflate work.
+    const arith_uint256 min_target = (old_target * 99) / 100;
+    return observed >= min_target;
 }
 
 // Bypasses the actual proof of work check during fuzz testing with a simplified validation checking whether

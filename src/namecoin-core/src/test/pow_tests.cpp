@@ -7,105 +7,175 @@
 #include <primitives/block.h>
 #include <chainparams.h>
 #include <chainparamsbase.h>
+#include <consensus/validation.h>
 #include <pow.h>
 #include <test/util/random.h>
 #include <test/util/common.h>
 #include <test/util/setup_common.h>
 #include <util/chaintype.h>
+#include <util/time.h>
+#include <validation.h>
 
 #include <boost/test/unit_test.hpp>
 
+#include <memory>
 #include <vector>
 
 BOOST_FIXTURE_TEST_SUITE(pow_tests, BasicTestingSetup)
 
-static unsigned int TargetAfterTimespan(unsigned int old_nbits, int64_t actual_timespan, int64_t target_timespan, const uint256& pow_limit)
+/** A header chain linked by pprev, with the skiplist built the way validation does. */
+struct IndexedChain {
+    std::vector<std::unique_ptr<CBlockIndex>> blocks;
+    CBlockIndex* tip{nullptr};
+
+    CBlockIndex* Add(uint32_t time, uint32_t bits)
+    {
+        CBlockHeader header;
+        header.nTime = time;
+        header.nBits = bits;
+        auto block = std::make_unique<CBlockIndex>(header);
+        block->nHeight = static_cast<int>(blocks.size());
+        block->pprev = tip;
+        block->nTime = time;
+        block->nBits = bits;
+        block->BuildSkip();
+        tip = block.get();
+        blocks.push_back(std::move(block));
+        return tip;
+    }
+};
+
+static arith_uint256 TargetOf(uint32_t bits)
 {
-    arith_uint256 bn;
-    bn.SetCompact(old_nbits);
-    bn *= actual_timespan;
-    bn /= target_timespan;
-    const arith_uint256 limit = UintToArith256(pow_limit);
-    if (bn > limit) bn = limit;
-    return bn.GetCompact();
+    arith_uint256 target;
+    target.SetCompact(bits);
+    return target;
 }
 
-/* Exact spacing leaves nBits unchanged. The 2,880 figure is only the lookback. */
-BOOST_AUTO_TEST_CASE(get_next_work)
+/* Spacing, half-life, and the 2,880-block lookback (not the retarget window). */
+BOOST_AUTO_TEST_CASE(asert_parameters)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& consensus = chainParams->GetConsensus();
     BOOST_CHECK_EQUAL(consensus.nPowTargetSpacing, 925);
+    BOOST_CHECK_EQUAL(consensus.nASERTHalfLife, 86400);
     BOOST_CHECK_EQUAL(consensus.DifficultyAdjustmentInterval(), 2880);
-
-    CBlockIndex pindexLast;
-    pindexLast.nHeight = 10;
-    pindexLast.nBits = consensus.nInitialBits;
-    pindexLast.nTime = 1'000'000;
-    CBlockHeader hdr;
-    hdr.nTime = pindexLast.nTime + consensus.nPowTargetSpacing;
-    const unsigned int got = GetNextWorkRequired(&pindexLast, &hdr, consensus);
-    BOOST_CHECK_EQUAL(got, pindexLast.nBits);
-    BOOST_CHECK(PermittedDifficultyTransition(consensus, pindexLast.nHeight + 1, pindexLast.nBits, got));
+    BOOST_CHECK_EQUAL(consensus.ASERTAnchorHeight(), 1);
+    BOOST_CHECK_EQUAL(CreateChainParams(*m_node.args, ChainType::TESTNET)->GetConsensus().ASERTAnchorHeight(), 0);
 }
 
-/* A very slow block is clamped to 4x easier, not left to run away. */
-BOOST_AUTO_TEST_CASE(get_next_work_pow_limit)
+/* An on-schedule chain keeps the height-1 target. The block being priced does not get to pick it. */
+BOOST_AUTO_TEST_CASE(asert_on_schedule_holds_target)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& consensus = chainParams->GetConsensus();
-    CBlockIndex pindexLast;
-    pindexLast.nHeight = 10;
-    pindexLast.nBits = consensus.nInitialBits;
-    pindexLast.nTime = 1'000'000;
+    IndexedChain chain;
+    const uint32_t t0 = 1'000'000;
+    chain.Add(t0, chainParams->GenesisBlock().nBits);
+    chain.Add(t0 + static_cast<uint32_t>(consensus.nPowTargetSpacing), consensus.nInitialBits);
+
     CBlockHeader hdr;
-    hdr.nTime = pindexLast.nTime + consensus.nPowTargetSpacing * 8;
-    const unsigned int got = GetNextWorkRequired(&pindexLast, &hdr, consensus);
-    const unsigned int clamped = TargetAfterTimespan(pindexLast.nBits, consensus.nPowTargetSpacing * 4, consensus.nPowTargetSpacing, consensus.powLimit);
-    const unsigned int unclamped = TargetAfterTimespan(pindexLast.nBits, consensus.nPowTargetSpacing * 8, consensus.nPowTargetSpacing, consensus.powLimit);
-    BOOST_CHECK_EQUAL(got, clamped);
-    BOOST_CHECK(got != unclamped);
-    BOOST_CHECK(PermittedDifficultyTransition(consensus, pindexLast.nHeight + 1, pindexLast.nBits, got));
-    BOOST_CHECK(!PermittedDifficultyTransition(consensus, pindexLast.nHeight + 1, pindexLast.nBits, unclamped));
+    hdr.nTime = chain.tip->nTime + 1;
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(chain.tip, &hdr, consensus), consensus.nInitialBits);
+    hdr.nTime = chain.tip->nTime + static_cast<uint32_t>(consensus.nPowTargetSpacing * 8);
+    // The header's own timestamp is not an input. Both stamps price the same.
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(chain.tip, &hdr, consensus), consensus.nInitialBits);
+
+    for (int i = 0; i < 64; ++i) {
+        const uint32_t next_time = chain.tip->nTime + static_cast<uint32_t>(consensus.nPowTargetSpacing);
+        hdr.nTime = next_time;
+        const unsigned int bits = GetNextWorkRequired(chain.tip, &hdr, consensus);
+        BOOST_CHECK_EQUAL(bits, consensus.nInitialBits);
+        BOOST_CHECK(PermittedDifficultyTransition(consensus, chain.tip->nHeight + 1, chain.tip->nBits, bits));
+        chain.Add(next_time, bits);
+    }
 }
 
-/* A very fast block is clamped to 4x harder. */
-BOOST_AUTO_TEST_CASE(get_next_work_lower_limit_actual)
+/* One half-life behind schedule doubles the target. One half-life ahead halves it. */
+BOOST_AUTO_TEST_CASE(asert_half_life_exact)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& consensus = chainParams->GetConsensus();
-    CBlockIndex pindexLast;
-    pindexLast.nHeight = 10;
-    pindexLast.nBits = consensus.nInitialBits;
-    pindexLast.nTime = 1'000'000;
+    const uint32_t t0 = 2'000'000;
+    const arith_uint256 initial = TargetOf(consensus.nInitialBits);
+
+    IndexedChain behind;
+    behind.Add(t0, chainParams->GenesisBlock().nBits);
+    behind.Add(t0 + 925, consensus.nInitialBits);
+    // Parent is one interval plus one half-life after the anchor.
+    behind.Add(t0 + 925 + static_cast<uint32_t>(consensus.nPowTargetSpacing + consensus.nASERTHalfLife), consensus.nInitialBits);
     CBlockHeader hdr;
-    hdr.nTime = pindexLast.nTime + 1;
-    const unsigned int got = GetNextWorkRequired(&pindexLast, &hdr, consensus);
-    const unsigned int clamped = TargetAfterTimespan(pindexLast.nBits, consensus.nPowTargetSpacing / 4, consensus.nPowTargetSpacing, consensus.powLimit);
-    BOOST_CHECK_EQUAL(got, clamped);
-    BOOST_CHECK(PermittedDifficultyTransition(consensus, pindexLast.nHeight + 1, pindexLast.nBits, got));
-    arith_uint256 too_hard;
-    too_hard.SetCompact(got);
-    too_hard /= 2;
-    BOOST_CHECK(!PermittedDifficultyTransition(consensus, pindexLast.nHeight + 1, pindexLast.nBits, too_hard.GetCompact()));
+    hdr.nTime = behind.tip->nTime + 1;
+    const unsigned int easier = GetNextWorkRequired(behind.tip, &hdr, consensus);
+    BOOST_CHECK(TargetOf(easier) == initial * 2);
+    BOOST_CHECK(PermittedDifficultyTransition(consensus, behind.tip->nHeight + 1, behind.tip->nBits, easier));
+
+    IndexedChain ahead;
+    ahead.Add(t0, chainParams->GenesisBlock().nBits);
+    ahead.Add(t0 + static_cast<uint32_t>(consensus.nASERTHalfLife), consensus.nInitialBits);
+    // Parent is one interval minus one half-life after the anchor: exactly one half-life early.
+    const uint32_t early = t0 + static_cast<uint32_t>(consensus.nASERTHalfLife + consensus.nPowTargetSpacing - consensus.nASERTHalfLife);
+    ahead.Add(early, consensus.nInitialBits);
+    hdr.nTime = ahead.tip->nTime + 1;
+    const unsigned int harder = GetNextWorkRequired(ahead.tip, &hdr, consensus);
+    BOOST_CHECK(TargetOf(harder) == initial / 2);
+    // A whole half-life of lateness in one step cannot happen when timestamps
+    // only move forward by a second at the extreme. Pre-sync rejects it.
+    BOOST_CHECK(!PermittedDifficultyTransition(consensus, ahead.tip->nHeight + 1, ahead.tip->nBits, harder));
 }
 
-/* Inside the 4x band the actual gap is used. */
-BOOST_AUTO_TEST_CASE(get_next_work_upper_limit_actual)
+/* The hardest legal step is a 1-second gap. It is only slightly harder, and pre-sync allows it. */
+BOOST_AUTO_TEST_CASE(asert_one_second_step_is_permitted)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& consensus = chainParams->GetConsensus();
-    CBlockIndex pindexLast;
-    pindexLast.nHeight = 10;
-    pindexLast.nBits = consensus.nInitialBits;
-    const int64_t actual = consensus.nPowTargetSpacing * 2;
-    pindexLast.nTime = 1'000'000;
+    IndexedChain chain;
+    const uint32_t t0 = 1'000'000;
+    chain.Add(t0, chainParams->GenesisBlock().nBits);
+    uint32_t time = t0 + 925;
+    chain.Add(time, consensus.nInitialBits);
+
+    // Block 2 is priced off the anchor with nothing elapsed, so it matches height 1.
     CBlockHeader hdr;
-    hdr.nTime = pindexLast.nTime + actual;
-    const unsigned int got = GetNextWorkRequired(&pindexLast, &hdr, consensus);
-    const unsigned int expected = TargetAfterTimespan(pindexLast.nBits, actual, consensus.nPowTargetSpacing, consensus.powLimit);
-    BOOST_CHECK_EQUAL(got, expected);
-    BOOST_CHECK(PermittedDifficultyTransition(consensus, pindexLast.nHeight + 1, pindexLast.nBits, got));
+    hdr.nTime = time + 1;
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(chain.tip, &hdr, consensus), consensus.nInitialBits);
+    time += 1;
+    chain.Add(time, consensus.nInitialBits);
+
+    for (int i = 0; i < 2000; ++i) {
+        time += 1;
+        hdr.nTime = time;
+        const unsigned int bits = GetNextWorkRequired(chain.tip, &hdr, consensus);
+        const arith_uint256 prev = TargetOf(chain.tip->nBits);
+        const arith_uint256 got = TargetOf(bits);
+        BOOST_CHECK(got < prev);
+        BOOST_CHECK(got * 100 > prev * 98);
+        BOOST_CHECK(PermittedDifficultyTransition(consensus, chain.tip->nHeight + 1, chain.tip->nBits, bits));
+        // Halving the target is far past the one-second step. Pre-sync must reject it.
+        arith_uint256 too_hard = got;
+        too_hard /= 2;
+        BOOST_CHECK(!PermittedDifficultyTransition(consensus, chain.tip->nHeight + 1, chain.tip->nBits, too_hard.GetCompact()));
+        chain.Add(time, bits);
+    }
+}
+
+/* A long stall falls to powLimit and stays there. It is not stuck at 4x per block. */
+BOOST_AUTO_TEST_CASE(asert_stall_reaches_pow_limit)
+{
+    const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const auto& consensus = chainParams->GetConsensus();
+    IndexedChain chain;
+    const uint32_t t0 = 1'000'000;
+    chain.Add(t0, chainParams->GenesisBlock().nBits);
+    chain.Add(t0 + 925, consensus.nInitialBits);
+    // ~22 half-lives is more than the gap from the S9 target down to difficulty 1.
+    const uint32_t stalled = t0 + 925 + static_cast<uint32_t>(consensus.nPowTargetSpacing) + 22u * static_cast<uint32_t>(consensus.nASERTHalfLife);
+    chain.Add(stalled, consensus.nInitialBits);
+    CBlockHeader hdr;
+    hdr.nTime = stalled + 1;
+    const unsigned int bits = GetNextWorkRequired(chain.tip, &hdr, consensus);
+    BOOST_CHECK_EQUAL(bits, UintToArith256(consensus.powLimit).GetCompact());
+    BOOST_CHECK(PermittedDifficultyTransition(consensus, chain.tip->nHeight + 1, consensus.nInitialBits, bits));
 }
 
 BOOST_AUTO_TEST_CASE(CheckProofOfWork_test_negative_target)
@@ -261,26 +331,32 @@ BOOST_AUTO_TEST_CASE(testnet_pow_limit_easier_than_mainnet)
     BOOST_CHECK(test_limit / main_limit == arith_uint256{256});
 }
 
-/* At the testnet floor a slow block cannot get easier. A fast block
-   hardens by about 4x and the multiply does not wrap. */
+/* Testnet anchors at genesis, already at powLimit. A late block stays at the
+   floor via the 20-minute exception. A run of 1-second blocks hardens from
+   that floor without wrapping the target to zero. */
 static void CheckFloorRetarget(const Consensus::Params& consensus)
 {
     const arith_uint256 limit{UintToArith256(consensus.powLimit)};
-    CBlockIndex parent;
-    parent.nHeight = 10;
-    parent.nBits = limit.GetCompact();
-    parent.nTime = 1'000'000;
+    IndexedChain chain;
+    const uint32_t t0 = 1'800'000'000;
+    CBlockIndex* genesis = chain.Add(t0, limit.GetCompact());
     CBlockHeader hdr;
-    hdr.nTime = parent.nTime + consensus.nPowTargetSpacing * 8;
-    BOOST_CHECK_EQUAL(GetNextWorkRequired(&parent, &hdr, consensus), limit.GetCompact());
+    hdr.nTime = t0 + static_cast<uint32_t>(consensus.nPowTargetSpacing * 8);
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(genesis, &hdr, consensus), limit.GetCompact());
 
-    hdr.nTime = parent.nTime + 1;
-    const unsigned int hardened = GetNextWorkRequired(&parent, &hdr, consensus);
-    arith_uint256 hardened_target;
-    hardened_target.SetCompact(hardened);
-    BOOST_CHECK(hardened_target < limit);
-    BOOST_CHECK(hardened_target * 2 < limit);
-    BOOST_CHECK(hardened_target * 5 > limit);
+    uint32_t time = t0;
+    for (int i = 0; i < 120; ++i) {
+        time += 1;
+        hdr.nTime = time;
+        const unsigned int bits = GetNextWorkRequired(chain.tip, &hdr, consensus);
+        chain.Add(time, bits);
+    }
+    const arith_uint256 hardened = TargetOf(chain.tip->nBits);
+    BOOST_CHECK(hardened < limit);
+    BOOST_CHECK(hardened > 0);
+    // 120 one-second gaps are a bit over one half-life behind (120 * 925 s).
+    BOOST_CHECK(hardened * 2 < limit);
+    BOOST_CHECK(hardened * 4 > limit);
 }
 
 BOOST_AUTO_TEST_CASE(testnet_pow_limit_retarget_does_not_wrap)
@@ -323,7 +399,8 @@ BOOST_AUTO_TEST_CASE(fresh_chain_tx_data)
     }
 }
 
-/* Height 1 is the S9 opening target. Later blocks move at most 4x. */
+/* Height 1 is the S9 opening target even if it is mined long after genesis.
+   Height 2 starts at that same target: the schedule clock starts at block 1. */
 BOOST_AUTO_TEST_CASE(mainnet_launch_retarget)
 {
     const auto chain = CreateChainParams(*m_node.args, ChainType::MAIN);
@@ -331,32 +408,20 @@ BOOST_AUTO_TEST_CASE(mainnet_launch_retarget)
     BOOST_CHECK_EQUAL(consensus.nInitialBits, 0x1a059070u);
     BOOST_CHECK_EQUAL(UintToArith256(consensus.powLimit).GetCompact(), 0x1d00ffffu);
 
-    CBlockIndex genesis;
-    genesis.nHeight = 0;
-    genesis.nTime = 1'000'000;
-    genesis.nBits = chain->GenesisBlock().nBits;
+    IndexedChain blocks;
+    const uint32_t genesis_time = 1'000'000;
+    CBlockIndex* genesis = blocks.Add(genesis_time, chain->GenesisBlock().nBits);
     CBlockHeader hdr;
-    hdr.nTime = genesis.nTime + 1;
-    BOOST_CHECK_EQUAL(GetNextWorkRequired(&genesis, &hdr, consensus), consensus.nInitialBits);
-    BOOST_CHECK(PermittedDifficultyTransition(consensus, 1, genesis.nBits, consensus.nInitialBits));
-    BOOST_CHECK(!PermittedDifficultyTransition(consensus, 1, genesis.nBits, genesis.nBits));
+    // A month after genesis. Still the pinned opening target.
+    hdr.nTime = genesis_time + 30u * 24u * 60u * 60u;
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(genesis, &hdr, consensus), consensus.nInitialBits);
+    BOOST_CHECK(PermittedDifficultyTransition(consensus, 1, genesis->nBits, consensus.nInitialBits));
+    BOOST_CHECK(!PermittedDifficultyTransition(consensus, 1, genesis->nBits, genesis->nBits));
 
-    CBlockIndex parent;
-    parent.nHeight = 1;
-    parent.nTime = genesis.nTime + consensus.nPowTargetSpacing;
-    parent.nBits = consensus.nInitialBits;
-    hdr.nTime = parent.nTime + consensus.nPowTargetSpacing;
-    BOOST_CHECK_EQUAL(GetNextWorkRequired(&parent, &hdr, consensus), consensus.nInitialBits);
-
-    hdr.nTime = parent.nTime + 1;
-    const unsigned int fast = GetNextWorkRequired(&parent, &hdr, consensus);
-    arith_uint256 fast_target;
-    fast_target.SetCompact(fast);
-    arith_uint256 initial;
-    initial.SetCompact(consensus.nInitialBits);
-    BOOST_CHECK(fast_target * 2 < initial);
-    BOOST_CHECK(fast_target * 5 > initial);
-    BOOST_CHECK(PermittedDifficultyTransition(consensus, 2, consensus.nInitialBits, fast));
+    CBlockIndex* block1 = blocks.Add(hdr.nTime, consensus.nInitialBits);
+    hdr.nTime = block1->nTime + 1;
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(block1, &hdr, consensus), consensus.nInitialBits);
+    BOOST_CHECK(PermittedDifficultyTransition(consensus, 2, consensus.nInitialBits, consensus.nInitialBits));
 }
 
 BOOST_AUTO_TEST_CASE(network_default_ports)
@@ -381,6 +446,64 @@ BOOST_AUTO_TEST_CASE(network_default_ports)
     BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::TESTNET4)->RPCPort(), 37440);
     BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::SIGNET)->RPCPort(), 37450);
     BOOST_CHECK_EQUAL(CreateBaseChainParams(ChainType::REGTEST)->RPCPort(), 37460);
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_FIXTURE_TEST_SUITE(pow_timestamp_tests, RegTestingSetup)
+
+static CBlockHeader SolvedHeader(const uint256& prev, uint32_t time, const CBlockHeader& sample, const Consensus::Params& params)
+{
+    CBlockHeader hdr;
+    hdr.nVersion = sample.nVersion;
+    hdr.hashPrevBlock = prev;
+    hdr.hashMerkleRoot = sample.hashMerkleRoot;
+    hdr.nTime = time;
+    hdr.nBits = sample.nBits;
+    hdr.nNonce = 0;
+    while (!CheckProofOfWork(hdr.GetHash(), hdr.nBits, params)) {
+        ++hdr.nNonce;
+    }
+    return hdr;
+}
+
+/* A stamp that does not move past its parent is invalid, including one that is still after the median. */
+BOOST_AUTO_TEST_CASE(timestamp_must_move_forward)
+{
+    const auto& params = Params().GetConsensus();
+    const CBlockHeader& genesis = Params().GenesisBlock();
+    SetMockTime(std::chrono::seconds{genesis.nTime + 24 * 60 * 60});
+
+    // With only the genesis header, the median time is the genesis time, so a
+    // repeated stamp fails the median check before the monotonic one.
+    BlockValidationState median_state;
+    const CBlockHeader repeated = SolvedHeader(genesis.GetHash(), genesis.nTime, genesis, params);
+    BOOST_CHECK(!m_node.chainman->ProcessNewBlockHeaders({{repeated}}, true, median_state));
+    BOOST_CHECK_EQUAL(median_state.GetRejectReason(), "time-too-old");
+
+    BlockValidationState first_state;
+    const CBlockHeader first = SolvedHeader(genesis.GetHash(), genesis.nTime + 10, genesis, params);
+    BOOST_CHECK(m_node.chainman->ProcessNewBlockHeaders({{first}}, true, first_state));
+
+    BlockValidationState second_state;
+    const CBlockHeader second = SolvedHeader(first.GetHash(), genesis.nTime + 20, genesis, params);
+    BOOST_CHECK(m_node.chainman->ProcessNewBlockHeaders({{second}}, true, second_state));
+
+    // Median of (genesis, +10, +20) is +10. A stamp at +15 is after that median
+    // and still not after the parent, which is the sawtooth the rule closes.
+    BlockValidationState back_state;
+    const CBlockHeader backwards = SolvedHeader(second.GetHash(), genesis.nTime + 15, genesis, params);
+    BOOST_CHECK(!m_node.chainman->ProcessNewBlockHeaders({{backwards}}, true, back_state));
+    BOOST_CHECK_EQUAL(back_state.GetRejectReason(), "time-not-monotonic");
+
+    BlockValidationState equal_state;
+    const CBlockHeader same = SolvedHeader(second.GetHash(), second.nTime, genesis, params);
+    BOOST_CHECK(!m_node.chainman->ProcessNewBlockHeaders({{same}}, true, equal_state));
+    BOOST_CHECK_EQUAL(equal_state.GetRejectReason(), "time-not-monotonic");
+
+    BlockValidationState next_state;
+    const CBlockHeader next = SolvedHeader(second.GetHash(), second.nTime + 1, genesis, params);
+    BOOST_CHECK(m_node.chainman->ProcessNewBlockHeaders({{next}}, true, next_state));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

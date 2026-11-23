@@ -35,15 +35,13 @@ namespace node {
 
 int64_t GetMinimumTime(const CBlockIndex* pindexPrev, const int64_t difficulty_adjustment_interval)
 {
-    int64_t min_time{pindexPrev->GetMedianTimePast() + 1};
-    // Height of block to be mined.
-    const int height{pindexPrev->nHeight + 1};
-    // Account for BIP94 timewarp rule on all networks. This makes future
-    // activation safer.
-    if (height % difficulty_adjustment_interval == 0) {
-        min_time = std::max<int64_t>(min_time, pindexPrev->GetBlockTime() - MAX_TIMEWARP);
-    }
-    return min_time;
+    // Consensus requires a stamp strictly later than the parent, and later
+    // than the median of the previous 11. The old BIP94 floor (parent minus
+    // MAX_TIMEWARP, and only on a retarget boundary) sits below parent+1, so
+    // the monotonic rule covers it. The interval argument stays so existing
+    // getblocktemplate callers do not change.
+    (void)difficulty_adjustment_interval;
+    return std::max<int64_t>(pindexPrev->GetMedianTimePast() + 1, pindexPrev->GetBlockTime() + 1);
 }
 
 int64_t UpdateTime(CBlockHeader* pblock, const Consensus::Params& consensusParams, const CBlockIndex* pindexPrev)

@@ -132,7 +132,10 @@ std::shared_ptr<CBlock> PrepareBlock(const NodeContext& node,
             ->block);
 
     LOCK(cs_main);
-    block->nTime = Assert(node.chainman)->ActiveChain().Tip()->GetMedianTimePast() + 1;
+    const CBlockIndex* tip{Assert(node.chainman)->ActiveChain().Tip()};
+    // Strictly later than the parent. Median-time-past alone can sit on the
+    // parent timestamp once blocks are one second apart.
+    block->nTime = std::max<int64_t>(tip->GetMedianTimePast() + 1, tip->GetBlockTime() + 1);
     block->hashMerkleRoot = BlockMerkleRoot(*block);
 
     return block;
