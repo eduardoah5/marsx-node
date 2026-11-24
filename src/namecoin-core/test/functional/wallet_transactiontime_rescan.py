@@ -10,6 +10,7 @@ import time
 from test_framework.blocktools import COINBASE_MATURITY
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
+    btc_amount,
     assert_equal,
     assert_raises_rpc_error,
     set_node_times,
@@ -83,7 +84,7 @@ class TransactionTimeRescanTest(BitcoinTestFramework):
         set_node_times(self.nodes, cur_time + ten_days)
         # send 10 btc to user's first watch-only address
         self.log.info('Send 10 btc to user')
-        miner_wallet.sendtoaddress(wo1, 10)
+        miner_wallet.sendtoaddress(wo1, btc_amount(10))
 
         # generate blocks and check blockcount
         self.generatetoaddress(minernode, COINBASE_MATURITY, m1)
@@ -94,7 +95,7 @@ class TransactionTimeRescanTest(BitcoinTestFramework):
         set_node_times(self.nodes, cur_time + ten_days + ten_days)
         # send 5 btc to our second watch-only address
         self.log.info('Send 5 btc to user')
-        miner_wallet.sendtoaddress(wo2, 5)
+        miner_wallet.sendtoaddress(wo2, btc_amount(5))
 
         # generate blocks and check blockcount
         self.generatetoaddress(minernode, COINBASE_MATURITY, m1)
@@ -112,7 +113,7 @@ class TransactionTimeRescanTest(BitcoinTestFramework):
         assert_equal(minernode.getblockcount(), initial_mine + 500)
 
         self.log.info('Check user\'s final balance and transaction count')
-        assert_equal(wo_wallet.getbalance(), 16)
+        assert_equal(wo_wallet.getbalance(), btc_amount(10) + btc_amount(5) + 1)
         assert_equal(len(wo_wallet.listtransactions()), 3)
 
         self.log.info('Check transaction times')
@@ -162,7 +163,7 @@ class TransactionTimeRescanTest(BitcoinTestFramework):
         restorewo_wallet.rescanblockchain()
 
         self.log.info('Check user\'s final balance and transaction count after restoration')
-        assert_equal(restorewo_wallet.getbalance(), 16)
+        assert_equal(restorewo_wallet.getbalance(), btc_amount(10) + btc_amount(5) + 1)
         assert_equal(len(restorewo_wallet.listtransactions()), 3)
 
         self.log.info('Check transaction times after restoration')

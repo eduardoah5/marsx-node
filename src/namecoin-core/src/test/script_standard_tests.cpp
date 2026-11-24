@@ -5,6 +5,7 @@
 #include <test/data/bip341_wallet_vectors.json.h>
 
 #include <addresstype.h>
+#include <chainparams.h>
 #include <key.h>
 #include <key_io.h>
 #include <script/script.h>
@@ -12,6 +13,7 @@
 #include <script/solver.h>
 #include <test/util/common.h>
 #include <test/util/setup_common.h>
+#include <util/chaintype.h>
 #include <util/strencodings.h>
 
 #include <boost/test/unit_test.hpp>
@@ -141,7 +143,7 @@ BOOST_AUTO_TEST_CASE(script_standard_Solver_success)
     int version{-1};
     std::vector<unsigned char> witness_program;
     BOOST_CHECK(s.IsPayToAnchor());
-    BOOST_CHECK(s.IsWitnessProgram(false, version, witness_program));
+    BOOST_CHECK(s.IsWitnessProgram(version, witness_program));
     BOOST_CHECK(CScript::IsPayToAnchor(version, witness_program));
 
     // TxoutType::NONSTANDARD
@@ -448,7 +450,7 @@ BOOST_AUTO_TEST_CASE(script_standard_taproot_builder)
     BOOST_CHECK(builder.IsValid() && builder.IsComplete());
     builder.Finalize(key_inner);
     BOOST_CHECK(builder.IsValid() && builder.IsComplete());
-    BOOST_CHECK_EQUAL(EncodeDestination(builder.GetOutput()), "nc1pj6gaw944fy0xpmzzu45ugqde4rz7mqj5kj0tg8kmr5f0pjq8vnaqylalk7");
+    BOOST_CHECK_EQUAL(EncodeDestination(builder.GetOutput()), "marsx1pj6gaw944fy0xpmzzu45ugqde4rz7mqj5kj0tg8kmr5f0pjq8vnaqghumz8");
 }
 
 BOOST_AUTO_TEST_CASE(bip341_spk_test_vectors)
@@ -490,6 +492,23 @@ BOOST_AUTO_TEST_CASE(bip341_spk_test_vectors)
             BOOST_CHECK(spend_data.scripts[scriptpos.first] == control_set{ParseHex(vec["expected"]["scriptPathControlBlocks"][scriptpos.second].get_str())});
         }
     }
+}
+
+BOOST_AUTO_TEST_CASE(bech32_hrp_per_chain)
+{
+    const WitnessV0KeyHash program{};
+    const auto check = [&](ChainType chain, const std::string& hrp) {
+        SelectParams(chain);
+        BOOST_CHECK_EQUAL(Params().Bech32HRP(), hrp);
+        const std::string addr = EncodeDestination(program);
+        BOOST_CHECK(addr.starts_with(hrp + "1"));
+    };
+    check(ChainType::MAIN, "marsx");
+    check(ChainType::TESTNET, "tmarsx");
+    check(ChainType::TESTNET4, "t4marsx");
+    check(ChainType::SIGNET, "smarsx");
+    check(ChainType::REGTEST, "rmarsx");
+    SelectParams(ChainType::MAIN);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

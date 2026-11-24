@@ -1,98 +1,99 @@
-Namecoin Core integration/staging tree
-=====================================
+MarsX Core
+==========
 
-[![Build Status](https://travis-ci.org/namecoin/namecoin-core.svg?branch=master)](https://travis-ci.org/namecoin/namecoin-core)
+MarsX is a solo SHA-256 proof-of-work cryptocurrency. Block timestamps are
+UTC Unix time, and it has a fixed supply of 1,000,000 MarsX with issuance
+ending in 2051. A solo SHA-256 chain is exposed to rented-hashpower 51% attacks.
 
-https://namecoin.org
+MarsX Core is the reference node and wallet. It is forked from Namecoin Core
+`nc31.1` (based on Bitcoin Core 31.1), with all Namecoin name features removed.
 
-What is Namecoin? 
-----------------
+What is MarsX?
+--------------
 
-Namecoin is a decentralized open source information registration and transfer system based on the Bitcoin cryptocurrency.
+- **Proof of work:** SHA-256d of the block header. The chain's own miners
+  grind the nonce from genesis. AuxPoW merge-mining is not valid, and there
+  is no chain id.
+- **Block spacing:** 925 seconds (15 minutes, 25 seconds). Timestamps are UTC Unix time.
+- **Difficulty:** every block, at most 4×. Mainnet height 1 is compact
+  `0x1a059070` (one Antminer S9, about 14 TH/s, at the 925 s spacing).
+  Mainnet powLimit is difficulty 1 (`0x1d00ffff`). Testnet and testnet4 are
+  `0x1e00ffff`. Genesis was re-mined for the version-4 header.
+- **Supply:** 1,000,000 MarsX, issued over 5 eras of 170,000 blocks each
+  (1.74985, 1.39988, 1.11990400, 0.89592320 and 0.71673856 per block; the
+  final reward block, height 850,000, adds a 9.72080 bonus). Reward blocks
+  are heights 1..850,000. Genesis does not count. After that, miners earn fees only.
+- **Units:** ticker `MarsX`, 8 decimal places, confirmed. 1 MarsX = 100,000,000 solcents. One solcent is 1e-8 MarsX, the same size as Bitcoin's satoshi. The Qt unit label is solcent.
+- **Addresses:** Bech32. Each network has its own human-readable part, confirmed
+  22 October 2026: mainnet `marsx` (`marsx1...`), testnet `tmarsx` (`tmarsx1...`),
+  testnet4 `t4marsx` (`t4marsx1...`), signet `smarsx` (`smarsx1...`), and
+  regtest `rmarsx` (`rmarsx1...`). Taproot is active from genesis.
+- **Genesis:** timestamp `1792972800` (Oct 26, 2026 00:00 UTC), message
+  `10/26/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
+- **Soft-fork signaling:** a window of 1,344 blocks (14 days, 9 hours, 20 minutes) with an 80% threshold. The coin-stake fallback, the 192-block wait (2 days, 1 hour, 20 minutes), and the 672-block grace (7 days, 4 hours, 40 minutes) stay confirmed.
+- **Upgrade delivery:** manual, confirmed 23 October 2026. Operators download and upgrade after they see the vote result. There is no auto-update. Whether that also replaces version-bit activation inside the upgraded software is open.
+- **Failed-vote cooldown:** 480 blocks (5 days, 3 hours, 20 minutes), confirmed. The same proposal waits that long before it can be submitted again.
+- **Proposal deposit:** a coin lock on each live proposal, confirmed 23 October 2026. This reverses the 22 October 2026 decision that the deposit was none. The amount equals one block subsidy at the submission height (1.74985 MarsX in era 1 through 0.71673856 in era 5). The coins unlock after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the vote's end, not when the vote ends, and they are returned whether the proposal passes or fails. After height 850,000 the subsidy is 0, so what the deposit is then, and whether the 9.72080 bonus at height 850,000 counts as one block reward, are open. A person may submit more than one proposal by locking a deposit for each.
+- **Network:** user agent `/MarsX:10.26.2026/`. Magic bytes are confirmed
+  and already in the code: mainnet `4D415253` (ASCII "MARS"), testnet
+  `4D415254` ("MART"), testnet4 `4D415255` ("MARU"), regtest `4D415252`
+  ("MARR"), and signet `49BE89F4` (derived from the signet challenge).
+  Ports replace the Litecoin-overlapping defaults: mainnet P2P 37421 / RPC 37420 (onion 37422),
+  testnet 37431 / 37430 (onion 37432), testnet4 37441 / 37440 (onion 37442),
+  signet 37451 / 37450 (onion 37452), regtest 37461 / 37460 (onion 37462).
+- **DNS seed:** mainnet `seed.marsx2051.com`; testnet and testnet4
+  `testnet-seed.marsx2051.com`. Records and the crawler are documented in
+  [contrib/seeder/README.md](contrib/seeder/README.md). Seeds stay unpublished
+  during the first 1,344 blocks (14 days, 9 hours, 20 minutes). `4d61727358.com` (hex ASCII of "MarsX") is a
+  reserved backup domain owned by Eduardo and is not an active seed.
+- **Blocks:** 1 MB base size, 4M weight units, coinbase maturity 100 blocks
 
-What does it do?
-----------------
+The full consensus and governance specification is in [docs/SPEC.md](../../docs/SPEC.md).
 
-* Securely record and transfer arbitrary names (keys).
-* Attach a value (data) to the names (up to 520 bytes, more in the future).
-* Transact namecoins, the digital currency (ℕ, NMC).
+Building (Windows via WSL2 Ubuntu)
+----------------------------------
 
-Namecoin was the first fork of Bitcoin and still is one of the most innovative altcoins. It was first to implement merged mining and a decentralized DNS. Namecoin squares Zooko's Triangle!
+```
+wsl --install -d Ubuntu
+sudo apt install build-essential cmake pkgconf python3 libevent-dev libboost-dev libsqlite3-dev capnproto libcapnp-dev
+cmake -B build
+cmake --build build -j2
+```
 
-What can it be used for?
-----------------
+Add the Qt 6 development packages if you want the `marsx-qt` GUI. The first
+build takes 30–60 minutes and needs about 10–15 GB of disk. See
+[docs/BUILD-WSL2.md](../../docs/BUILD-WSL2.md) for details.
 
-* Protect free-speech rights online by making the web more resistant to censorship.
-* Access websites using the .bit domain (with TLS/SSL).
-* Store identity information such as email, GPG key, BTC address, TLS fingerprints, Bitmessage address, etc.
-* Human readable Tor .onion names/domains.
-* File signatures, Voting, bonds/stocks,/shares, web of trust, escrow and notary services (to be implemented).
-
-For more information, as well as an immediately useable, binary version of
-the Namecoin Core software, see https://www.namecoin.org/download.
-
-License
+Running
 -------
 
-Namecoin Core is released under the terms of the MIT license. See [COPYING](COPYING) for more
-information or see https://opensource.org/license/MIT.
+```
+./build/bin/marsxd -daemon
+./build/bin/marsx-cli getblockchaininfo
+```
 
-Development Process
--------------------
+Data lives in `~/.marsx`, and the config file is `marsx.conf`.
 
-The `master` branch is regularly built (see doc/build-*.md for instructions) and tested, but is not guaranteed to be
-completely stable. [Tags](https://github.com/namecoin/namecoin-core/tags) are created
-regularly to indicate new official, stable release versions of Namecoin Core.
+Development Status
+------------------
 
-The contribution workflow is described in [CONTRIBUTING.md](CONTRIBUTING.md)
-and useful hints for developers can be found in [doc/developer-notes.md](doc/developer-notes.md).
+MarsX is pre-launch. The code is under active development on the
+`marsx-adaptation` branch. Testnet and signet parameters may still change.
 
-The developer [forum](https://forum.namecoin.info/viewforum.php?f=4)
-should be used to discuss complicated or controversial changes before working
-on a patch set.
+Who runs the first nodes is Satoshi-style, exactly one node at launch
+(confirmed, 22 October 2026). At launch there is exactly one node, Eduardo's
+own machine. No additional seed nodes run by anyone else on day one. Others
+may join later by choosing to run nodes; no one assigned.
 
-Developer IRC can be found on Freenode at #namecoin-dev.
+Eduardo is the sole miner for 1,344 blocks after launch (14 days, 9 hours,
+20 minutes at 925 seconds), confirmed 22 October 2026. Other miners can join after
+that. Consensus does not restrict who can mine. The window is launch policy:
+he keeps the node address private and leaves seeds disabled until then, then
+shares the address and enables seeds.
 
-Testing
--------
+Origin and License
+------------------
 
-Testing and code review is the bottleneck for development; we get more pull
-requests than we can review and test on short notice. Please be patient and help out by testing
-other people's pull requests, and remember this is a security-critical project where any mistake might cost people
-lots of money.
+MarsX Core is a fork of [Namecoin Core](https://github.com/namecoin/namecoin-core) `nc31.1`, which is derived from [Bitcoin Core](https://github.com/bitcoin/bitcoin). The Namecoin developers and the Bitcoin Core developers are the original authors of that code.
 
-### Automated Testing
-
-Developers are strongly encouraged to write [unit tests](src/test/README.md) for new code, and to
-submit new unit tests for old code. Unit tests can be compiled and run
-(assuming they weren't disabled during the generation of the build system) with: `ctest`. Further details on running
-and extending unit tests can be found in [/src/test/README.md](/src/test/README.md).
-
-There are also [regression and integration tests](/test), written
-in Python.
-These tests can be run (if the [test dependencies](/test) are installed) with: `build/test/functional/test_runner.py`
-(assuming `build` is your build directory).
-
-The CI (Continuous Integration) systems make sure that every pull request is tested on Windows, Linux, and macOS.
-The CI must pass on all commits before merge to avoid unrelated CI failures on new pull requests.
-
-### Manual Quality Assurance (QA) Testing
-
-Changes should be tested by somebody other than the developer who wrote the
-code. This is especially important for large or high-risk changes. It is useful
-to add a test plan to the pull request description if testing the changes is
-not straightforward.
-
-Translations
-------------
-
-**Translation workflow is not yet set up for Namecoin Core.  For strings which are common to Bitcoin Core, see below.**
-
-Changes to translations as well as new translations can be submitted to
-[Bitcoin Core's Transifex page](https://explore.transifex.com/bitcoin/bitcoin/).
-
-Translations are periodically pulled from Transifex and merged into the git repository. See the
-[translation process](doc/translation_process.md) for details on how this works.
-
-**Important**: We do not accept translation changes as GitHub pull requests because the next
-pull from Transifex would automatically overwrite them again.
+MarsX Core is released under the MIT license, the same license as Namecoin Core and Bitcoin Core. Both upstream projects are MIT. This project is not GPL. See [COPYING](COPYING). That file keeps the Bitcoin Core copyright lines Namecoin Core shipped. A MarsX developers line is added alongside them and does not replace them.

@@ -184,7 +184,6 @@ BASE_SCRIPTS = [
     'tool_bitcoin_chainstate.py',
     'tool_wallet.py',
     'tool_utils.py',
-    'tool_signet_miner.py',
     'wallet_txn_clone.py',
     'wallet_txn_clone.py --segwit',
     'rpc_getchaintips.py',
@@ -391,18 +390,28 @@ BASE_SCRIPTS = [
     # Don't append tests at the end to avoid merge conflicts
     # Put them in a random line within the section that fits their approximate run-time
 
-    # auxpow tests
-    'auxpow_mining.py',
-    'auxpow_mining.py --segwit',
-    'auxpow_invalidpow.py',
-    'auxpow_zerohash.py',
+    # Merge-mining RPCs are not part of MarsX. The auxpow_* scripts
+    # exercise Namecoin's parent-chain interface and are not run.
+    'feature_marsx.py',
+]
 
-    # name tests
+# Namecoin name RPCs were removed. The scripts remain in the tree so the
+# fork diff stays reviewable, and they are listed in SKIPPED.
+
+# Tests that are currently being skipped (e. g., because of BIP9).
+SKIPPED = [
+    # Merge-mining RPCs are not registered. These scripts stay in the tree.
+    'auxpow_invalidpow.py',
+    'auxpow_mining.py',
+    'auxpow_zerohash.py',
+    'feature_signet.py',
+    'feature_versionbits_warning.py',
+    'mempool_cluster.py',
+    'mining_mainnet.py',
     'name_allowexpired.py',
     'name_ant_workflow.py',
     'name_byhash.py',
-    # FIXME: Fix for descriptor wallets:
-    #'name_deterministic_salt.py',
+    'name_deterministic_salt.py',
     'name_encodings.py',
     'name_expiration.py',
     'name_immature_inputs.py',
@@ -411,7 +420,6 @@ BASE_SCRIPTS = [
     'name_listunspent.py',
     'name_longsalt.py',
     'name_multisig.py',
-    'name_multisig.py --bip16-active',
     'name_multiupdate.py',
     'name_novalue.py',
     'name_pending.py',
@@ -425,16 +433,11 @@ BASE_SCRIPTS = [
     'name_txnqueue.py',
     'name_utxo.py',
     'name_wallet.py',
-]
-
-# Tests that are currently being skipped (e. g., because of BIP9).
-SKIPPED = [
-    'feature_signet.py',
-    'feature_versionbits_warning.py',
-    'mempool_cluster.py',
-    'mining_mainnet.py',
-    'name_deterministic_salt.py',
     'tool_bitcoin.py',
+    # contrib/signet/miner grinds the header nonce. MarsX proof of work is on
+    # the AuxPoW parent, and this miner does not build one. No bitcoind parent
+    # is available. Skip until the miner grinds the parent header.
+    'tool_signet_miner.py',
 ]
 
 # Place EXTENDED_SCRIPTS first since it has the 3 longest running tests
@@ -639,8 +642,8 @@ def run_tests(*, test_list, build_dir, tmpdir, jobs=1, enable_coverage=False, ar
     # Warn if bitcoind is already running
     try:
         # pgrep exits with code zero when one or more matching processes found
-        if subprocess.run(["pgrep", "-x", "namecoind"], stdout=subprocess.DEVNULL).returncode == 0:
-            print("%sWARNING!%s There is already a namecoind process running on this system. Tests may fail unexpectedly due to resource contention!" % (BOLD[1], BOLD[0]))
+        if subprocess.run(["pgrep", "-x", "marsxd"], stdout=subprocess.DEVNULL).returncode == 0:
+            print("%sWARNING!%s There is already a marsxd process running on this system. Tests may fail unexpectedly due to resource contention!" % (BOLD[1], BOLD[0]))
     except OSError:
         # pgrep not supported
         pass

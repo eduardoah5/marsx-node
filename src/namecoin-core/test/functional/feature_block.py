@@ -56,6 +56,7 @@ from test_framework.util import (
     assert_equal,
     assert_greater_than,
     assert_raises_rpc_error,
+    btc_sats,
 )
 from test_framework.wallet_util import generate_keypair
 from data import invalid_txs
@@ -150,7 +151,7 @@ class FullBlockTest(BitcoinTestFramework):
 
         # MAX_SCRIPT_SIZE + 1 wasn't added to the utxo set
         tx.vin[0] = min_size_unspendable_output
-        assert_raises_rpc_error(-25, f'TestBlockValidity failed: bad-txns-inputs-missingorspent, Failed to fetch name input coin in transaction {tx.txid_hex}', self.generateblock, self.nodes[0],  output="raw(55)", transactions=[tx.serialize().hex()])
+        assert_raises_rpc_error(-25, f'TestBlockValidity failed: bad-txns-inputs-missingorspent, CheckTxInputs: inputs missing/spent in transaction {tx.txid_hex}', self.generateblock, self.nodes[0],  output="raw(55)", transactions=[tx.serialize().hex()])
 
         # collect spendable outputs now to avoid cluttering the code later on
         out = []
@@ -1091,18 +1092,18 @@ class FullBlockTest(BitcoinTestFramework):
         standard_output_script = key_to_p2pk_script(self.coinbase_pubkey)
         self.move_tip(76)
         self.next_block(77)
-        tx77 = self.create_and_sign_transaction(out[24], 5 * COIN, standard_output_script)
+        tx77 = self.create_and_sign_transaction(out[24], btc_sats(5), standard_output_script)
         b77 = self.update_block(77, [tx77])
         self.send_blocks([b77], True)
         self.save_spendable_output()
 
         self.next_block(78)
-        tx78 = self.create_and_sign_transaction(tx77, 4 * COIN, standard_output_script)
+        tx78 = self.create_and_sign_transaction(tx77, btc_sats(4), standard_output_script)
         b78 = self.update_block(78, [tx78])
         self.send_blocks([b78], True)
 
         self.next_block(79)
-        tx79 = self.create_and_sign_transaction(tx78, 3 * COIN, standard_output_script)
+        tx79 = self.create_and_sign_transaction(tx78, btc_sats(3), standard_output_script)
         b79 = self.update_block(79, [tx79])
         self.send_blocks([b79], True)
 
@@ -1195,7 +1196,7 @@ class FullBlockTest(BitcoinTestFramework):
         self.move_tip(88)
         self.log.info("Reject a block with an invalid block header version")
         b_v1 = self.next_block('b_v1', version=1)
-        self.send_blocks([b_v1], success=False, force_send=True, reject_reason='bad-version(0x00010001)', reconnect=True)
+        self.send_blocks([b_v1], success=False, force_send=True, reject_reason='late-legacy-block, version-1 blocks are not accepted', reconnect=True)
 
         self.move_tip(87)
         b_cb34 = self.next_block('b_cb34')

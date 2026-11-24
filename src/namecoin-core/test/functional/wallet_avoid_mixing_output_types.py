@@ -29,6 +29,7 @@ but still know when to expect mixing due to the wallet being close to empty.
 
 import random
 from test_framework.test_framework import BitcoinTestFramework
+from test_framework.util import btc_amount
 from test_framework.blocktools import COINBASE_MATURITY
 
 ADDRESS_TYPES = [
@@ -143,31 +144,31 @@ class AddressInputTypeGrouping(BitcoinTestFramework):
         self.log.info("Creating mixed UTXOs in B's wallet")
         for v in generate_payment_values(3, 10):
             self.log.debug(f"Making payment of {v} BTC to legacy")
-            A.sendtoaddress(B.getnewaddress(address_type="legacy"), v)
+            A.sendtoaddress(B.getnewaddress(address_type="legacy"), btc_amount(v))
 
         for v in generate_payment_values(3, 10):
             self.log.debug(f"Making payment of {v} BTC to p2sh")
-            A.sendtoaddress(B.getnewaddress(address_type="p2sh-segwit"), v)
+            A.sendtoaddress(B.getnewaddress(address_type="p2sh-segwit"), btc_amount(v))
 
         for v in generate_payment_values(3, 10):
             self.log.debug(f"Making payment of {v} BTC to bech32")
-            A.sendtoaddress(B.getnewaddress(address_type="bech32"), v)
+            A.sendtoaddress(B.getnewaddress(address_type="bech32"), btc_amount(v))
 
         for v in generate_payment_values(3, 10):
             self.log.debug(f"Making payment of {v} BTC to bech32m")
-            A.sendtoaddress(B.getnewaddress(address_type="bech32m"), v)
+            A.sendtoaddress(B.getnewaddress(address_type="bech32m"), btc_amount(v))
 
         self.generate(A, 1)
 
         self.log.info("Sending payments from B to A")
         for v in generate_payment_values(5, 9):
             tx = self.make_payment(
-                A, B, v, random.choice(ADDRESS_TYPES)
+                A, B, btc_amount(v), random.choice(ADDRESS_TYPES)
             )
             self.generate(A, 1)
             assert is_same_type(B, tx)
 
-        tx = self.make_payment(A, B, 30.99, random.choice(ADDRESS_TYPES))
+        tx = self.make_payment(A, B, btc_amount("30.99"), random.choice(ADDRESS_TYPES))
         assert not is_same_type(B, tx)
 
 

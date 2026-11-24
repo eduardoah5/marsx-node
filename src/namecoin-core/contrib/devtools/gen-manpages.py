@@ -11,12 +11,12 @@ import argparse
 
 BINARIES = [
 #'bin/namecoin',
-'bin/namecoind',
-'bin/namecoin-cli',
-'bin/namecoin-tx',
-'bin/namecoin-wallet',
-'bin/namecoin-util',
-'bin/namecoin-qt',
+'bin/marsxd',
+'bin/marsx-cli',
+'bin/marsx-tx',
+'bin/marsx-wallet',
+'bin/marsx-util',
+'bin/marsx-qt',
 ]
 
 parser = argparse.ArgumentParser(

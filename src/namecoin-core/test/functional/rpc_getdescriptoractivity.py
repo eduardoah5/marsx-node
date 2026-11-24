@@ -6,7 +6,7 @@
 from decimal import Decimal
 
 from test_framework.test_framework import BitcoinTestFramework
-from test_framework.util import assert_equal, assert_raises_rpc_error
+from test_framework.util import assert_equal, assert_raises_rpc_error, btc_amount, btc_sats
 from test_framework.messages import COIN
 from test_framework.wallet import MiniWallet, MiniWalletMode, getnewdestination
 
@@ -62,7 +62,7 @@ class GetBlocksActivityTest(BitcoinTestFramework):
 
         outspk = activity['output_spk']
 
-        assert_equal(outspk['asm'][:12], 'OP_NAME_NEW ')
+        assert_equal(outspk['asm'][:2], '1 ')
         assert_equal(outspk['desc'].split('(')[0], 'rawtr')
         assert_equal(outspk['hex'], spk_1.hex())
         assert_equal(outspk['address'], addr_1)
@@ -88,8 +88,8 @@ class GetBlocksActivityTest(BitcoinTestFramework):
         self.log.info("Test querying multiple addresses returns all activity correctly")
         _, spk_1, addr_1 = getnewdestination()
         _, spk_2, addr_2 = getnewdestination()
-        wallet.send_to(from_node=node, scriptPubKey=spk_1, amount=1 * COIN)
-        wallet.send_to(from_node=node, scriptPubKey=spk_2, amount=2 * COIN)
+        wallet.send_to(from_node=node, scriptPubKey=spk_1, amount=btc_sats(1))
+        wallet.send_to(from_node=node, scriptPubKey=spk_2, amount=btc_sats(2))
 
         blockhash = self.generate(node, 1)[0]
 
@@ -112,10 +112,10 @@ class GetBlocksActivityTest(BitcoinTestFramework):
         [a2] = [a for a in result['activity'] if a['output_spk']['address'] == addr_2]
 
         assert a1['blockhash'] == blockhash
-        assert a1['amount'] == 1.0
+        assert_equal(a1['amount'], btc_amount(1))
 
         assert a2['blockhash'] == blockhash
-        assert a2['amount'] == 2.0
+        assert_equal(a2['amount'], btc_amount(2))
 
     def test_invalid_blockhash(self, node, wallet):
         self.log.info("Test that passing an invalid blockhash raises appropriate RPC error")

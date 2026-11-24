@@ -24,6 +24,7 @@ from test_framework.messages import (
 )
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
+    btc_amount,
     assert_equal,
     assert_fee_amount,
     assert_greater_than,
@@ -167,7 +168,7 @@ class BumpFeeTest(BitcoinTestFramework):
             for k, v in {"number": 42, "object": {"foo": "bar"}}.items():
                 assert_raises_rpc_error(-3, f"JSON value of type {k} for field estimate_mode is not of expected type string",
                     rbf_node.bumpfee, rbfid, estimate_mode=v)
-        for mode in ["foo", Decimal("3.1415"), "sat/B", "NMC/kB"]:
+        for mode in ["foo", Decimal("3.1415"), "sat/B", "MarsX/kB"]:
             assert_raises_rpc_error(-8, 'Invalid estimate_mode parameter, must be one of: "unset", "economical", "conservative"',
                 rbf_node.bumpfee, rbfid, estimate_mode=mode)
 
@@ -720,7 +721,7 @@ def test_bumpfee_metadata(self, rbf_node, dest_address):
     self.log.info('Test that bumped txn metadata persists to new txn record')
     assert rbf_node.getbalance() < 49
     self.generatetoaddress(rbf_node, 101, rbf_node.getnewaddress())
-    rbfid = rbf_node.sendtoaddress(dest_address, 49, "comment value", "to value")
+    rbfid = rbf_node.sendtoaddress(dest_address, btc_amount(49), "comment value", "to value")
     bumped_tx = rbf_node.bumpfee(rbfid)
     bumped_wtx = rbf_node.gettransaction(bumped_tx["txid"])
     assert_equal(bumped_wtx["comment"], "comment value")

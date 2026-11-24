@@ -16,7 +16,6 @@
 #include <consensus/validation.h>
 #include <deploymentstatus.h>
 #include <logging.h>
-#include <names/main.h>
 #include <node/context.h>
 #include <node/kernel_notifications.h>
 #include <policy/feerate.h>
@@ -138,15 +137,13 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
     assert(pindexPrev != nullptr);
     nHeight = pindexPrev->nHeight + 1;
 
-    const int32_t nChainId = chainparams.GetConsensus ().nAuxpowChainId;
-    pblock->SetBaseVersion(4, nChainId);
-    // FIXME: Active version bits after the always-auxpow fork!
-    //pblock->nVersion = m_chainstate.m_chainman.m_versionbitscache.ComputeBlockVersion(pindexPrev, chainparams.GetConsensus());
+    // Solo SHA-256d. Standard BIP9 version bits, no AuxPoW chain id.
+    pblock->nVersion = m_chainstate.m_chainman.m_versionbitscache.ComputeBlockVersion(pindexPrev, chainparams.GetConsensus());
 
     // -regtest only: allow overriding block.nVersion with
     // -blockversion=N to test forking scenarios
     if (chainparams.MineBlocksOnDemand()) {
-        pblock->SetBaseVersion(gArgs.GetIntArg("-blockversion", pblock->GetBaseVersion()), nChainId);
+        pblock->nVersion = static_cast<int32_t>(gArgs.GetIntArg("-blockversion", pblock->nVersion));
     }
 
     pblock->nTime = TicksSinceEpoch<std::chrono::seconds>(NodeClock::now());
@@ -224,6 +221,7 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
     UpdateTime(pblock, chainparams.GetConsensus(), pindexPrev);
     pblock->nBits          = GetNextWorkRequired(pindexPrev, pblock, chainparams.GetConsensus());
     pblock->nNonce         = 0;
+    pblock->hashMerkleRoot = BlockMerkleRoot(*pblock);
 
     if (m_options.test_block_validity) {
         // if nHeight <= 16, and include_dummy_extranonce=false this will fail due to bad-cb-length.
@@ -254,85 +252,14 @@ bool BlockAssembler::TestChunkBlockLimits(FeePerWeight chunk_feerate, int64_t ch
 
 // Perform transaction-level checks before adding to block:
 // - transaction finality (locktime)
-// - Namecoin maturity conditions
 bool BlockAssembler::TestChunkTransactions(const std::vector<CTxMemPoolEntryRef>& txs) const
 {
     for (const auto tx : txs) {
-        if (!TxAllowedForNamecoin(tx.get().GetTx())) {
-            return false;
-        }
         if (!IsFinalTx(tx.get().GetTx(), nHeight, m_lock_time_cutoff)) {
             return false;
         }
     }
     return true;
-}
-
-bool
-BlockAssembler::TxAllowedForNamecoin (const CTransaction& tx) const
-{
-  if (!tx.IsNamecoin ())
-    return true;
-
-  bool nameOutFound = false;
-  CNameScript nameOpOut;
-  for (const auto& txOut : tx.vout)
-    {
-      const CNameScript op(txOut.scriptPubKey);
-      if (op.isNameOp ())
-        {
-          nameOutFound = true;
-          nameOpOut = op;
-          break;
-        }
-    }
-
-  if (nameOutFound && nameOpOut.getNameOp () == OP_NAME_FIRSTUPDATE)
-    {
-      bool nameNewFound = false;
-      const auto& coinsTip = m_chainstate.CoinsTip ();
-      for (const auto& txIn : tx.vin)
-        {
-          const auto coin = coinsTip.GetCoin (txIn.prevout);
-          if (!coin)
-            continue;
-
-          const CNameScript op(coin->out.scriptPubKey);
-          if (op.isNameOp () && op.getNameOp () == OP_NAME_NEW)
-            {
-              const int minHeight = coin->nHeight + MIN_FIRSTUPDATE_DEPTH;
-              if (minHeight > nHeight)
-                return false;
-              nameNewFound = true;
-            }
-        }
-
-      /* If the name_new is not only immature but actually unconfirmed, then
-         the GetCoin lookup above fails for it and we never reach the height
-         check.  In this case, nameNewFound is false and we should not yet
-         include the transaction in a mined block.  */
-      if (!nameNewFound)
-        return false;
-    }
-
-  return true;
-}
-
-bool
-BlockAssembler::DbLockLimitOk (const std::vector<CTxMemPoolEntryRef>& candidates) const
-{
-  std::vector<CTransactionRef> vtx;
-  for (const auto& tx : pblocktemplate->block.vtx)
-    {
-      /* Some parts of the logic here add a dummy coinbase to vtx
-         in the block template.  Ignore it here if so.  */
-      if (tx != nullptr)
-        vtx.push_back(tx);
-    }
-  for (const auto& it : candidates)
-    vtx.push_back(it.get().GetSharedTx());
-
-  return CheckDbLockLimit (vtx);
 }
 
 void BlockAssembler::AddToBlock(const CTxMemPoolEntry& entry)
@@ -382,7 +309,7 @@ void BlockAssembler::addChunks()
         }
 
         // Check to see if this chunk will fit.
-        if (!TestChunkBlockLimits(chunk_feerate, chunk_sig_ops) || !TestChunkTransactions(selected_transactions) || !DbLockLimitOk(selected_transactions)) {
+        if (!TestChunkBlockLimits(chunk_feerate, chunk_sig_ops) || !TestChunkTransactions(selected_transactions)) {
             // This chunk won't fit, so we skip it and will try the next best one.
             m_mempool->SkipBuilderChunk();
             ++nConsecutiveFailed;

@@ -5,7 +5,7 @@
 """Helpful routines for regression testing."""
 
 from base64 import b64encode
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from subprocess import CalledProcessError
 import hashlib
 import inspect
@@ -27,11 +27,31 @@ from collections.abc import Callable
 from typing import Optional, Union
 
 SATOSHI_PRECISION = Decimal('0.00000001')
+# Era-1 block reward. Bitcoin Core tests treat 50 as one subsidy.
+MARSX_BLOCK_REWARD = Decimal("1.74985000")
+
+
+def btc_amount(amount):
+    """Scale a Bitcoin-denominated test amount onto the era-1 reward.
+
+    50 (one historical subsidy) becomes 1.74985 MarsX. Integer coin counts
+    and Decimal amounts are both accepted.
+    """
+    # Some tests shrink the process-wide decimal context. Scale in a local one.
+    with localcontext() as ctx:
+        ctx.prec = 28
+        scaled = Decimal(str(amount)) * MARSX_BLOCK_REWARD / Decimal(50)
+        return scaled.quantize(SATOSHI_PRECISION)
+
+
+def btc_sats(amount):
+    """btc_amount() in base units, for MiniWallet outputs."""
+    return int(btc_amount(amount) * Decimal(100_000_000))
 
 logger = logging.getLogger("TestFramework.utils")
 
 # Added in Namecoin for easier rebranding to other projects.
-config_file = "namecoin.conf"
+config_file = "marsx.conf"
 
 # Assert functions
 ##################
@@ -323,13 +343,13 @@ def get_binary_paths(config):
     paths = types.SimpleNamespace()
     binaries = {
         "namecoin": "BITCOIN_BIN",
-        "namecoind": "BITCOIND",
-        "bench_namecoin": "BITCOIN_BENCH",
-        "namecoin-cli": "BITCOINCLI",
-        "namecoin-util": "BITCOINUTIL",
-        "namecoin-tx": "BITCOINTX",
-        "namecoin-chainstate": "BITCOINCHAINSTATE",
-        "namecoin-wallet": "BITCOINWALLET",
+        "marsxd": "BITCOIND",
+        "bench_marsx": "BITCOIN_BENCH",
+        "marsx-cli": "BITCOINCLI",
+        "marsx-util": "BITCOINUTIL",
+        "marsx-tx": "BITCOINTX",
+        "marsx-chainstate": "BITCOINCHAINSTATE",
+        "marsx-wallet": "BITCOINWALLET",
     }
     # Set paths to bitcoin core binaries allowing overrides with environment
     # variables.
@@ -613,7 +633,7 @@ def get_temp_default_datadir(temp_dir: pathlib.Path) -> tuple[dict, pathlib.Path
         if platform.system() == "Darwin":
             datadir = temp_dir / "Library/Application Support/Namecoin"
         else:
-            datadir = temp_dir / ".namecoin"
+            datadir = temp_dir / ".marsx"
     return env, datadir
 
 

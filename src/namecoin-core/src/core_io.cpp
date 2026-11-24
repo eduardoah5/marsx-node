@@ -11,7 +11,6 @@
 #include <consensus/validation.h>
 #include <crypto/hex_base.h>
 #include <key_io.h>
-#include <names/encoding.h>
 // IWYU incorrectly suggests replacing this header
 // with forward declarations.
 // See https://github.com/include-what-you-use/include-what-you-use/issues/1886.
@@ -19,7 +18,6 @@
 #include <primitives/transaction.h>
 #include <script/descriptor.h>
 #include <script/interpreter.h>
-#include <script/names.h>
 #include <script/script.h>
 #include <script/signingprovider.h>
 #include <script/solver.h>
@@ -360,7 +358,6 @@ std::string ScriptToAsmStr(const CScript& script, const bool fAttemptSighashDeco
 {
     std::string str;
     opcodetype opcode;
-    opcodetype lastOpcode = OP_0;
     std::vector<unsigned char> vch;
     CScript::const_iterator pc = script.begin();
     while (pc < script.end()) {
@@ -373,14 +370,7 @@ std::string ScriptToAsmStr(const CScript& script, const bool fAttemptSighashDeco
         }
         if (0 <= opcode && opcode <= OP_PUSHDATA4) {
             if (vch.size() <= static_cast<std::vector<unsigned char>::size_type>(4)) {
-                if ((lastOpcode == OP_NAME_NEW
-                      || lastOpcode == OP_NAME_UPDATE
-                      || lastOpcode == OP_NAME_FIRSTUPDATE)
-                    && !vch.empty()) {
-                      str += HexStr(vch);
-                } else {
-                    str += strprintf("%d", CScriptNum(vch, false).getint());
-                }
+                str += strprintf("%d", CScriptNum(vch, false).getint());
             } else {
                 // the IsUnspendable check makes sure not to try to decode OP_RETURN data that may match the format of a signature
                 if (fAttemptSighashDecode && !script.IsUnspendable()) {
@@ -405,7 +395,6 @@ std::string ScriptToAsmStr(const CScript& script, const bool fAttemptSighashDeco
         } else {
             str += GetOpName(opcode);
         }
-        lastOpcode = opcode;
     }
     return str;
 }
@@ -420,10 +409,6 @@ std::string EncodeHexTx(const CTransaction& tx)
 void ScriptToUniv(const CScript& script, UniValue& out, bool include_hex, bool include_address, const SigningProvider* provider)
 {
     CTxDestination address;
-
-    const CNameScript nameOp(script);
-    if (nameOp.isNameOp ())
-        out.pushKV ("nameOp", NameOpToUniv (nameOp));
 
     out.pushKV("asm", ScriptToAsmStr(script));
     if (include_address) {
@@ -546,40 +531,4 @@ void TxToUniv(const CTransaction& tx, const uint256& block_hash, UniValue& entry
     if (include_hex) {
         entry.pushKV("hex", EncodeHexTx(tx)); // The hex-encoded transaction. Used the name "hex" to be consistent with the verbose output of "getrawtransaction".
     }
-}
-
-UniValue NameOpToUniv (const CNameScript& nameOp)
-{
-  assert (nameOp.isNameOp ());
-
-  UniValue result(UniValue::VOBJ);
-  switch (nameOp.getNameOp ())
-    {
-      case OP_NAME_NEW:
-        result.pushKV ("op", "name_new");
-        result.pushKV ("hash", HexStr (nameOp.getOpHash ()));
-        break;
-
-      case OP_NAME_FIRSTUPDATE:
-        result.pushKV ("op", "name_firstupdate");
-        AddEncodedNameToUniv (result, "name", nameOp.getOpName (),
-                              ConfiguredNameEncoding ());
-        AddEncodedNameToUniv (result, "value", nameOp.getOpValue (),
-                              ConfiguredValueEncoding ());
-        result.pushKV ("rand", HexStr (nameOp.getOpRand ()));
-        break;
-
-      case OP_NAME_UPDATE:
-        result.pushKV ("op", "name_update");
-        AddEncodedNameToUniv (result, "name", nameOp.getOpName (),
-                              ConfiguredNameEncoding ());
-        AddEncodedNameToUniv (result, "value", nameOp.getOpValue (),
-                              ConfiguredValueEncoding ());
-        break;
-
-      default:
-        assert (false);
-    }
-
-  return result;
 }

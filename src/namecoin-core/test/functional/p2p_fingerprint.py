@@ -65,8 +65,11 @@ class P2PFingerprintTest(BitcoinTestFramework):
     def run_test(self):
         node0 = self.nodes[0].add_p2p_connection(P2PInterface())
 
-        # Set node time to 60 days ago
-        self.nodes[0].setmocktime(int(time.time()) - 60 * 24 * 60 * 60)
+        # Mine the stale chain at the earliest legal time. The host clock is
+        # before genesis, so 60 days ago cannot be a block timestamp.
+        tip_time = self.nodes[0].getblockheader(self.nodes[0].getbestblockhash())["time"]
+        start = max(int(time.time()), tip_time + 1)
+        self.nodes[0].setmocktime(start)
 
         # Generating a chain of 10 blocks
         block_hashes = self.generatetoaddress(self.nodes[0], 10, self.nodes[0].get_deterministic_priv_key().address)
@@ -96,8 +99,8 @@ class P2PFingerprintTest(BitcoinTestFramework):
         self.send_header_request(stale_hash, node0)
         node0.wait_for_header(hex(stale_hash), timeout=3)
 
-        # Longest chain is extended so stale is much older than chain tip
-        self.nodes[0].setmocktime(0)
+        # Jump 60 days ahead so the stale chain is older than the 30-day relay limit.
+        self.nodes[0].setmocktime(start + 60 * 24 * 60 * 60)
         block_hash = int(self.generatetoaddress(self.nodes[0], 1, self.nodes[0].get_deterministic_priv_key().address)[-1], 16)
         assert_equal(self.nodes[0].getblockcount(), 14)
         node0.wait_for_block(block_hash, timeout=3)

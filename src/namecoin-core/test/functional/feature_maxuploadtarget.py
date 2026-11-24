@@ -63,9 +63,17 @@ class MaxUploadTest(BitcoinTestFramework):
         self.assert_uploadtarget_state(target_reached=False, serve_historical_blocks=True)
 
         # Before we connect anything, we first set the time on the node
-        # to be in the past, otherwise things break because the CNode
-        # time counters can't be reset backward after initialization
-        old_time = int(time.time() - 2*60*60*24*7)
+        # to be a fixed base, otherwise things break because the CNode
+        # time counters can't be reset backward after initialization.
+        # The host clock is before MarsX genesis, so "14 days ago" is not a
+        # legal block time. Mine the old chain at the earliest legal time and
+        # move the tip forward by the same 12-day gap the test originally used
+        # (14 days ago, then 2 days ago). Historical serving uses a 7-day gap
+        # between the tip and the served block.
+        span_old = 2 * 60 * 60 * 24 * 7
+        span_recent = 2 * 60 * 60 * 24
+        tip_time = self.nodes[0].getblockheader(self.nodes[0].getbestblockhash())["time"]
+        old_time = max(int(time.time()), tip_time + 1)
         self.nodes[0].setmocktime(old_time)
 
         # Generate some old blocks
@@ -89,8 +97,8 @@ class MaxUploadTest(BitcoinTestFramework):
         old_block_size = self.nodes[0].getblock(big_old_block, True)['size']
         big_old_block = int(big_old_block, 16)
 
-        # Advance to two days ago
-        self.nodes[0].setmocktime(int(time.time()) - 2*60*60*24)
+        # Advance so the previous blocks are 12 days behind the new tip.
+        self.nodes[0].setmocktime(old_time + span_old - span_recent)
 
         # Mine one more block, so that the prior block looks old
         mine_large_block(self, self.wallet, self.nodes[0])
@@ -155,7 +163,7 @@ class MaxUploadTest(BitcoinTestFramework):
 
         # If we advance the time by 24 hours, then the counters should reset,
         # and p2p_conns[2] should be able to retrieve the old block.
-        self.nodes[0].setmocktime(int(time.time()))
+        self.nodes[0].setmocktime(old_time + span_old)
         p2p_conns[2].sync_with_ping()
         p2p_conns[2].send_and_ping(getdata_request)
         assert_equal(p2p_conns[2].block_receive_map[big_old_block], 1)

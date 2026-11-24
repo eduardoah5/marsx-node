@@ -3,6 +3,10 @@
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
+# MarsX does not merge-mine. marsxd does not register createauxblock or
+# submitauxblock, so this Namecoin wrapper does not work against it.
+# Miners use getblocktemplate and submitblock.
+#
 # This is a simple wrapper around the merge-mining interface of the core
 # daemon (createauxblock and submitauxblock).  It handles the creation of
 # a "fake" auxpow, providing an external miner with a getwork-like interface.

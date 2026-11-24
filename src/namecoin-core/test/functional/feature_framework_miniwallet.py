@@ -5,6 +5,7 @@
 """Test MiniWallet."""
 import random
 import string
+from decimal import Decimal
 
 from test_framework.blocktools import COINBASE_MATURITY
 from test_framework.test_framework import BitcoinTestFramework
@@ -29,7 +30,8 @@ class FeatureFrameworkMiniWalletTest(BitcoinTestFramework):
             utxo = wallet.get_utxo(mark_as_spent=False)
             for target_vsize in [250, 500, 1250, 2500, 5000, 12500, 25000, 50000, 1000000,
                                  248, 501, 1085, 3343, 5805, 12289, 25509, 55855,  999998]:
-                tx = wallet.create_self_transfer(utxo_to_spend=utxo, target_vsize=target_vsize)
+                # 0.0001 MarsX/kvB keeps a 1,000,000 vbyte pad under one era-1 reward.
+                tx = wallet.create_self_transfer(utxo_to_spend=utxo, target_vsize=target_vsize, fee_rate=Decimal("0.0001"))
                 assert_equal(tx['tx'].get_vsize(), target_vsize)
                 child_tx = wallet.create_self_transfer_multi(utxos_to_spend=[tx["new_utxo"]], target_vsize=target_vsize)
                 assert_equal(child_tx['tx'].get_vsize(), target_vsize)

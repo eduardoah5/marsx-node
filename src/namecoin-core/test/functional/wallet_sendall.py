@@ -9,6 +9,7 @@ from decimal import Decimal, getcontext
 from test_framework.messages import SEQUENCE_FINAL
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
+    btc_amount,
     assert_equal,
     assert_greater_than,
     assert_greater_than_or_equal,
@@ -54,7 +55,8 @@ class SendallTest(BitcoinTestFramework):
 
     def add_utxos(self, amounts):
         for a in amounts:
-            self.def_wallet.sendtoaddress(self.wallet.getnewaddress(), a)
+            pay = btc_amount(a) if Decimal(str(a)) >= 1 else Decimal(str(a))
+            self.def_wallet.sendtoaddress(self.wallet.getnewaddress(), pay)
         self.generate(self.nodes[0], 1)
         assert_greater_than(self.wallet.getbalances()["mine"]["trusted"], 0)
         return self.wallet.getbalances()["mine"]["trusted"]
@@ -111,12 +113,12 @@ class SendallTest(BitcoinTestFramework):
     def sendall_and_spend(self):
         self.log.info("Testing sendall in combination with paying specified amount to recipient")
         pre_sendall_balance = self.add_utxos([8, 13])
-        tx_from_wallet = self.test_sendall_success([{self.recipient: 5}, self.remainder_target])
+        tx_from_wallet = self.test_sendall_success([{self.recipient: btc_amount(5)}, self.remainder_target])
 
         self.assert_tx_has_outputs(tx_from_wallet,
             expected_outputs = [
-                { "address": self.recipient, "value": 5 },
-                { "address": self.remainder_target, "value": pre_sendall_balance - 5 + tx_from_wallet["fee"] }
+                { "address": self.recipient, "value": btc_amount(5) },
+                { "address": self.remainder_target, "value": pre_sendall_balance - btc_amount(5) + tx_from_wallet["fee"] }
             ]
         )
         self.assert_balance_swept_completely(tx_from_wallet, pre_sendall_balance)
@@ -130,7 +132,7 @@ class SendallTest(BitcoinTestFramework):
                 -8,
                 "Must provide at least one address without a specified amount" ,
                 self.wallet.sendall,
-                [{self.recipient: 5}]
+                [{self.recipient: btc_amount(5)}]
             )
 
     @cleanup
@@ -150,9 +152,9 @@ class SendallTest(BitcoinTestFramework):
         self.log.info("Test sending more than balance")
         pre_sendall_balance = self.add_utxos([7, 14])
 
-        expected_tx = self.wallet.sendall(recipients=[{self.recipient: 5}, self.remainder_target], add_to_wallet=False)
+        expected_tx = self.wallet.sendall(recipients=[{self.recipient: btc_amount(5)}, self.remainder_target], add_to_wallet=False)
         tx = self.wallet.decoderawtransaction(expected_tx['hex'])
-        fee = 21 - sum([o["value"] for o in tx["vout"]])
+        fee = btc_amount(21) - sum([o["value"] for o in tx["vout"]])
 
         assert_raises_rpc_error(-6, "Assigned more value to outputs than available funds.", self.wallet.sendall,
                 [{self.recipient: pre_sendall_balance + 1}, self.remainder_target])
@@ -193,7 +195,7 @@ class SendallTest(BitcoinTestFramework):
         tx_from_wallet = self.wallet.gettransaction(txid = sendall_tx_receipt["txid"], verbose = True)
 
         assert_equal(len(tx_from_wallet["decoded"]["vin"]), 1)
-        self.assert_tx_has_outputs(tx_from_wallet, [{"address": self.remainder_target, "value": 1 + tx_from_wallet["fee"]}])
+        self.assert_tx_has_outputs(tx_from_wallet, [{"address": self.remainder_target, "value": btc_amount(1) + tx_from_wallet["fee"]}])
         assert_equal(self.wallet.getbalances()["mine"]["trusted"], Decimal("0.00000700"))
 
         self.def_wallet.sendtoaddress(self.wallet.getnewaddress(), 1)
@@ -379,8 +381,8 @@ class SendallTest(BitcoinTestFramework):
     def sendall_spends_unconfirmed_change(self):
         self.log.info("Test that sendall spends unconfirmed change")
         self.add_utxos([17])
-        self.wallet.sendtoaddress(self.remainder_target, 10)
-        assert_greater_than(self.wallet.getbalances()["mine"]["trusted"], 6)
+        self.wallet.sendtoaddress(self.remainder_target, btc_amount(10))
+        assert_greater_than(self.wallet.getbalances()["mine"]["trusted"], btc_amount(6))
         self.test_sendall_success(sendall_args = [self.remainder_target])
 
         assert_equal(self.wallet.getbalance(), 0)
@@ -388,9 +390,9 @@ class SendallTest(BitcoinTestFramework):
     @cleanup
     def sendall_spends_unconfirmed_inputs_if_specified(self):
         self.log.info("Test that sendall spends specified unconfirmed inputs")
-        self.def_wallet.sendtoaddress(self.wallet.getnewaddress(), 17)
+        self.def_wallet.sendtoaddress(self.wallet.getnewaddress(), btc_amount(17))
         self.wallet.syncwithvalidationinterfacequeue()
-        assert_equal(self.wallet.getbalances()["mine"]["untrusted_pending"], 17)
+        assert_equal(self.wallet.getbalances()["mine"]["untrusted_pending"], btc_amount(17))
         unspent = self.wallet.listunspent(minconf=0)[0]
 
         self.wallet.sendall(recipients=[self.remainder_target], inputs=[unspent])
@@ -401,10 +403,10 @@ class SendallTest(BitcoinTestFramework):
         self.log.info("Test that sendall does ancestor aware funding for unconfirmed inputs")
 
         # higher parent feerate
-        self.def_wallet.sendtoaddress(address=self.wallet.getnewaddress(), amount=17, fee_rate=20)
+        self.def_wallet.sendtoaddress(address=self.wallet.getnewaddress(), amount=btc_amount(17), fee_rate=20)
         self.wallet.syncwithvalidationinterfacequeue()
 
-        assert_equal(self.wallet.getbalances()["mine"]["untrusted_pending"], 17)
+        assert_equal(self.wallet.getbalances()["mine"]["untrusted_pending"], btc_amount(17))
         unspent = self.wallet.listunspent(minconf=0)[0]
 
         parent_txid = unspent["txid"]
@@ -417,9 +419,9 @@ class SendallTest(BitcoinTestFramework):
         higher_parent_feerate_amount = child_tx["vout"][0]["value"]
 
         # lower parent feerate
-        self.def_wallet.sendtoaddress(address=self.wallet.getnewaddress(), amount=17, fee_rate=10)
+        self.def_wallet.sendtoaddress(address=self.wallet.getnewaddress(), amount=btc_amount(17), fee_rate=10)
         self.wallet.syncwithvalidationinterfacequeue()
-        assert_equal(self.wallet.getbalances()["mine"]["untrusted_pending"], 34)
+        assert_equal(self.wallet.getbalances()["mine"]["untrusted_pending"], btc_amount(34))
         unspent = self.wallet.listunspent(minconf=0)[0]
 
         parent_txid = unspent["txid"]

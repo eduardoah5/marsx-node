@@ -4,7 +4,7 @@
 
 # Do not use generator expressions in test sources because the
 # SOURCES property is processed to gather test suite macros.
-add_executable(test_namecoin
+add_executable(test_marsx
   main.cpp
   addrman_tests.cpp
   allocator_tests.cpp
@@ -60,9 +60,6 @@ add_executable(test_namecoin
   minisketch_tests.cpp
   mock_process.cpp
   multisig_tests.cpp
-  name_tests.cpp
-  name_applications_tests.cpp
-  name_mempool_tests.cpp
   bip328_tests.cpp
   net_peer_connection_tests.cpp
   net_peer_eviction_tests.cpp
@@ -145,7 +142,7 @@ add_executable(test_namecoin
 )
 
 include(TargetDataSources)
-target_json_data_sources(test_namecoin
+target_json_data_sources(test_marsx
   data/base58_encode_decode.json
   data/bip341_wallet_vectors.json
   data/blockfilters.json
@@ -156,13 +153,13 @@ target_json_data_sources(test_namecoin
   data/tx_invalid.json
   data/tx_valid.json
 )
-target_raw_data_sources(test_namecoin NAMESPACE test::data
+target_raw_data_sources(test_marsx NAMESPACE test::data
   data/asmap.raw
 )
 
-add_windows_application_manifest(test_namecoin)
+add_windows_application_manifest(test_marsx)
 
-target_link_libraries(test_namecoin
+target_link_libraries(test_marsx
   core_interface
   test_util
   bitcoin_cli
@@ -200,7 +197,7 @@ function(add_boost_test source_file)
   list(REMOVE_ITEM test_suite_macro "mock_process")
   foreach(test_suite_name IN LISTS test_suite_macro)
     add_test(NAME ${test_suite_name}
-      COMMAND test_namecoin --run_test=${test_suite_name} --catch_system_error=no --log_level=test_suite -- DEBUG_LOG_OUT
+      COMMAND test_marsx --run_test=${test_suite_name} --catch_system_error=no --log_level=test_suite -- DEBUG_LOG_OUT
     )
     set_property(TEST ${test_suite_name} PROPERTY
       SKIP_REGULAR_EXPRESSION
@@ -212,8 +209,8 @@ function(add_boost_test source_file)
 endfunction()
 
 function(add_all_test_targets)
-  get_target_property(test_source_dir test_namecoin SOURCE_DIR)
-  get_target_property(test_sources test_namecoin SOURCES)
+  get_target_property(test_source_dir test_marsx SOURCE_DIR)
+  get_target_property(test_sources test_marsx SOURCES)
   foreach(test_source ${test_sources})
     cmake_path(IS_RELATIVE test_source result)
     if(result)
@@ -225,4 +222,4 @@ endfunction()
 
 add_all_test_targets()
 
-install_binary_component(test_namecoin INTERNAL)
+install_binary_component(test_marsx INTERNAL)

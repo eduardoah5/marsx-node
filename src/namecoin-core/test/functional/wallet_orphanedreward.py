@@ -4,6 +4,8 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Test orphaned block rewards in the wallet."""
 
+from decimal import Decimal
+
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import assert_equal
 
@@ -19,7 +21,7 @@ class OrphanedBlockRewardTest(BitcoinTestFramework):
         # Generate some blocks and obtain some coins on node 0.  We send
         # some balance to node 1, which will hold it as a single coin.
         self.generate(self.nodes[0], 150)
-        self.nodes[0].sendtoaddress(self.nodes[1].getnewaddress(), 10)
+        self.nodes[0].sendtoaddress(self.nodes[1].getnewaddress(), Decimal("0.34997000"))
         self.generate(self.nodes[0], 1)
 
         # Get a block reward with node 1 and remember the block so we can orphan
@@ -30,9 +32,9 @@ class OrphanedBlockRewardTest(BitcoinTestFramework):
         # Let the block reward mature and send coins including both
         # the existing balance and the block reward.
         self.generate(self.nodes[0], 150)
-        assert_equal(self.nodes[1].getbalance(), 10 + 25)
+        assert_equal(self.nodes[1].getbalance(), Decimal("0.34997000") + Decimal("1.74985000"))
         pre_reorg_conf_bals = self.nodes[1].getbalances()
-        txid = self.nodes[1].sendtoaddress(self.nodes[0].getnewaddress(), 30)
+        txid = self.nodes[1].sendtoaddress(self.nodes[0].getnewaddress(), Decimal("1.5"))
         orig_chain_tip = self.nodes[0].getbestblockhash()
         self.sync_mempools()
 
@@ -43,7 +45,7 @@ class OrphanedBlockRewardTest(BitcoinTestFramework):
         conflict_block = blocks[0]
         # We expect the descendants of orphaned rewards to no longer be considered
         assert_equal(self.nodes[1].getbalances()["mine"], {
-          "trusted": 10,
+          "trusted": Decimal("0.34997000"),
           "untrusted_pending": 0,
           "immature": 0,
         })

@@ -141,6 +141,10 @@ def test_witness_block(node, p2p, block, accepted, with_witness=True, reason=Non
 
     - Submit the block over the p2p interface
     - use the getbestblockhash rpc to check for acceptance."""
+    # ConnectBlock logs "block-script-verify-..." for the same failure a
+    # mempool rejection logs as "mempool-script-verify-...". Match either.
+    if reason and reason.startswith("mempool-"):
+        reason = reason[len("mempool-"):]
     reason = [reason] if reason else []
     with node.assert_debug_log(expected_msgs=reason):
         p2p.send_and_ping(msg_block(block) if with_witness else msg_no_witness_block(block))
@@ -313,7 +317,8 @@ class SegWitTest(BitcoinTestFramework):
         # Create a transaction that spends the coinbase
         tx = CTransaction()
         tx.vin.append(CTxIn(COutPoint(txid, 0), b""))
-        tx.vout.append(CTxOut(49 * 100000000, CScript([OP_TRUE, OP_DROP] * 15 + [OP_TRUE])))
+        spend_value = block.vtx[0].vout[0].nValue - 100000
+        tx.vout.append(CTxOut(spend_value, CScript([OP_TRUE, OP_DROP] * 15 + [OP_TRUE])))
 
         # Check that serializing it with or without witness is the same
         # This is a sanity check of our testing framework.
@@ -322,7 +327,7 @@ class SegWitTest(BitcoinTestFramework):
         self.test_node.send_and_ping(msg_tx(tx))  # make sure the block was processed
         assert tx.txid_hex in self.nodes[0].getrawmempool()
         # Save this transaction for later
-        self.utxo.append(UTXO(tx.txid_int, 0, 49 * 100000000))
+        self.utxo.append(UTXO(tx.txid_int, 0, spend_value))
         self.generate(self.nodes[0], 1)
 
     @subtest
@@ -1009,7 +1014,7 @@ class SegWitTest(BitcoinTestFramework):
 
         # Extra witness data should not be allowed.
         test_witness_block(self.nodes[0], self.test_node, block, accepted=False,
-                           reason='mempool-script-verify-flag-failed (Witness provided for non-witness script)')
+                           reason='block-script-verify-flag-failed (Witness provided for non-witness script)')
 
         # Try extra signature data.  Ok if we're not spending a witness output.
         block.vtx[1].wit.vtxinwit = []

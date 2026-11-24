@@ -30,6 +30,8 @@ from test_framework.util import (
     assert_not_equal,
     assert_equal,
     assert_raises_rpc_error,
+    btc_amount,
+    btc_sats,
 )
 from test_framework.wallet import (
     MiniWallet,
@@ -55,7 +57,11 @@ class CoinStatsIndexTest(BitcoinTestFramework):
         self._test_init_index_after_reorg()
 
     def block_sanity_check(self, block_info):
-        block_subsidy = 50
+        # Era-1 reward. Genesis pays nothing into the UTXO set.
+        if block_info['coinbase'] == 0 and block_info['prevout_spent'] == 0:
+            block_subsidy = 0
+        else:
+            block_subsidy = Decimal("1.74985000")
         assert_equal(
             block_info['prevout_spent'] + block_subsidy,
             block_info['new_outputs_ex_coinbase'] + block_info['coinbase'] + block_info['unspendable']
@@ -116,14 +122,15 @@ class CoinStatsIndexTest(BitcoinTestFramework):
         for hash_option in index_hash_options:
             # Genesis block is unspendable
             res4 = index_node.gettxoutsetinfo(hash_option, 0)
-            assert_equal(res4['total_unspendable_amount'], 50)
+            # The genesis coinbase is not added to the UTXO set.
+            assert_equal(res4['total_unspendable_amount'], 0)
             assert_equal(res4['block_info'], {
-                'unspendable': 50,
+                'unspendable': 0,
                 'prevout_spent': 0,
                 'new_outputs_ex_coinbase': 0,
                 'coinbase': 0,
                 'unspendables': {
-                    'genesis_block': 50,
+                    'genesis_block': 0,
                     'bip30': 0,
                     'scripts': 0,
                     'unclaimed_rewards': 0
@@ -133,12 +140,12 @@ class CoinStatsIndexTest(BitcoinTestFramework):
 
             # Test an older block height that included a normal tx
             res5 = index_node.gettxoutsetinfo(hash_option, 102)
-            assert_equal(res5['total_unspendable_amount'], 50)
+            assert_equal(res5['total_unspendable_amount'], 0)
             assert_equal(res5['block_info'], {
                 'unspendable': 0,
-                'prevout_spent': 50,
-                'new_outputs_ex_coinbase': Decimal('49.99968800'),
-                'coinbase': Decimal('50.00031200'),
+                'prevout_spent': Decimal('1.74985000'),
+                'new_outputs_ex_coinbase': Decimal('1.74953800'),
+                'coinbase': Decimal('1.75016200'),
                 'unspendables': {
                     'genesis_block': 0,
                     'bip30': 0,
@@ -152,7 +159,7 @@ class CoinStatsIndexTest(BitcoinTestFramework):
         tx1 = self.wallet.send_to(
             from_node=node,
             scriptPubKey=self.wallet.get_output_script(),
-            amount=21 * COIN,
+            amount=btc_sats(21),
         )
 
         # Find the right position of the 21 BTC output
@@ -160,7 +167,7 @@ class CoinStatsIndexTest(BitcoinTestFramework):
 
         # Generate and send another tx with an OP_RETURN output (which is unspendable)
         tx2 = self.wallet.create_self_transfer(utxo_to_spend=tx1_out_21)['tx']
-        tx2_val = '20.99'
+        tx2_val = format(btc_amount("20.99"), "f")
         tx2.vout = [CTxOut(int(Decimal(tx2_val) * COIN), CScript([OP_RETURN] + [OP_FALSE] * 30))]
         tx2_hex = tx2.serialize().hex()
         self.nodes[0].sendrawtransaction(tx2_hex, 0, tx2_val)
@@ -171,16 +178,16 @@ class CoinStatsIndexTest(BitcoinTestFramework):
         for hash_option in index_hash_options:
             # Check all amounts were registered correctly
             res6 = index_node.gettxoutsetinfo(hash_option, 108)
-            assert_equal(res6['total_unspendable_amount'], Decimal('70.99000000'))
+            assert_equal(res6['total_unspendable_amount'], Decimal('0.73458703'))
             assert_equal(res6['block_info'], {
-                'unspendable': Decimal('20.99000000'),
-                'prevout_spent': 71,
-                'new_outputs_ex_coinbase': Decimal('49.99999000'),
-                'coinbase': Decimal('50.01001000'),
+                'unspendable': Decimal('0.73458703'),
+                'prevout_spent': Decimal('2.48478700'),
+                'new_outputs_ex_coinbase': Decimal('1.74984000'),
+                'coinbase': Decimal('1.75020997'),
                 'unspendables': {
                     'genesis_block': 0,
                     'bip30': 0,
-                    'scripts': Decimal('20.99000000'),
+                    'scripts': Decimal('0.73458703'),
                     'unclaimed_rewards': 0,
                 }
             })
@@ -188,8 +195,9 @@ class CoinStatsIndexTest(BitcoinTestFramework):
 
         # Create a coinbase that does not claim full subsidy and also
         # has two outputs
-        cb = create_coinbase(109, nValue=35)
-        cb.vout.append(CTxOut(5 * COIN, CScript([OP_FALSE])))
+        cb = create_coinbase(109)
+        cb.vout[0].nValue = btc_sats(35)
+        cb.vout.append(CTxOut(btc_sats(5), CScript([OP_FALSE])))
 
         # Generate a block that includes previous coinbase
         tip = self.nodes[0].getbestblockhash()
@@ -201,17 +209,17 @@ class CoinStatsIndexTest(BitcoinTestFramework):
 
         for hash_option in index_hash_options:
             res7 = index_node.gettxoutsetinfo(hash_option, 109)
-            assert_equal(res7['total_unspendable_amount'], Decimal('80.99000000'))
+            assert_equal(res7['total_unspendable_amount'], Decimal('1.08455703'))
             assert_equal(res7['block_info'], {
-                'unspendable': 10,
+                'unspendable': Decimal('0.34997000'),
                 'prevout_spent': 0,
                 'new_outputs_ex_coinbase': 0,
-                'coinbase': 40,
+                'coinbase': Decimal('1.39988000'),
                 'unspendables': {
                     'genesis_block': 0,
                     'bip30': 0,
                     'scripts': 0,
-                    'unclaimed_rewards': 10
+                    'unclaimed_rewards': Decimal('0.34997000')
                 }
             })
             self.block_sanity_check(res7['block_info'])

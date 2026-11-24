@@ -10,11 +10,13 @@ RPCs tested are:
     - setlabel
 """
 from collections import defaultdict
+from decimal import Decimal
 
 from test_framework.blocktools import COINBASE_MATURITY
 from test_framework.descriptors import descsum_create
 from test_framework.test_framework import BitcoinTestFramework
-from test_framework.util import assert_equal, assert_raises_rpc_error
+from test_framework.util import assert_equal, assert_raises_rpc_error, btc_amount
+from test_framework.wallet import getnewdestination
 from test_framework.wallet_util import test_address
 
 
@@ -84,7 +86,7 @@ class WalletLabelsTest(BitcoinTestFramework):
         # the same address, so we call twice to get two addresses w/50 each
         self.generatetoaddress(node, nblocks=1, address=node.getnewaddress(label='coinbase'))
         self.generatetoaddress(node, nblocks=COINBASE_MATURITY + 1, address=node.getnewaddress(label='coinbase'))
-        assert_equal(node.getbalance(), 100)
+        assert_equal(node.getbalance(), Decimal("3.49970000"))
 
         # there should be 2 address groups
         # each with 1 address with a balance of 50 Bitcoins
@@ -96,14 +98,14 @@ class WalletLabelsTest(BitcoinTestFramework):
         for address_group in address_groups:
             assert_equal(len(address_group), 1)
             assert_equal(len(address_group[0]), 3)
-            assert_equal(address_group[0][1], 50)
+            assert_equal(address_group[0][1], Decimal("1.74985000"))
             assert_equal(address_group[0][2], 'coinbase')
             linked_addresses.add(address_group[0][0])
 
-        # send 50 from each address to a third address not in this wallet
-        common_address = "msf4WtN1YQKXvNtvdFYt9JBnUD2FB41kjr"
+        # send the full balance to a third address not in this wallet
+        common_address = getnewdestination()[2]
         node.sendmany(
-            amounts={common_address: 100},
+            amounts={common_address: btc_amount(100)},
             subtractfeefrom=[common_address],
             minconf=1,
         )
@@ -187,13 +189,13 @@ class WalletLabelsTest(BitcoinTestFramework):
         node.createwallet(wallet_name='watch_only', disable_private_keys=True)
         wallet_watch_only = node.get_wallet_rpc('watch_only')
         BECH32_VALID = {
-            '✔️_VER15_PROG40': 'ncrt10qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6m505y',
-            '✔️_VER16_PROG03': 'ncrt1sqqqqqd94n53',
-            '✔️_VER16_PROB02': 'ncrt1sqqqq5ela00',
+            '✔️_VER15_PROG40': 'rmarsx10qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqukh62g',
+            '✔️_VER16_PROG03': 'rmarsx1sqqqqqvhftst',
+            '✔️_VER16_PROB02': 'rmarsx1sqqqqsh8r3y',
         }
         BECH32_INVALID = {
-            '❌_VER15_PROG41': 'ncrt1sqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqa0qv9g',
-            '❌_VER16_PROB01': 'ncrt1sqqw2vz4e',
+            '❌_VER15_PROG41': 'rmarsx1sqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqew836f',
+            '❌_VER16_PROB01': 'rmarsx1sqqj3awy8',
         }
         for l in BECH32_VALID:
             ad = BECH32_VALID[l]

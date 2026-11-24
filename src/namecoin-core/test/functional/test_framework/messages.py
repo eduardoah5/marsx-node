@@ -41,8 +41,8 @@ MINIMUM_BLOCK_RESERVED_WEIGHT = 2000
 MAX_BLOOM_FILTER_SIZE = 36000
 MAX_BLOOM_HASH_FUNCS = 50
 
-COIN = 100000000  # 1 btc in satoshis
-MAX_MONEY = 21000000 * COIN
+COIN = 100000000  # 1 MarsX in base units. Eight decimal places.
+MAX_MONEY = 1000000 * COIN  # MarsX supply cap.
 
 MAX_BIP125_RBF_SEQUENCE = 0xfffffffd  # Sequence number that is rbf-opt-in (BIP 125) and csv-opt-out (BIP 68)
 MAX_SEQUENCE_NONFINAL = 0xfffffffe  # Sequence number that is csv-opt-out (BIP 68)
@@ -88,16 +88,18 @@ TX_MIN_STANDARD_VERSION = 1
 TX_MAX_STANDARD_VERSION = 3
 
 MAGIC_BYTES = {
-    "mainnet": b"\xf9\xbe\xb4\xfe",   # mainnet
-    "test": b"\xfa\xbf\xb5\xfe",  # testnet
-    "regtest": b"\xfa\xbf\xb5\xda",   # regtest
-    "signet": b"\x0a\x03\xcf\x40",    # signet
+    "mainnet": b"\x4d\x41\x52\x53",   # mainnet, ASCII "MARS" (confirmed)
+    "test": b"\x4d\x41\x52\x54",      # testnet, ASCII "MART" (TBD)
+    "testnet4": b"\x4d\x41\x52\x55",  # testnet4, ASCII "MARU" (TBD)
+    "regtest": b"\x4d\x41\x52\x52",   # regtest, ASCII "MARR" (TBD)
+    "signet": b"\x49\xbe\x89\xf4",    # default signet challenge, sha256d-derived (verified)
 }
 
 # Constants for the auxpow block version.
 VERSION_AUXPOW = (1 << 8)
 VERSION_CHAIN_START = (1 << 16)
-CHAIN_ID = 1
+# MarsX AuxPoW chain id 0x4D58 (ASCII "MX") on every network.
+CHAIN_ID = 0x4D58
 
 # Namecoin tx version
 NAMECOIN_TX_VERSION = 0x7100
@@ -716,7 +718,7 @@ class CTransaction:
 
     def is_valid(self):
         for tout in self.vout:
-            if tout.nValue < 0 or tout.nValue > 21000000 * COIN:
+            if tout.nValue < 0 or tout.nValue > MAX_MONEY:
                 return False
         return True
 
@@ -787,8 +789,7 @@ class CBlockHeader:
             self.auxpow = header.auxpow
 
     def set_null(self):
-        # Set auxpow chain ID.  Blocks without a chain ID are not accepted
-        # by the regtest network consensus rules (since they are "legacy").
+        # Solo SHA-256d. Version 4, no AuxPoW chain id.
         self.set_base_version(4)
 
         self.hashPrevBlock = 0
@@ -799,8 +800,8 @@ class CBlockHeader:
         self.auxpow = None
 
     def set_base_version(self, n):
-        assert n < VERSION_AUXPOW
-        self.nVersion = n + CHAIN_ID * VERSION_CHAIN_START
+        # The whole version. BIP9 uses bits above the old auxpow flag.
+        self.nVersion = n
 
     def mark_auxpow(self):
         self.nVersion |= VERSION_AUXPOW
@@ -916,10 +917,66 @@ class CBlock(CBlockHeader):
             return False
         return True
 
+    def attach_auxpow(self, *, grind):
+        """Attach a version-1 dummy AuxPoW parent.
+
+        Consensus rejects this. The helper remains so a test can build an
+        invalid merge-mined header. grind=True searches the parent nonce
+        until the parent hash meets this block's target. grind=False leaves
+        nonce 0 so a hard target cannot hang.
+        """
+        target = uint256_from_compact(self.nBits) if grind else None
+        if not self.is_auxpow():
+            self.mark_auxpow()
+        # The auxpow commits to the header hash with the auxpow bit set.
+        # Size 1 and nonce 0 select chain index 0 for an empty chain merkle branch.
+        blob = bytes.fromhex(self.hash_hex) + (1).to_bytes(4, "little") + (0).to_bytes(4, "little")
+        assert len(blob) < 76
+        script = bytes([len(blob)]) + blob
+        coinbase = CTransaction()
+        coinbase.version = 1
+        coinbase.vin = [CTxIn(COutPoint(0, 0xFFFFFFFF), script, 0xFFFFFFFF)]
+        coinbase.vout = []
+        coinbase.nLockTime = 0
+        coinbase.wit = CTxWitness()
+        parent = CBlockHeader()
+        parent.nVersion = 1
+        parent.hashPrevBlock = 0
+        parent.hashMerkleRoot = coinbase.txid_int
+        parent.nTime = 0
+        parent.nBits = 0
+        parent.nNonce = 0
+        parent.auxpow = None
+        if grind:
+            while parent.hash_int > target:
+                if parent.nNonce == 0xFFFFFFFF:
+                    raise RuntimeError("auxpow parent nonce exhausted")
+                parent.nNonce += 1
+        apow = CAuxPow()
+        apow.version = coinbase.version
+        apow.vin = coinbase.vin
+        apow.vout = []
+        apow.wit = CTxWitness()
+        apow.nLockTime = 0
+        apow.hashBlock = parent.hash_int
+        apow.vMerkleBranch = []
+        apow.nIndex = 0
+        apow.vChainMerkleBranch = []
+        apow.nChainIndex = 0
+        apow.parentBlock = parent
+        self.auxpow = apow
+
     def solve(self):
+        """Grind this header's nonce until the hash meets nBits.
+
+        Regtest difficulty makes the search short. Merge-mining is not used.
+        """
         target = uint256_from_compact(self.nBits)
+        self.nNonce = 0
         while self.hash_int > target:
             self.nNonce += 1
+            if self.nNonce > 0xFFFFFFFF:
+                raise RuntimeError("header nonce exhausted")
 
     # Calculate the block weight using witness and non-witness
     # serialization size (does NOT use sigops).

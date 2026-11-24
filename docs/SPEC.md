@@ -10,19 +10,17 @@ MarsX is a planned fork of the current stable Bitcoin Core release. Binaries, pa
 | Binaries | `marsxd`, `marsx-cli`, `marsx-qt` |
 | Data directory | `~/.marsx` |
 | Config file | `marsx.conf` |
-| User agent | `/MarsX:x.y.z/` |
+| User agent | `/MarsX:10.26.2026/` (confirmed) |
 
 Amounts below are MarsX unless marked as base units. Consensus amounts are integer base units only (see [Addresses and units](#addresses-and-units)).
 
 ## Consensus and timing
 
-- One Mars sol is 88,775 seconds.
-- Target block spacing is 1/96 sol, which is 88,775 / 96 ≈ 924.74 seconds (about 15.4 minutes).
-- There are 96 blocks per sol.
-- Difficulty retargets every 2,880 blocks, which is 30 sols.
-- Each retarget may raise or lower difficulty by at most 10% of the previous difficulty.
-- Launch is 26 October 2026. Issuance runs until 2051, about 24.9 years after launch.
-- A Mars year for governance is 668 sols, which is 64,128 blocks.
+- Target block spacing is 925 seconds (15 minutes, 25 seconds), confirmed.
+- Block timestamps are UTC Unix time. A block must be later than the median time of the previous 11 blocks, and no more than 2 hours ahead of the node clock. Those are the existing Bitcoin rules. There is no separate clock and no conversion between time systems.
+- Difficulty moves every block, by at most 4×. The earlier 2,880-block window (30 days, 20 hours) and the 90–110% clamp are not the consensus rule. See [Proof of work](#proof-of-work).
+- Launch is 26 October 2026, 00:00:00 UTC. Issuance runs until 2051, about 24.9 years after launch.
+- The guardian period is 64,128 blocks (686 days, 13 hours, 20 minutes).
 
 ## Issuance
 
@@ -52,20 +50,31 @@ Integer base units are authoritative. 1 MarsX = 100,000,000 base units. The era 
 
 The settled hundredths-place era totals for eras 4 and 5 are 152,306.94 and 121,845.56. The exact products are 152,306.94400000 and 121,845.55520000. Exact sum of all five eras: 99,999,027,920,000 base units = 999,990.27920000 MarsX.
 
-The final reward block pays its era-5 subsidy and adds the 9.72080 bonus (972,080,000 base units). That brings the minted supply to 100,000,000,000,000 base units, which is exactly 1,000,000.00000000 MarsX. Every later block has subsidy 0.
+The final reward block is height 850,000. It pays the era-5 subsidy and adds the 9.72080 bonus (972,080,000 base units). That brings the minted supply to 100,000,000,000,000 base units, which is exactly 1,000,000.00000000 MarsX. Every later block has subsidy 0.
 
-Whether the genesis block is one of the 850,000 reward blocks, and whether its output is spendable, is unresolved. See [Open questions](#open-questions).
+Genesis does not count toward the 850,000 reward blocks (confirmed). Reward blocks are heights 1 through 850,000: era 1 is 1..170,000, era 2 is 170,001..340,000, era 3 is 340,001..510,000, era 4 is 510,001..680,000, and era 5 is 680,001..850,000. The 9.72080 bonus is paid at height 850,000. `GetBlockSubsidy(0)` is 0. The genesis coinbase stays unspendable (confirmed). Its serialized output is still 1.74985 MarsX, so the coinbase merkle root is unchanged. The header was re-mined (version 4, no chain id), so the genesis hash changed. ConnectBlock does not add that output to the UTXO set.
 
-## Proof of work and merge-mining
+## Proof of work
 
-- Proof of work is double SHA-256.
-- AuxPoW merge-mining (Namecoin-style) with Bitcoin or other SHA-256 parents is required and consensus-valid from genesis.
-- Standalone mining is valid as well. A block may carry a parent proof or stand on its own double-SHA256 work.
-- MarsX difficulty is independent of the parent chain's difficulty.
-- MarsX uses a unique AuxPoW chain ID so parent-chain work cannot be replayed onto another merge-mined chain. The ID value is TODO. See [Open questions](#open-questions).
-- Node RPCs include `createauxblock`, `submitauxblock`, and `getblocktemplate`.
+- Proof of work is double SHA-256 of the block header. Miners grind the header nonce. There is no parent chain.
+- AuxPoW merge-mining is not valid. A block with the AuxPoW version bit, or a header that carries an AuxPoW payload, is rejected. Chain id `0x4D58` is not checked and is not part of the header.
+- The node mines with `getblocktemplate`, `submitblock`, and `generatetoaddress` on regtest. `createauxblock`, `submitauxblock`, and `getauxblock` are not registered.
+- A solo-mined SHA-256 chain is exposed to rented hash power. The public SHA-256 market is large enough that a short rental can outwork one Antminer S9. That is a 51% exposure this design accepts.
 
-Test-network minimum difficulty is low enough that a single Antminer S9 can find blocks quickly. Mainnet must not launch at that test-network difficulty. The mainnet starting difficulty and any launch ramp are unresolved. See [Open questions](#open-questions).
+Mainnet powLimit is difficulty 1, compact `0x1d00ffff`. The genesis header uses that same nBits and meets it. Height 1 uses `nInitialBits` `0x1a059070`, difficulty about 3,015,156. One Bitmain Antminer S9 at 14 TH/s expects a block in 925 seconds (`14e12 * 925 / 2^32`). The genesis header itself is not that target: grinding it is about 1.3×10^16 hashes, which is not practical while preparing the chain, and a header that missed its own nBits would need a special case. Later blocks can fall as far as difficulty 1 if the miner stops, and no further. A CPU at that floor is on the order of minutes per block.
+
+Difficulty moves every block. One timestamp can change the target by at most 4×: the gap is clamped to one quarter of 925 seconds through four times 925 seconds, and the next target is the previous target times that gap divided by 925. A rented spike or a stopped S9 is absorbed within a few blocks. Walking the difficulty down to the floor by stretching timestamps still takes a long time, because each step has to actually wait four times longer than the spacing. The earlier 2,880-block window with a 90–110% clamp is not the consensus rule. A 10% step once a month cannot follow a solo miner whose hash rate appears or vanishes. `nPowTargetTimespan` stays `925 * 2880` so `getblocktemplate` minimum time and the time-warp check still look back 2,880 blocks. That lookback is not the difficulty window.
+
+Testnet and testnet4 use compact `0x1e00ffff` for both powLimit and the genesis header. That is 256 times easier than difficulty 1. A CPU around 10 MH/s expects a block in about 2 seconds, so the networks are CPU/GPU-mineable. The same per-block rule applies. A block that is late, or stamped earlier than its parent, may still drop to that floor.
+
+Genesis headers (version 4, time `1792972800`, same coinbase):
+
+| Network | nBits | Nonce | Hash |
+| --- | --- | --- | --- |
+| Mainnet | `0x1d00ffff` | 2235679221 | `000000000769fdea2d64a796888908d8be66afaa0ec475a2a1a93f2898995212` |
+| Testnet and testnet4 | `0x1e00ffff` | 1891206 | `00000038a81700c61b90a9e87618df85cbb92f9b80bec3b8a7f9241d8df0d21f` |
+| Signet | `0x1e0377ae` | 1416621544 | `000000026a125b296b90f428622e8715131f32836511f58d2bf6b9a2e5632fc6` |
+| Regtest | `0x207fffff` | 8 | `53d89905a69acb7bc30ecedcf62518820d58caad80df03fb01bd5dbceec2a284` |
 
 ## Blocks
 
@@ -76,34 +85,67 @@ Test-network minimum difficulty is low enough that a single Antminer S9 can find
 ## Addresses and units
 
 - Wallet addresses are Bech32 and Bech32m.
-- Human-readable part (HRP): `mx` on mainnet, `tmx` on testnet, `rmx` on regtest.
+- Human-readable part (HRP), confirmed 22 October 2026. No two networks share an HRP. Mainnet is `marsx` (`marsx1...`). Testnet (the `test` chain) is `tmarsx` (`tmarsx1...`). Testnet4 is `t4marsx` (`t4marsx1...`). Signet is `smarsx` (`smarsx1...`). Regtest is `rmarsx` (`rmarsx1...`). Legacy Base58 prefixes are unchanged.
 - The wallet does not create or use legacy Base58 addresses.
-- Display and consensus use 8 decimal places.
-- 1 MarsX = 100,000,000 base units. Consensus values are integers in those base units.
+- Display and consensus use 8 decimal places, confirmed 22 October 2026. `COIN` is 100,000,000 base units. The smallest unit is 1 base unit, named solcent (plural solcents), confirmed 22 October 2026. One solcent is 1e-8 MarsX, the same size as Bitcoin's satoshi. Qt shows MarsX with 8 decimals and labels that unit solcent.
+- The ticker is `MarsX`, confirmed. 1 MarsX = 100,000,000 solcents. Consensus values are integers in those base units.
 
 ## Genesis
 
 - Launch date: 26 October 2026.
 - Genesis block timestamp: `1792972800`, which is 2026-10-26 00:00:00 UTC.
 - Coinbase message: `10/26/2026 Mars doesn't care if you're ready`.
-- The genesis output pays 1.74985 MarsX (174,985,000 base units), equal to the era-1 per-block reward.
-- The genesis nonce is found by mining. This skeleton does not fix a nonce.
+- The genesis output is 1.74985 MarsX (174,985,000 base units). That value is not a reward-schedule payment. `GetBlockSubsidy(0)` is 0. The coinbase is unchanged, so the merkle root is unchanged. The header nonce and hash were re-mined with the new version and nBits. See [Proof of work](#proof-of-work).
+- The genesis coinbase is unspendable (confirmed). The output is OP_RETURN, it is not added to the UTXO set, and it has no pubkey.
 
 The `10/26/2026` prefix in the coinbase message is self-asserted. See [Open questions](#open-questions).
 
 ## Network
 
-Magic bytes, P2P and RPC ports, DNS seeds, and fixed seeds are **TODO**. Operators have not chosen them.
+DNS seed domain `marsx2051.com` is confirmed. These hostnames still need DNS records and a running seeder before they answer. The records, the crawler, and the hold during the first 1,344 blocks (14 days, 9 hours, 20 minutes) are in [src/namecoin-core/contrib/seeder/README.md](../src/namecoin-core/contrib/seeder/README.md). Seeds stay unpublished until that window ends. This document does not register a domain and does not publish a node address.
 
-Those constants must be distinct from Bitcoin's. Mainnet, testnet, and regtest each need their own values, and none of them may reuse a Bitcoin magic value, port, or seed set.
+- Mainnet DNS seed: `seed.marsx2051.com`
+- Testnet and testnet4 DNS seed: `testnet-seed.marsx2051.com`
+- Signet has no DNS seed. Regtest keeps only the local placeholder `dummySeed.invalid`.
+- `4d61727358.com` is the hex ASCII of "MarsX". Eduardo owns it as a reserved backup domain. It is not an active seed.
+- The default signet challenge is a 1-of-2 bare multisig. The script is only the challenge and contains no text. Public keys: `036abdb95b080502ee2d4e564fdb7e1d08c011d8ca58dc450263791485109c5061` and `02d1df615947433506e044d9c3a5af5ad386a460d98a5dd4009b96a068a075a2db`. Challenge hex: `5121036abdb95b080502ee2d4e564fdb7e1d08c011d8ca58dc450263791485109c50612102d1df615947433506e044d9c3a5af5ad386a460d98a5dd4009b96a068a075a2db52ae`.
+- Signet magic is the first 4 bytes of SHA256d of the serialized challenge. `marsxd -signet` logs `49be89f4` (`49 be 89 f4`). Signet has no assumevalid block and no default seed from the previous challenge.
 
-The test network uses the low minimum difficulty described under [Proof of work and merge-mining](#proof-of-work-and-merge-mining).
+Fixed seed nodes are empty. The lists say `MarsX seed nodes TBD — add here`.
+
+Network magic is confirmed (22 October 2026). The bytes already in the code stay as they are. No consensus parameter changed.
+
+- Mainnet: `4D415253` (ASCII "MARS")
+- Testnet: `4D415254` (ASCII "MART")
+- Testnet4: `4D415255` (ASCII "MARU")
+- Regtest: `4D415252` (ASCII "MARR")
+- Signet: `49BE89F4`, derived from the default challenge (the `49 be 89 f4` value above)
+
+Network ports replace the 22 October 2026 defaults, which overlapped Litecoin. The onion port is the peer port plus one.
+
+- Mainnet: P2P 37421, onion 37422, RPC 37420
+- Testnet: P2P 37431, onion 37432, RPC 37430
+- Testnet4: P2P 37441, onion 37442, RPC 37440
+- Signet: P2P 37451, onion 37452, RPC 37450
+- Regtest: P2P 37461, onion 37462, RPC 37460
+
+The block is mainnet P2P 37421 / RPC 37420, then 37431, 37441, 37451, and 37461 for the other networks. 37420-37462 is unassigned in the IANA service registry (the unassigned span is 36866-37471). It does not use Bitcoin 8333/8332, Litecoin 9333/9332, Namecoin 8334/8336, Dogecoin 22556/22555, Monero 18080/18081, or the Bitcoin and Litecoin test, signet, and regtest ports (18333, 18444, 19332, 19335, 19443, 19444, 38333, 48333). Seed sets must stay distinct from Bitcoin's. None of these networks reuses a Bitcoin magic value.
+
+The test network uses the CPU-mineable difficulty described under [Proof of work](#proof-of-work).
+
+## Launch and operations
+
+Launch operator: Eduardo is the initial operator and sole miner of MarsX for 1,344 blocks after launch (14 days, 9 hours, 20 minutes at the 925-second spacing). Confirmed 22 October 2026. He will run a node and mine the first coins himself to test the chain. Other miners can join after those 1,344 blocks.
+
+Consensus code does not restrict who can mine. The sole-miner period is launch policy, not a consensus rule. During those 1,344 blocks Eduardo keeps the node address private and leaves seeds disabled. After that he shares the node address and enables seeds. It is not enforced on-chain.
+
+Who runs the first nodes is Satoshi-style, exactly one node at launch (confirmed, 22 October 2026). At launch there is exactly one node, Eduardo's own machine. No additional seed nodes run by anyone else on day one. Others may join later by choosing to run nodes; no one assigned.
 
 ## Governance
 
-Staking is a lock transaction. Voting weight is 1 coin = 1 vote. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 10 sols. Unstaking takes effect after a delay of 1 sol. Vote weight is snapshotted at the start of the notice period for that proposal.
+Staking is a lock transaction. Voting weight is 1 coin = 1 vote. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 960 blocks (10 days, 6 hours, 40 minutes). Unstaking takes effect after a delay of 96 blocks (24 hours, 40 minutes). Vote weight is snapshotted at the start of the notice period for that proposal.
 
-There is no council. A person may submit any number of entries and proposals. A suggested deposit and a suggested cap of 5 concurrent proposals are unresolved. See [Open questions](#open-questions).
+There is no council and no per-person cap on submissions. Submitting a proposal requires a coin deposit, confirmed 23 October 2026. This reverses the 22 October 2026 decision that the deposit was none (`f7e2cad339`). The deposit stays locked while the proposal is live and is returned whether the proposal passes or fails. It is the spam limit, in place of a hard ban of one entry per person. A person may submit more than one proposal by locking a deposit for each. The deposit equals one block subsidy at the submission height, confirmed 23 October 2026. It scales with issuance: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5, the same schedule as `GetBlockSubsidy` on reward blocks. The coins stay locked through the vote and unlock only after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the vote's end, not when the vote ends. After height 850,000 the subsidy is 0, so a literal reading would make the deposit 0. What applies then, and whether the 9.72080 bonus at height 850,000 counts as one block reward for a submission at exactly that height, are open. See [Open questions](#open-questions). A suggested cap of 5 concurrent proposals is unresolved.
 
 A proposal contains all of the following:
 
@@ -113,7 +155,7 @@ A proposal contains all of the following:
 - the exact code change
 - the release hash
 
-**Standard path.** Notice lasts 2 sols. The approval vote lasts 100 blocks and passes at 80% of the staked coins that vote. A passing vote is followed by a 10-sol exit window. During the first Mars year (the guardian period: 668 sols / 64,128 blocks), a standard change passes at 95% of the staked coins that vote.
+**Standard path.** Notice lasts 192 blocks (2 days, 1 hour, 20 minutes). The approval vote lasts 100 blocks and passes at 80% of the staked coins that vote. A passing vote is followed by a 960-block exit window (10 days, 6 hours, 40 minutes). During the guardian period (64,128 blocks, which is 686 days, 13 hours, 20 minutes), a standard change passes at 95% of the staked coins that vote.
 
 **Quorum.** Quorum is a share of all staked coins, separate from the share of coins that vote:
 
@@ -125,11 +167,11 @@ A proposal contains all of the following:
 | 4 | 17.5% |
 | 5 | 20% |
 
-The quorum starts at 10% of staked coins in era 1 and rises by 2.5 percentage points each era, up to 20%. The standard approval vote uses this quorum. The coin-stake force vote uses it as well (see [Activation signaling](#activation-signaling)).
+The quorum starts at 10% of staked coins in era 1 and rises by 2.5 percentage points each era, up to 20%. The standard approval vote uses this quorum. The coin-stake force vote uses it as well (see [Activation signaling](#activation-signaling)). A qualification vote uses a separate flat 10% in every era, described below. The era scale and that flat figure are equal in era 1. From era 2 the approval and force quorums are higher. The text above assigns the era scale only to the standard approval vote and the force vote, so the flat qualification quorum does not contradict it.
 
-**Qualification.** A qualification vote passes at 51% of the staked coins that vote. On the security fast track the qualification window is 1 sol.
+**Qualification.** A qualification vote passes at 51% of the staked coins that vote. Confirmed 23 October 2026, it also requires a quorum of 10% of all staked coins participating. Participation is a share of the total staked supply. The 51% pass threshold stays a share of the staked coins that vote. If fewer than 10% of all staked coins participate, the qualification vote fails, whatever the yes/no split among the coins that voted. The 10% quorum is flat. It does not rise with the era. On the security fast track the qualification window is 96 blocks (24 hours, 40 minutes). That stage uses this same 51% rule, so the same flat 10% quorum applies there. The fast-track approval stage is a separate 70% vote and is unchanged.
 
-**Failed votes.** A failed vote expires. There is no penalty. The same proposal may be submitted again after a cooldown of 5 sols.
+**Failed votes.** A failed vote expires. There is no penalty. The same proposal may be submitted again after a cooldown of 480 blocks (5 days, 3 hours, 20 minutes). That cooldown is confirmed (Eduardo, 22 October 2026). It replaces the earlier suggestion of no waiting period.
 
 ### Security fast track
 
@@ -137,22 +179,28 @@ The fast track applies only to an active exploit or a loss-of-funds fix. A fast-
 
 | Stage | Length | Pass condition |
 | --- | --- | --- |
-| Notice | 2 sols (192 blocks) | — |
-| Qualification vote | 1 sol (96 blocks) | 51% of staked coins voting |
-| Approval vote | 100 blocks | 70% of staked coins voting |
-| Delay | 4 sols (384 blocks) | — |
+| Notice | 192 blocks (2 days, 1 hour, 20 minutes) | — |
+| Qualification vote | 96 blocks (24 hours, 40 minutes) | 51% of staked coins voting, and at least 10% of all staked coins participating |
+| Approval vote | 100 blocks (1 day, 1 hour, 41 minutes, 40 seconds) | 70% of staked coins voting |
+| Delay | 384 blocks (4 days, 2 hours, 40 minutes) | — |
 
-The four stages total 772 blocks, which is about 8.04 sols (772 / 96 ≈ 8.0417). The fast track is exempt from the guardian-period 95% requirement.
+The four stages total 772 blocks (8 days, 6 hours, 21 minutes, 40 seconds). The fast track is exempt from the guardian-period 95% requirement.
+
+## Delivery
+
+When a proposal passes, operators receive the software change by downloading and upgrading to the release themselves, after they see the vote result. Confirmed 23 October 2026. There is no auto-update. The vote does not ship a binary, flip a remote flag, or switch a running node onto the new code by itself. The release hash in the proposal is the release they upgrade to.
+
+The activation rules in the next section stay as confirmed: version-bit signaling after the exit window, the coin-stake fallback, the 192-block wait, and the 672-block grace. Whether "no automatic activation" only means there is no auto-update, or whether it also replaces version-bit activation of the consensus rule inside the upgraded software, is open for Eduardo. See [Open questions](#open-questions).
 
 ## Activation signaling
 
-Soft forks activate by version-bit signaling after the exit window.
+Soft forks activate by version-bit signaling after the exit window. Manual delivery, above, does not remove this path.
 
-- A two-week signaling window is about 1,308 blocks at the target spacing (14 × 86,400 / (88,775 / 96) ≈ 1,308.04). If at least 80% of blocks in that window signal, the soft fork activates.
-- If the signaled share is in the 50%–79.9% band, a coin-stake fallback opens. The fallback uses the same proposal and the same release hash. It waits 2 sols, then holds a 100-block force vote. The force vote passes at 80% of the staked coins that vote and uses the standard quorum. If it passes, a grace period of 7 sols (672 blocks) runs and the change then becomes mandatory. If it fails, the old rules stay in force and a 5-sol cooldown applies.
+- The signaling window is 1,344 blocks (14 days, 9 hours, 20 minutes), confirmed. If at least 1,076 blocks in that window signal (80% of 1,344, rounded up from 1,075.2), the soft fork activates. Regtest uses 116 of 144.
+- If the signaled share is in the 50%–79.9% band, a coin-stake fallback opens. The fallback uses the same proposal and the same release hash. It waits 192 blocks (2 days, 1 hour, 20 minutes). That wait is confirmed (whitepaper §9.8). It then holds a 100-block force vote. The force vote passes at 80% of the staked coins that vote and uses the standard quorum. If it passes, a grace period of 672 blocks (7 days, 4 hours, 40 minutes) runs and the change then becomes mandatory. That grace is confirmed (whitepaper §9.8). If it fails, the old rules stay in force and a cooldown of 480 blocks (5 days, 3 hours, 20 minutes) applies. That cooldown is confirmed.
 - If the signaled share is under 50%, there is no fallback. The old rules keep running, and there is no penalty.
 
-The choice between a 1,308-block window and a 1,344-block window (14 sols), and confirmation of the 2-sol wait and the 7-sol grace, are unresolved. See [Open questions](#open-questions). Chain-split risk of a mandatory activation is also unresolved there.
+The 192-block wait (2 days, 1 hour, 20 minutes) after a 50%–79.9% signaling window is confirmed. The 672-block grace (7 days, 4 hours, 40 minutes) after a passed force vote is confirmed. The cooldown after a failed vote is 480 blocks (5 days, 3 hours, 20 minutes) and is confirmed. Chain-split risk of a mandatory activation is unresolved. Whether manual delivery replaces version-bit activation inside the upgraded software is unresolved. See [Open questions](#open-questions).
 
 ## Payments and Lightning
 
@@ -173,14 +221,13 @@ The following are locked forever and are outside governance changes:
 
 ## Open questions
 
-1. **Genesis and the reward schedule.** Whether the genesis block counts toward the 850,000 reward blocks, and whether the genesis output is spendable.
-2. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
-3. **Mainnet starting difficulty.** The starting difficulty and any launch ramp. Mainnet must not launch at the test-network floor (a single Antminer S9 finding blocks quickly).
-4. **Network constants.** Magic bytes, ports, and the operators of DNS and fixed seeds. Values must not reuse Bitcoin's.
-5. **AuxPoW chain ID.** The unique chain ID is required; the value is not chosen.
-6. **Signaling window length.** About 1,308 blocks (two Earth weeks at the target spacing) versus 1,344 blocks (14 sols).
-7. **Fallback timing.** The 2-sol wait and the 7-sol (672-block) grace on the coin-stake fallback are unconfirmed.
-8. **Proposal deposit and concurrency.** A refundable proposal deposit, and a limit of 5 concurrent proposals, have been suggested. Neither is a settled rule. The settled rule remains that there is no per-person cap and no council.
-9. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
-10. **Pool concentration.** Merge-mining may concentrate hash rate in pools that already mine the parent chain.
-11. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
+1. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
+2. **Mainnet starting difficulty.** Decided. Solo SHA-256d. Height 1 opens at `0x1a059070` (one Antminer S9 at 14 TH/s and 925 s). powLimit is difficulty 1 (`0x1d00ffff`). Difficulty moves every block, at most 4×. Testnet and testnet4 are `0x1e00ffff`. See [Proof of work](#proof-of-work).
+3. **Network constants.** Fixed seed addresses are still empty. The DNS seeder procedure is written down for Eduardo to run by hand after the first 1,344 blocks (14 days, 9 hours, 20 minutes) ([contrib/seeder/README.md](../src/namecoin-core/contrib/seeder/README.md)). The seeder is not running, and no node address is published. Network ports were moved off the 22 October 2026 Litecoin-overlapping defaults and are no longer open: mainnet P2P 37421 / RPC 37420, testnet 37431 / 37430, testnet4 37441 / 37440, signet 37451 / 37450, and regtest 37461 / 37460. The onion port is the peer port plus one. Network magic is confirmed and is no longer open: mainnet `4D415253` (MARS), testnet `4D415254` (MART), testnet4 `4D415255` (MARU), regtest `4D415252` (MARR), and signet `49BE89F4` (derived). See [Network](#network). DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. Seed sets must stay distinct from Bitcoin's.
+4. **AuxPoW chain ID.** Withdrawn. Merge-mining is not part of consensus, and there is no chain id.
+5. **Concurrent proposals.** A limit of 5 concurrent proposals has been suggested and is not settled. There is no per-person cap and no council. Each live proposal locks its own deposit (confirmed 23 October 2026).
+6. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
+7. **Rented hash power.** A solo SHA-256 chain is exposed to rented-hashpower 51% attacks. One S9 is a small fraction of the public SHA-256 market, so a short rental can outwork the chain. That exposure is accepted with this design.
+8. **Forced activation.** A passed force vote makes the change mandatory after the grace period. That can split the chain if a minority keeps the old rules.
+9. **Deposit after issuance ends, and the height-850,000 bonus.** The amount during reward blocks and the unlock after the 480-block cooldown are confirmed (23 October 2026). The deposit equals one block subsidy at the submission height: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5. It stays locked through the vote and unlocks only after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the vote's end, and it is returned whether the proposal passes or fails. Still open: after height 850,000 the block subsidy is 0, so the deposit would be 0 — what applies then (for example the last era-5 reward, or a fixed floor). Also open: at exactly height 850,000 the block pays the era-5 subsidy plus the 9.72080 bonus; does that bonus count as part of one block reward for a proposal submitted at that height?
+10. **Manual upgrade and version-bit activation.** Confirmed 23 October 2026: a passed proposal reaches operators by a manual download and upgrade. There is no auto-update, and the vote does not flip a remote flag. Still open for Eduardo: whether "no automatic activation" only forbids an auto-update, or whether it also replaces version-bit activation of the consensus rule inside the upgraded software. Until that is settled, BIP9 version-bit signaling, the coin-stake fallback, the 192-block wait (2 days, 1 hour, 20 minutes), and the 672-block grace (7 days, 4 hours, 40 minutes) stay as confirmed.

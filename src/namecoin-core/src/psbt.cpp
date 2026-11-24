@@ -519,7 +519,7 @@ void RemoveUnnecessaryTransactions(PartiallySignedTransaction& psbtx)
         const auto& input = psbtx.inputs.at(i);
         int wit_ver;
         std::vector<unsigned char> wit_prog;
-        if (input.witness_utxo.IsNull() || !input.witness_utxo.scriptPubKey.IsWitnessProgram(true, wit_ver, wit_prog)) {
+        if (input.witness_utxo.IsNull() || !input.witness_utxo.scriptPubKey.IsWitnessProgram(wit_ver, wit_prog)) {
             // There's a non-segwit input, so we cannot drop any non_witness_utxos
             to_drop.clear();
             break;

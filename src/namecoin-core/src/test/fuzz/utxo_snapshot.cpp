@@ -59,7 +59,9 @@ void sanity_check_snapshot()
     auto& cs{node.chainman->ActiveChainstate()};
     cs.ForceFlushStateToDisk(/*wipe_cache=*/false);
     const auto stats{*Assert(kernel::ComputeUTXOStats(kernel::CoinStatsHashType::HASH_SERIALIZED, &cs.CoinsDB(), node.chainman->m_blockman))};
-    const auto cp_au_data{*Assert(node.chainman->GetParams().AssumeutxoForHeight(2 * COINBASE_MATURITY))};
+    const auto maybe_au = node.chainman->GetParams().AssumeutxoForHeight(2 * COINBASE_MATURITY);
+    if (!maybe_au) return; // MarsX ships no assumeutxo snapshot.
+    const auto cp_au_data{*maybe_au};
     Assert(stats.nHeight == cp_au_data.height);
     Assert(stats.nTransactions + 1 == cp_au_data.m_chain_tx_count); // +1 for the genesis tx.
     Assert(stats.hashBlock == cp_au_data.blockhash);
@@ -74,8 +76,9 @@ void initialize_chain()
     g_chain = &chain;
     SetMockTime(chain.back()->Time());
 
-    // Make sure we can generate a valid snapshot.
+    // Make sure we can generate a valid snapshot. MarsX ships none, so stop.
     sanity_check_snapshot();
+    if (!params->AssumeutxoForHeight(2 * COINBASE_MATURITY)) return;
 
     static const auto setup{
         MakeNoLogFileContext<TestingSetup>(ChainType::REGTEST,
@@ -103,7 +106,8 @@ void utxo_snapshot_fuzz(FuzzBufferType buffer)
 {
     SeedRandomStateForTest(SeedRand::ZEROS);
     FuzzedDataProvider fuzzed_data_provider(buffer.data(), buffer.size());
-    SetMockTime(ConsumeTime(fuzzed_data_provider, /*min=*/1296688602)); // regtest genesis block timestamp
+    SetMockTime(ConsumeTime(fuzzed_data_provider, /*min=*/1792972800)); // regtest genesis block timestamp
+    if (!g_setup) return;
     auto& setup{*g_setup};
     bool dirty_chainman{false}; // Reuse the global chainman, but reset it when it is dirty
     auto& chainman{*setup.m_node.chainman};

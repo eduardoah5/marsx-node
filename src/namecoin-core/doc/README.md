@@ -1,40 +1,40 @@
-Namecoin Core
+MarsX
 ==============
 
 Setup
 ---------------------
-[Namecoin Core](http://namecoin.org/) is the official Namecoin client and it builds the backbone of the network. However, it downloads and stores the entire history of Namecoin transactions (which is currently several GBs); depending on the speed of your computer and network connection, the synchronization process can take anywhere from a few hours to a day or more.
+[MarsX](http://namecoin.org/) is the official MarsX client and it builds the backbone of the network. However, it downloads and stores the entire history of MarsX transactions (which is currently several GBs); depending on the speed of your computer and network connection, the synchronization process can take anywhere from a few hours to a day or more.
 
-To download Namecoin Core, visit [namecoin.org](https://namecoin.org/download/).
+To download MarsX, visit [namecoin.org](https://namecoin.org/download/).
 
 Running
 ---------------------
-The following are some helpful notes on how to run Namecoin Core on your native platform.
+The following are some helpful notes on how to run MarsX on your native platform.
 
 ### Unix
 
 Unpack the files into a directory and run:
 
-- `bin/namecoin-qt` (GUI) or
-- `bin/namecoind` (headless)
+- `bin/marsx-qt` (GUI) or
+- `bin/marsxd` (headless)
 - `bin/namecoin` (wrapper command)
 
 The `namecoin` command supports subcommands like `namecoin gui`, `namecoin node`, and `namecoin rpc` exposing different functionality. Subcommands can be listed with `namecoin help`.
 
 ### Windows
 
-Unpack the files into a directory, and then run namecoin-qt.exe.
+Unpack the files into a directory, and then run marsx-qt.exe.
 
 ### macOS
 
-Drag Namecoin-Qt to your applications folder, and then run Namecoin-Qt.
+Drag MarsX-Qt to your applications folder, and then run MarsX-Qt.
 
 ### Need Help?
 
-* See the documentation at the [Namecoin Site](https://namecoin.org)
+* See the documentation at the [MarsX Site](https://namecoin.org)
 for help and more information.
 * Ask for help on [#namecoin](http://webchat.freenode.net?channels=namecoin) on Freenode. If you don't have an IRC client use [webchat here](http://webchat.freenode.net?channels=namecoin).
-* Ask for help on the [Namecoin forums](https://forum.namecoin.info/index.php), in the [Technical Support board](https://forum.namecoin.info/viewforum.php?f=7).
+* Ask for help on the [MarsX forums](https://forum.marsx.info/index.php), in the [Technical Support board](https://forum.marsx.info/viewforum.php?f=7).
 
 Building
 ---------------------
@@ -50,7 +50,7 @@ The following are developer notes on how to build Bitcoin Core on your native pl
 
 Development
 ---------------------
-The Namecoin repo's [root README](https://github.com/namecoin/namecore/blob/master/README.md) contains relevant information on the development process and automated testing.
+The MarsX repo's [root README](https://github.com/namecoin/namecore/blob/master/README.md) contains relevant information on the development process and automated testing.
 
 - [Developer Notes](developer-notes.md)
 - [Productivity Notes](productivity.md)
@@ -66,7 +66,7 @@ The Namecoin repo's [root README](https://github.com/namecoin/namecore/blob/mast
 - [Internal Design Docs](design/)
 
 ### Resources
-* Discuss on the [Namecoin forums](https://forum.namecoin.info/), in the [Development & Technical Discussion board](https://forum.namecoin.info/viewforum.php?f=8).
+* Discuss on the [MarsX forums](https://forum.marsx.info/), in the [Development & Technical Discussion board](https://forum.marsx.info/viewforum.php?f=8).
 * Discuss on [#namecoin-dev](http://webchat.freenode.net/?channels=namecoin-dev) on Freenode. If you don't have an IRC client use [webchat here](http://webchat.freenode.net/?channels=namecoin-dev).
 
 ### Miscellaneous

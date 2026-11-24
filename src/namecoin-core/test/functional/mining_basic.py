@@ -27,13 +27,11 @@ from test_framework.messages import (
     BLOCK_HEADER_SIZE,
     CBlock,
     CBlockHeader,
-    CHAIN_ID,
     COIN,
     DEFAULT_BLOCK_RESERVED_WEIGHT,
     MAX_BLOCK_WEIGHT,
     MAX_SEQUENCE_NONFINAL,
     MINIMUM_BLOCK_RESERVED_WEIGHT,
-    VERSION_CHAIN_START,
     ser_uint256,
     WITNESS_SCALE_FACTOR,
 )
@@ -52,7 +50,10 @@ from test_framework.wallet import (
 )
 
 
-DIFFICULTY_ADJUSTMENT_INTERVAL = 144
+# MarsX retargets every 2,880 blocks on every network, including regtest.
+# Regtest still does not change difficulty (fPowNoRetargeting). The BIP94
+# timewarp check uses this interval, so the test has to reach a real boundary.
+DIFFICULTY_ADJUSTMENT_INTERVAL = 2880
 MAX_FUTURE_BLOCK_TIME = 2 * 3600
 MAX_TIMEWARP = 600
 VERSIONBITS_TOP_BITS = 0x20000000
@@ -79,13 +80,21 @@ class MiningTest(BitcoinTestFramework):
         assert_equal(mining_info['currentblocktx'], 0)
         assert_equal(mining_info['currentblockweight'], DEFAULT_BLOCK_RESERVED_WEIGHT)
 
+        # The chain is ~33 hours ahead of a peer that is still at genesis.
+        # Those peers would reject the next block as time-too-new.
+        for n in self.nodes:
+            n.setmocktime(t)
+
         self.log.info('test blockversion')
         self.restart_node(0, extra_args=[f'-mocktime={t}', '-blockversion=133'])
         self.connect_nodes(0, 1)
-        assert_equal(133, self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'] % VERSION_CHAIN_START)
+        # -blockversion replaces the whole version. The default is the
+        # standard BIP9 top bits plus regtest testdummy (bit 13), which is
+        # already started. There is no AuxPoW chain id.
+        assert_equal(133, self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'])
         self.restart_node(0, extra_args=[f'-mocktime={t}'])
         self.connect_nodes(0, 1)
-        assert_equal(CHAIN_ID, self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'] // VERSION_CHAIN_START)
+        assert_equal(0x20000000 | (1 << 13), self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'])
         self.restart_node(0)
         self.connect_nodes(0, 1)
 
@@ -434,6 +443,10 @@ class MiningTest(BitcoinTestFramework):
         block.nNonce = 0
         block.vtx = [coinbase_tx]
         block.hashMerkleRoot = block.calc_merkle_root()
+        # Templates are plain headers. A version that still carries the
+        # auxpow bit would not serialize without a parent object.
+        if block.is_auxpow() and block.auxpow is None:
+            block.attach_auxpow(grind=False)
 
         self.log.info("getblocktemplate: segwit rule must be set")
         assert_raises_rpc_error(-8, "getblocktemplate must be called with the segwit rule set", node.getblocktemplate, {})

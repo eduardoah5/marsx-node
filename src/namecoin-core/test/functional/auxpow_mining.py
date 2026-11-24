@@ -53,7 +53,8 @@ class AuxpowMiningTest (BitcoinTestFramework):
 
     # Verify data that can be found in another way.
     auxblock = create ()
-    assert_equal (auxblock['chainid'], 1)
+    # MarsX AuxPoW chain id is 0x4D58 (ASCII "MX"), not Namecoin's 1.
+    assert_equal (auxblock['chainid'], 0x4D58)
     assert_equal (auxblock['height'], self.nodes[0].getblockcount () + 1)
     assert_equal (auxblock['previousblockhash'],
                   self.nodes[0].getblockhash (auxblock['height'] - 1))

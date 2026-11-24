@@ -33,14 +33,12 @@
 #include <node/utxo_snapshot.h>
 #include <node/warnings.h>
 #include <primitives/transaction.h>
-#include <rpc/names.h>
 #include <rpc/rawtransaction.h>
 #include <rpc/request.h>
 #include <rpc/server.h>
 #include <rpc/server_util.h>
 #include <rpc/util.h>
 #include <script/descriptor.h>
-#include <script/names.h>
 #include <serialize.h>
 #include <streams.h>
 #include <sync.h>
@@ -1118,14 +1116,7 @@ static RPCHelpMan gettxoutsetinfo()
                         {RPCResult::Type::STR_HEX, "muhash", /*optional=*/true, "The serialized hash (only present if 'muhash' hash_type is chosen)"},
                         {RPCResult::Type::NUM, "transactions", /*optional=*/true, "The number of transactions with unspent outputs (not available when coinstatsindex is used)"},
                         {RPCResult::Type::NUM, "disk_size", /*optional=*/true, "The estimated size of the chainstate on disk (not available when coinstatsindex is used)"},
-                        {
-                            RPCResult::Type::OBJ, "amount", "Data about the money supply",
-                            {
-                                {RPCResult::Type::STR_AMOUNT, "coins", "Total amount of coins in the UTXO set"},
-                                {RPCResult::Type::STR_AMOUNT, "names", "Amount locked in active names"},
-                                {RPCResult::Type::STR_AMOUNT, "total", "Total amount in coins and names"},
-                            }
-                        },
+                        {RPCResult::Type::STR_AMOUNT, "total_amount", "The total amount of coins in the UTXO set"},
                         {RPCResult::Type::STR_AMOUNT, "total_unspendable_amount", /*optional=*/true, "The total amount of coins permanently excluded from the UTXO set (only available if coinstatsindex is used)"},
                         {RPCResult::Type::OBJ, "block_info", /*optional=*/true, "Info on amounts in the block at this block height (only available if coinstatsindex is used)",
                         {
@@ -1215,12 +1206,8 @@ static RPCHelpMan gettxoutsetinfo()
             ret.pushKV("muhash", stats.hashSerialized.GetHex());
         }
 
-        UniValue amount(UniValue::VOBJ);
-        CHECK_NONFATAL(stats.nCoinAmount.has_value() && stats.nNameAmount.has_value());
-        amount.pushKV("coins", ValueFromAmount(*stats.nCoinAmount));
-        amount.pushKV("names", ValueFromAmount(*stats.nNameAmount));
-        amount.pushKV("total", ValueFromAmount(*stats.nCoinAmount + *stats.nNameAmount));
-        ret.pushKV("amount", amount);
+        CHECK_NONFATAL(stats.total_amount.has_value());
+        ret.pushKV("total_amount", ValueFromAmount(stats.total_amount.value()));
 
         if (!stats.index_used) {
             ret.pushKV("transactions", stats.nTransactions);
@@ -1299,7 +1286,6 @@ static RPCHelpMan gettxout()
                     {RPCResult::Type::STR_HEX, "hex", "The raw output script bytes, hex-encoded"},
                     {RPCResult::Type::STR, "type", "The type, eg pubkeyhash"},
                     {RPCResult::Type::STR, "address", /*optional=*/true, "The address (only if a well-defined address exists)"},
-                    NameOpResult,
                 }},
                 {RPCResult::Type::BOOL, "coinbase", "Coinbase or not"},
             }},
@@ -2038,7 +2024,7 @@ static RPCHelpMan getblockstats()
 {
     return RPCHelpMan{
         "getblockstats",
-        "Compute per block statistics for a given window. All amounts are in satoshis.\n"
+        "Compute per block statistics for a given window. All amounts are in solcents.\n"
                 "It won't work for some heights with pruning.\n",
                 {
                     {"hash_or_height", RPCArg::Type::NUM, RPCArg::Optional::NO, "The block hash or height of the target block",
@@ -2645,11 +2631,11 @@ static RPCHelpMan scanblocks()
             scan_result_abort,
         },
         RPCExamples{
-            HelpExampleCli("scanblocks", "start '[\"addr(bcrt1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy4d0wwte)\"]' 300000") +
-            HelpExampleCli("scanblocks", "start '[\"addr(bcrt1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy4d0wwte)\"]' 100 150 basic") +
+            HelpExampleCli("scanblocks", "start '[\"addr(rmarsx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy43v0pjl)\"]' 300000") +
+            HelpExampleCli("scanblocks", "start '[\"addr(rmarsx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy43v0pjl)\"]' 100 150 basic") +
             HelpExampleCli("scanblocks", "status") +
-            HelpExampleRpc("scanblocks", "\"start\", [\"addr(bcrt1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy4d0wwte)\"], 300000") +
-            HelpExampleRpc("scanblocks", "\"start\", [\"addr(bcrt1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy4d0wwte)\"], 100, 150, \"basic\"") +
+            HelpExampleRpc("scanblocks", "\"start\", [\"addr(rmarsx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy43v0pjl)\"], 300000") +
+            HelpExampleRpc("scanblocks", "\"start\", [\"addr(rmarsx1q4u4nsgk6ug0sqz7r3rj9tykjxrsl0yy43v0pjl)\"], 100, 150, \"basic\"") +
             HelpExampleRpc("scanblocks", "\"status\"")
         },
         [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
@@ -2846,7 +2832,7 @@ static RPCHelpMan getdescriptoractivity()
             },
         },
         RPCExamples{
-            HelpExampleCli("getdescriptoractivity", "'[\"000000000000000000001347062c12fded7c528943c8ce133987e2e2f5a840ee\"]' '[\"addr(bc1qzl6nsgqzu89a66l50cvwapnkw5shh23zarqkw9)\"]'")
+            HelpExampleCli("getdescriptoractivity", "'[\"000000000000000000001347062c12fded7c528943c8ce133987e2e2f5a840ee\"]' '[\"addr(marsx1qzl6nsgqzu89a66l50cvwapnkw5shh23zedxhcc)\"]'")
         },
         [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
 {

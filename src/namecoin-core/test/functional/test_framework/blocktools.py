@@ -53,7 +53,7 @@ MAX_STANDARD_TX_SIGOPS = 4000
 MAX_STANDARD_TX_WEIGHT = 400000
 
 # Genesis block time (regtest)
-TIME_GENESIS_BLOCK = 1296688602
+TIME_GENESIS_BLOCK = 1792972800
 
 MAX_FUTURE_BLOCK_TIME = 2 * 60 * 60
 
@@ -174,6 +174,35 @@ def script_BIP34_coinbase_height(height):
     return CScript([CScriptNum(height)])
 
 
+# MarsX era rewards in base units. Matches MarsXBlockSubsidy.
+# Reward heights are 1..850,000. Genesis (height 0) pays 0 here.
+# Era 1 is 1..170,000. The +9.72080 bonus is at height 850,000.
+MARSX_ERA_LENGTH = 170_000
+MARSX_ERA_SUBSIDY = (
+    174_985_000,
+    139_988_000,
+    111_990_400,
+    89_592_320,
+    71_673_856,
+)
+MARSX_FINAL_BLOCK_BONUS = 972_080_000
+MARSX_SUBSIDY_BLOCK_COUNT = MARSX_ERA_LENGTH * len(MARSX_ERA_SUBSIDY)
+
+
+def marsx_subsidy(height):
+    """Nominal MarsX block subsidy, including the final-block bonus.
+
+    Height 0 and every height above 850,000 return 0. The genesis coinbase
+    is still serialized with the era-1 amount; that value is not this function.
+    """
+    if height <= 0 or height > MARSX_SUBSIDY_BLOCK_COUNT:
+        return 0
+    value = MARSX_ERA_SUBSIDY[(height - 1) // MARSX_ERA_LENGTH]
+    if height == MARSX_SUBSIDY_BLOCK_COUNT:
+        value += MARSX_FINAL_BLOCK_BONUS
+    return value
+
+
 def create_coinbase(height, pubkey=None, *, script_pubkey=None, extra_output_script=None, fees=0, nValue=50, halving_period=REGTEST_RETARGET_PERIOD):
     """Create a coinbase transaction.
 
@@ -181,16 +210,21 @@ def create_coinbase(height, pubkey=None, *, script_pubkey=None, extra_output_scr
     otherwise an anyone-can-spend output.
 
     If extra_output_script is given, make a 0-value output to that
-    script. This is useful to pad block weight/sigops as needed. """
+    script. This is useful to pad block weight/sigops as needed.
+
+    nValue=50 (the historical default) selects the MarsX era subsidy.
+    Any other nValue is still interpreted as a whole-coin amount.
+    halving_period is unused and kept so existing callers still import.
+    """
+    del halving_period
     coinbase = CTransaction()
     coinbase.nLockTime = height - 1
     coinbase.vin.append(CTxIn(NULL_OUTPOINT, script_BIP34_coinbase_height(height), MAX_SEQUENCE_NONFINAL))
     coinbaseoutput = CTxOut()
-    coinbaseoutput.nValue = nValue * COIN
     if nValue == 50:
-        halvings = int(height / halving_period)
-        coinbaseoutput.nValue >>= halvings
-        coinbaseoutput.nValue += fees
+        coinbaseoutput.nValue = marsx_subsidy(height) + fees
+    else:
+        coinbaseoutput.nValue = nValue * COIN
     if pubkey is not None:
         coinbaseoutput.scriptPubKey = key_to_p2pk_script(pubkey)
     elif script_pubkey is not None:

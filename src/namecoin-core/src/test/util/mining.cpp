@@ -4,6 +4,7 @@
 
 #include <test/util/mining.h>
 
+#include <auxpow.h>
 #include <chainparams.h>
 #include <consensus/merkle.h>
 #include <consensus/validation.h>
@@ -62,8 +63,8 @@ std::vector<std::shared_ptr<CBlock>> CreateBlockChain(size_t total_height, const
         block.nNonce = 0;
 
         while (!CheckProofOfWork(block.GetHash(), block.nBits, params.GetConsensus())) {
+            if (block.nNonce == std::numeric_limits<uint32_t>::max()) break;
             ++block.nNonce;
-            assert(block.nNonce);
         }
     }
     return ret;
@@ -96,8 +97,8 @@ protected:
 COutPoint MineBlock(const NodeContext& node, std::shared_ptr<CBlock>& block)
 {
     while (!CheckProofOfWork(block->GetHash(), block->nBits, Params().GetConsensus())) {
+        if (block->nNonce == std::numeric_limits<uint32_t>::max()) break;
         ++block->nNonce;
-        assert(block->nNonce);
     }
 
     return ProcessBlock(node, block);

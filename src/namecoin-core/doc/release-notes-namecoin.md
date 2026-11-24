@@ -1,4 +1,4 @@
-# Release Notes for Namecoin
+# Release Notes for MarsX
 
 ## Version 0.21
 
@@ -8,7 +8,7 @@
   For more context,
   see [issue #194](https://github.com/namecoin/namecoin-core/issues/194).
 
-- By enabling `-namehashindex`, Namecoin Core can now keep track of a separate
+- By enabling `-namehashindex`, MarsX can now keep track of a separate
   database that maps hashes to preimages for all registered names.  With this,
   `name_show` and `name_history` can now optionally look up names by hash.
   This has uses for light clients, as discussed in
@@ -95,7 +95,7 @@
   [corresponding issue](https://github.com/namecoin/namecoin-core/issues/54).
 
 - Names and values in the RPC interface (and to a limited degree also the REST
-  interface and `namecoin-tx`) can now be specified and requested in one of
+  interface and `marsx-tx`) can now be specified and requested in one of
   three encodings (`ascii`, `utf8` and `hex`).  This fixes a long-standing issue
   with names or values that were invalid UTF-8, by adding proper support for
   pure binary data as well as validation of the data before returning it as
@@ -105,13 +105,13 @@
   can be found in the
   [Github issue](https://github.com/namecoin/namecoin-core/issues/246).
 
-- The `namecoin-tx` utility has now support for creating name operations based
+- The `marsx-tx` utility has now support for creating name operations based
   on the new commands `namenew`, ` namefirstupdate` and `nameupdate`.  For the
   exact usage, see the
   [proposal](https://github.com/namecoin/namecoin-core/issues/147#issuecomment-402429258).
 
 - The "magic string" used for `signmessage` and `verifymessage` has been updated
-  to be specific to Namecoin (previously, the one from Bitcoin was used).  This
+  to be specific to MarsX (previously, the one from Bitcoin was used).  This
   means that messages signed previously won't validate anymore.  It is, however,
   still possible to verify them customly; so old signatures can still be used
   as proofs in the future if necessary.

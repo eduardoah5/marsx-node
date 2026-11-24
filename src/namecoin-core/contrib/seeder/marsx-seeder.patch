@@ -1,0 +1,101 @@
+diff --git a/bitcoin_core/protocol.h b/bitcoin_core/protocol.h
+--- a/bitcoin_core/protocol.h
++++ b/bitcoin_core/protocol.h
+@@ -15,10 +15,10 @@
+ #include <cassert>
+ #include <string>
+ 
+-static const int PROTOCOL_VERSION = 60000;
++static const int PROTOCOL_VERSION = 110016;
+ 
+ //! disconnect from peers older than this proto version
+-static const int MIN_PEER_PROTO_VERSION = 31800;
++static const int MIN_PEER_PROTO_VERSION = 110016;
+ 
+ extern bool fTestNet;
+ extern unsigned short nDefaultP2Port;
+diff --git a/bitcoin.cpp b/bitcoin.cpp
+--- a/bitcoin.cpp
++++ b/bitcoin.cpp
+@@ -94,7 +94,7 @@
+     uint64_t nLocalNonce = BITCOIN_SEED_NONCE;
+     uint64_t nLocalServices = 0;
+     int nBestHeight = GetRequireHeight();
+-    string ver = "/bitcoin-seeder:0.01/";
++    string ver = "/MarsX:10.26.2026/";
+     uint8_t fRelayTxs = 0;
+     // The addresses in a version message are serialized as services + CService (without time).
+     PushMessage("version", PROTOCOL_VERSION, nLocalServices, nTime, you.nServices, static_cast<const CService&>(you),
+@@ -143,6 +143,10 @@
+         vRecv >> LIMITED_STRING(strSubVer, 256);
+         strSubVer = SanitizeString(strSubVer);
+       }
++      // MarsX nodes advertise this exact user agent. Do not list anything else.
++      if (strSubVer.find("/MarsX:10.26.2026/") == std::string::npos) {
++        return false;
++      }
+       if (!vRecv.empty())
+         vRecv >> nStartingHeight;
+       fGotVersion = true;
+diff --git a/db.h b/db.h
+--- a/db.h
++++ b/db.h
+@@ -13,12 +13,15 @@
+ 
+ #define MIN_RETRY 1000
+ 
+-#define REQUIRE_VERSION 70001
++#define REQUIRE_VERSION 110016
+ 
+ extern int nMinimumHeight;
+ static inline int GetRequireHeight(const bool testnet = fTestNet)
+ {
+-    return nMinimumHeight ? nMinimumHeight : (testnet ? 500000 : 350000);
++    // MarsX has no Bitcoin-height history. The old fallbacks (350000 / 500000)
++    // would reject every peer. --minheight still overrides this.
++    (void)testnet;
++    return nMinimumHeight ? nMinimumHeight : 1;
+ }
+ 
+ std::string static inline ToString(const CService &ip) {
+diff --git a/main.cpp b/main.cpp
+--- a/main.cpp
++++ b/main.cpp
+@@ -278,20 +278,8 @@
+       }
+     }
+     if (filter_whitelist.empty()) {
+-        filter_whitelist.insert(NODE_NETWORK); // x1
+-        filter_whitelist.insert(NODE_NETWORK | NODE_BLOOM); // x5
+-        filter_whitelist.insert(NODE_NETWORK | NODE_WITNESS); // x9
+-        filter_whitelist.insert(NODE_NETWORK | NODE_WITNESS | NODE_COMPACT_FILTERS); // x49
+-        filter_whitelist.insert(NODE_NETWORK | NODE_WITNESS | NODE_P2P_V2); // x809
+-        filter_whitelist.insert(NODE_NETWORK | NODE_WITNESS | NODE_P2P_V2 | NODE_COMPACT_FILTERS); //x849
+-        filter_whitelist.insert(NODE_NETWORK | NODE_WITNESS | NODE_BLOOM); // xd
+-        filter_whitelist.insert(NODE_NETWORK_LIMITED); // x400
+-        filter_whitelist.insert(NODE_NETWORK_LIMITED | NODE_BLOOM); // x404
+-        filter_whitelist.insert(NODE_NETWORK_LIMITED | NODE_WITNESS); // x408
+-        filter_whitelist.insert(NODE_NETWORK_LIMITED | NODE_WITNESS | NODE_COMPACT_FILTERS); // x448
+-        filter_whitelist.insert(NODE_NETWORK_LIMITED | NODE_WITNESS | NODE_P2P_V2); // xc08
+-        filter_whitelist.insert(NODE_NETWORK_LIMITED | NODE_WITNESS | NODE_P2P_V2 | NODE_COMPACT_FILTERS); // xc48
+-        filter_whitelist.insert(NODE_NETWORK_LIMITED | NODE_WITNESS | NODE_BLOOM); // x40c
++        // MarsX clients look up x9.<seed>, which is NODE_NETWORK | NODE_WITNESS.
++        filter_whitelist.insert(NODE_NETWORK | NODE_WITNESS); // 0x9
+     }
+     if (host != NULL && ns == NULL) {
+       showHelp = true;
+@@ -857,10 +845,11 @@
+     printf("Overriding DNS seeds\n");
+     swap(opts.vSeeds, vSeeds);
+   } else {
+-    for (int i=0; seeds[i][0]; i++) {
+-      vSeeds.emplace_back(seeds[i]);
+-    }
++    // Bitcoin's compiled-in seed hostnames must not be crawled for MarsX.
++    fprintf(stderr, "No -s bootstrap host. Refusing Bitcoin's default seed list.\n");
++    exit(1);
+   }
++  (void)seeds;
+   if (!opts.ns) {
+     printf("No nameserver set. Not starting DNS server.\n");
+     fDNS = false;

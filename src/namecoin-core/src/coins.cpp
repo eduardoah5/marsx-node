@@ -18,17 +18,12 @@ std::optional<Coin> CCoinsView::GetCoin(const COutPoint& outpoint) const { retur
 std::optional<Coin> CCoinsView::PeekCoin(const COutPoint& outpoint) const { return GetCoin(outpoint); }
 uint256 CCoinsView::GetBestBlock() const { return uint256(); }
 std::vector<uint256> CCoinsView::GetHeadBlocks() const { return std::vector<uint256>(); }
-bool CCoinsView::GetName(const valtype &name, CNameData &data) const { return false; }
-bool CCoinsView::GetNameHistory(const valtype &name, CNameHistory &data) const { return false; }
-bool CCoinsView::GetNamesForHeight(unsigned nHeight, std::set<valtype>& names) const { return false; }
-CNameIterator* CCoinsView::IterateNames() const { assert (false); }
-void CCoinsView::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock, const CNameCache& names)
+void CCoinsView::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock)
 {
     for (auto it{cursor.Begin()}; it != cursor.End(); it = cursor.NextAndMaybeErase(*it)) { }
 }
 
 std::unique_ptr<CCoinsViewCursor> CCoinsView::Cursor() const { return nullptr; }
-bool CCoinsView::ValidateNameDB(const Chainstate& chainState, const std::function<void()>& interruption_point) const { return false; }
 
 bool CCoinsView::HaveCoin(const COutPoint &outpoint) const
 {
@@ -41,15 +36,10 @@ std::optional<Coin> CCoinsViewBacked::PeekCoin(const COutPoint& outpoint) const 
 bool CCoinsViewBacked::HaveCoin(const COutPoint &outpoint) const { return base->HaveCoin(outpoint); }
 uint256 CCoinsViewBacked::GetBestBlock() const { return base->GetBestBlock(); }
 std::vector<uint256> CCoinsViewBacked::GetHeadBlocks() const { return base->GetHeadBlocks(); }
-bool CCoinsViewBacked::GetName(const valtype &name, CNameData &data) const { return base->GetName(name, data); }
-bool CCoinsViewBacked::GetNameHistory(const valtype &name, CNameHistory &data) const { return base->GetNameHistory(name, data); }
-bool CCoinsViewBacked::GetNamesForHeight(unsigned nHeight, std::set<valtype>& names) const { return base->GetNamesForHeight(nHeight, names); }
-CNameIterator* CCoinsViewBacked::IterateNames() const { return base->IterateNames(); }
 void CCoinsViewBacked::SetBackend(CCoinsView &viewIn) { base = &viewIn; }
-void CCoinsViewBacked::BatchWrite(CoinsViewCacheCursor& cursor, const uint256 &hashBlock, const CNameCache& names) { base->BatchWrite(cursor, hashBlock, names); }
+void CCoinsViewBacked::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlock) { base->BatchWrite(cursor, hashBlock); }
 std::unique_ptr<CCoinsViewCursor> CCoinsViewBacked::Cursor() const { return base->Cursor(); }
 size_t CCoinsViewBacked::EstimateSize() const { return base->EstimateSize(); }
-bool CCoinsViewBacked::ValidateNameDB(const Chainstate& chainState, const std::function<void()>& interruption_point) const { return base->ValidateNameDB(chainState, interruption_point); }
 
 std::optional<Coin> CCoinsViewCache::PeekCoin(const COutPoint& outpoint) const
 {
@@ -215,101 +205,7 @@ void CCoinsViewCache::SetBestBlock(const uint256 &hashBlockIn) {
     hashBlock = hashBlockIn;
 }
 
-bool CCoinsViewCache::GetName(const valtype &name, CNameData& data) const {
-    if (cacheNames.isDeleted(name))
-        return false;
-    if (cacheNames.get(name, data))
-        return true;
-
-    /* Note: This does not attempt to cache name queries.  The cache
-       only keeps track of changes!  */
-
-    return base->GetName(name, data);
-}
-
-bool CCoinsViewCache::GetNameHistory(const valtype &name, CNameHistory& data) const {
-    if (cacheNames.getHistory(name, data))
-        return true;
-
-    /* Note: This does not attempt to cache backend queries.  The cache
-       only keeps track of changes!  */
-
-    return base->GetNameHistory(name, data);
-}
-
-bool CCoinsViewCache::GetNamesForHeight(unsigned nHeight, std::set<valtype>& names) const {
-    /* Query the base view first, and then apply the cached changes (if
-       there are any).  */
-
-    if (!base->GetNamesForHeight(nHeight, names))
-        return false;
-
-    cacheNames.updateNamesForHeight(nHeight, names);
-    return true;
-}
-
-CNameIterator* CCoinsViewCache::IterateNames() const {
-    return cacheNames.iterateNames(base->IterateNames());
-}
-
-/* undo is set if the change is due to disconnecting blocks / going back in
-   time.  The ordinary case (!undo) means that we update the name normally,
-   going forward in time.  This is important for keeping track of the
-   name history.  */
-void CCoinsViewCache::SetName(const valtype &name, const CNameData& data, bool undo) {
-    CNameData oldData;
-    if (GetName(name, oldData))
-    {
-        cacheNames.removeExpireIndex(name, oldData.getHeight());
-
-        /* Update the name history.  If we are undoing, we expect that
-           the top history item matches the data being set now.  If we
-           are not undoing, push the overwritten data onto the history stack.
-           Note that we only have to do this if the name already existed
-           in the database.  Otherwise, no special action is required
-           for the name history.  */
-        if (fNameHistory)
-        {
-            CNameHistory history;
-            if (!GetNameHistory(name, history))
-            {
-                /* Ensure that the history stack is indeed (still) empty
-                   and was not modified by the failing GetNameHistory call.  */
-                assert(history.empty());
-            }
-
-            if (undo)
-                history.pop(data);
-            else
-                history.push(oldData);
-
-            cacheNames.setHistory(name, history);
-        }
-    } else
-        assert (!undo);
-
-    cacheNames.set(name, data);
-    cacheNames.addExpireIndex(name, data.getHeight());
-}
-
-void CCoinsViewCache::DeleteName(const valtype &name) {
-    CNameData oldData;
-    if (GetName(name, oldData))
-        cacheNames.removeExpireIndex(name, oldData.getHeight());
-    else
-        assert(false);
-
-    if (fNameHistory)
-    {
-        /* When deleting a name, the history should already be clean.  */
-        CNameHistory history;
-        assert (!GetNameHistory(name, history) || history.empty());
-    }
-
-    cacheNames.remove(name);
-}
-
-void CCoinsViewCache::BatchWrite(CoinsViewCacheCursor& cursor, const uint256 &hashBlockIn, const CNameCache& names)
+void CCoinsViewCache::BatchWrite(CoinsViewCacheCursor& cursor, const uint256& hashBlockIn)
 {
     for (auto it{cursor.Begin()}; it != cursor.End(); it = cursor.NextAndMaybeErase(*it)) {
         if (!it->second.IsDirty()) { // TODO a cursor can only contain dirty entries
@@ -378,19 +274,12 @@ void CCoinsViewCache::BatchWrite(CoinsViewCacheCursor& cursor, const uint256 &ha
         }
     }
     SetBestBlock(hashBlockIn);
-    cacheNames.apply(names);
 }
 
 void CCoinsViewCache::Flush(bool reallocate_cache)
 {
-    /* This function is called when validating the name mempool, and BatchWrite
-       actually fails if hashBlock is not set.  Thus we have to make sure here
-       that it is a valid no-op when nothing is cached.  */
-    if (hashBlock.IsNull() && cacheCoins.empty() && cacheNames.empty())
-        return;
-
     auto cursor{CoinsViewCacheCursor(m_dirty_count, m_sentinel, cacheCoins, /*will_erase=*/true)};
-    base->BatchWrite(cursor, hashBlock, cacheNames);
+    base->BatchWrite(cursor, hashBlock);
     Assume(m_dirty_count == 0);
     cacheCoins.clear();
     if (reallocate_cache) {
@@ -402,7 +291,7 @@ void CCoinsViewCache::Flush(bool reallocate_cache)
 void CCoinsViewCache::Sync()
 {
     auto cursor{CoinsViewCacheCursor(m_dirty_count, m_sentinel, cacheCoins, /*will_erase=*/false)};
-    base->BatchWrite(cursor, hashBlock, cacheNames);
+    base->BatchWrite(cursor, hashBlock);
     Assume(m_dirty_count == 0);
     if (m_sentinel.second.Next() != &m_sentinel) {
         /* BatchWrite must clear flags of all entries */
@@ -416,7 +305,6 @@ void CCoinsViewCache::Reset() noexcept
     cachedCoinsUsage = 0;
     m_dirty_count = 0;
     SetBestBlock(uint256::ZERO);
-    cacheNames.clear();
 }
 
 void CCoinsViewCache::Uncache(const COutPoint& hash)
@@ -435,7 +323,6 @@ void CCoinsViewCache::Uncache(const COutPoint& hash)
 }
 
 unsigned int CCoinsViewCache::GetCacheSize() const {
-    // Do not take name operations into account here.
     return cacheCoins.size();
 }
 

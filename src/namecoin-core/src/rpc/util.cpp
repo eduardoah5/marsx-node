@@ -12,7 +12,6 @@
 #include <node/types.h>
 #include <outputtype.h>
 #include <pow.h>
-#include <rpc/names.h>
 #include <rpc/util.h>
 #include <script/descriptor.h>
 #include <script/interpreter.h>
@@ -42,7 +41,7 @@ using util::SplitString;
 using util::TrimString;
 
 const std::string UNIX_EPOCH_TIME = "UNIX epoch time";
-const std::string EXAMPLE_ADDRESS[2] = {"nc1qkunnuwx82hj7pf48x88c7u78g7jf6dc9uyqxl8", "nc1qtgkrpwsqslf6fdzu3rd42099xzy3pmvyzlmh7t"};
+const std::string EXAMPLE_ADDRESS[2] = {"marsx1qv9skzctpv9skzctpv9skzctpv9skzctpvkqjpd", "marsx1qvf3xycnzvf3xycnzvf3xycnzvf3xycnzajxh2m"};
 
 std::string GetAllOutputTypes()
 {
@@ -183,12 +182,12 @@ std::string ShellQuoteIfNeeded(const std::string& s)
 
 std::string HelpExampleCli(const std::string& methodname, const std::string& args)
 {
-    return "> namecoin-cli " + methodname + " " + args + "\n";
+    return "> marsx-cli " + methodname + " " + args + "\n";
 }
 
 std::string HelpExampleCliNamed(const std::string& methodname, const RPCArgList& args)
 {
-    std::string result = "> namecoin-cli -named " + methodname;
+    std::string result = "> marsx-cli -named " + methodname;
     for (const auto& argpair: args) {
         const auto& value = argpair.second.isStr()
                 ? argpair.second.get_str()
@@ -202,7 +201,7 @@ std::string HelpExampleCliNamed(const std::string& methodname, const RPCArgList&
 std::string HelpExampleRpc(const std::string& methodname, const std::string& args)
 {
     return "> curl --user myusername --data-binary '{\"jsonrpc\": \"2.0\", \"id\": \"curltest\", "
-        "\"method\": \"" + methodname + "\", \"params\": [" + args + "]}' -H 'content-type: application/json' http://127.0.0.1:8336/\n";
+        "\"method\": \"" + methodname + "\", \"params\": [" + args + "]}' -H 'content-type: application/json' http://127.0.0.1:37420/\n";
 }
 
 std::string HelpExampleRpcNamed(const std::string& methodname, const RPCArgList& args)
@@ -213,7 +212,7 @@ std::string HelpExampleRpcNamed(const std::string& methodname, const RPCArgList&
     }
 
     return "> curl --user myusername --data-binary '{\"jsonrpc\": \"2.0\", \"id\": \"curltest\", "
-           "\"method\": \"" + methodname + "\", \"params\": " + params.write() + "}' -H 'content-type: application/json' http://127.0.0.1:8332/\n";
+           "\"method\": \"" + methodname + "\", \"params\": " + params.write() + "}' -H 'content-type: application/json' http://127.0.0.1:37420/\n";
 }
 
 // Converts a hex string to a public key if possible
@@ -1401,7 +1400,6 @@ std::vector<RPCResult> ScriptPubKeyDoc() {
              {RPCResult::Type::STR_HEX, "hex", "The raw output script bytes, hex-encoded"},
              {RPCResult::Type::STR, "address", /*optional=*/true, "The address (only if a well-defined address exists)"},
              {RPCResult::Type::STR, "type", "The type (one of: " + GetAllOutputTypes() + ")"},
-             NameOpResult,
          };
 }
 

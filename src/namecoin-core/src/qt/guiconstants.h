@@ -46,13 +46,13 @@ static const int TOOLTIP_WRAP_THRESHOLD = 80;
 /* Number of frames in spinner animation */
 #define SPINNER_FRAMES 36
 
-#define QAPP_ORG_NAME "Namecoin"
-#define QAPP_ORG_DOMAIN "namecoin.org"
-#define QAPP_APP_NAME_DEFAULT "Namecoin-Qt"
-#define QAPP_APP_NAME_TESTNET "Namecoin-Qt-testnet"
-#define QAPP_APP_NAME_TESTNET4 "Namecoin-Qt-testnet4"
-#define QAPP_APP_NAME_SIGNET "Namecoin-Qt-signet"
-#define QAPP_APP_NAME_REGTEST "Namecoin-Qt-regtest"
+#define QAPP_ORG_NAME "MarsX"
+#define QAPP_ORG_DOMAIN "marsx.org"
+#define QAPP_APP_NAME_DEFAULT "MarsX-Qt"
+#define QAPP_APP_NAME_TESTNET "MarsX-Qt-testnet"
+#define QAPP_APP_NAME_TESTNET4 "MarsX-Qt-testnet4"
+#define QAPP_APP_NAME_SIGNET "MarsX-Qt-signet"
+#define QAPP_APP_NAME_REGTEST "MarsX-Qt-regtest"
 
 /* One gigabyte (GB) in bytes */
 static constexpr uint64_t GB_BYTES{1000000000};

@@ -215,7 +215,7 @@ static RPCHelpMan loadwallet()
     return RPCHelpMan{
         "loadwallet",
         "Loads a wallet from a wallet file or directory."
-                "\nNote that all wallet command-line options used when starting namecoind will be"
+                "\nNote that all wallet command-line options used when starting marsxd will be"
                 "\napplied to the new wallet.\n",
                 {
                     {"filename", RPCArg::Type::STR, RPCArg::Optional::NO, "The path to the directory of the wallet to be loaded, either absolute or relative to the \"wallets\" directory. The \"wallets\" directory is set by the -walletdir option and defaults to the \"wallets\" folder within the data directory."},
@@ -904,16 +904,6 @@ RPCHelpMan abortrescan();
 // auxpow
 RPCHelpMan getauxblock();
 
-// name
-RPCHelpMan name_list();
-RPCHelpMan name_new();
-RPCHelpMan name_firstupdate();
-RPCHelpMan name_update();
-RPCHelpMan queuerawtransaction();
-RPCHelpMan dequeuetransaction();
-RPCHelpMan listqueuedtransactions();
-RPCHelpMan sendtoname();
-
 std::span<const CRPCCommand> GetWalletRPCCommands()
 {
     static const CRPCCommand commands[]{
@@ -975,19 +965,6 @@ std::span<const CRPCCommand> GetWalletRPCCommands()
         {"wallet", &walletpassphrase},
         {"wallet", &walletpassphrasechange},
         {"wallet", &walletprocesspsbt},
-
-        /** Auxpow wallet functions */
-        {"mining", &getauxblock},
-
-        // Name-related wallet calls.
-        {"names", &name_list},
-        {"names", &name_new},
-        {"names", &name_firstupdate},
-        {"names", &name_update},
-        {"names", &queuerawtransaction},
-        {"names", &dequeuetransaction},
-        {"names", &listqueuedtransactions},
-        {"names", &sendtoname},
     };
     return commands;
 }

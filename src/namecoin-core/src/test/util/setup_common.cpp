@@ -326,8 +326,6 @@ void ChainTestingSetup::LoadVerifyActivateChainstate()
     options.coins_db_in_memory = m_coins_db_in_memory;
     options.wipe_chainstate_db = m_args.GetBoolArg("-reindex", false) || m_args.GetBoolArg("-reindex-chainstate", false);
     options.prune = chainman.m_blockman.IsPruneMode();
-    fNameHistory = false;
-    options.nameHistory = false;
     options.check_blocks = m_args.GetIntArg("-checkblocks", DEFAULT_CHECKBLOCKS);
     options.check_level = m_args.GetIntArg("-checklevel", DEFAULT_CHECKLEVEL);
     options.require_full_verification = m_args.IsArgSet("-checkblocks") || m_args.IsArgSet("-checklevel");
@@ -384,13 +382,9 @@ TestChain100Setup::TestChain100Setup(
     TestOpts opts)
     : TestingSetup{ChainType::REGTEST, opts}
 {
-    /* Turn off automatic name DB checks for Namecoin.  They flush the
-       coin cache, which messes up some of the upstream tests.  We test
-       the name-DB checking explicitly anyway, and only want them active
-       by default for the regtests.  */
-    gArgs.ForceSetArg("-checknamedb", "-1");
-
-    SetMockTime(1598887952);
+    // At or after the MarsX genesis (2026-10-26 00:00:00 UTC). An earlier
+    // clock makes the first mined block time-too-new.
+    SetMockTime(1792972800);
     constexpr std::array<unsigned char, 32> vchKey = {
         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}};
     coinbaseKey.Set(vchKey.begin(), vchKey.end(), true);
@@ -400,9 +394,10 @@ TestChain100Setup::TestChain100Setup(
 
     {
         LOCK(::cs_main);
-        assert(
-            m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString() ==
-            "4b692ed2f473aff1222e7e8bbd64c793208d9cabd7c3e3cdce21efd8cde09d8d");
+        // Regtest tip after 100 solo-mined blocks on the MarsX genesis.
+        // Coinbases pay the era-1 subsidy.
+        const std::string tip = m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString();
+        assert(tip == "142da0c9844914fa543f4438ab9d7b216b29573af81b4c3508df80a8153ac2dd");
     }
 }
 
@@ -433,7 +428,10 @@ CBlock TestChain100Setup::CreateBlock(
     }
     RegenerateCommitments(block, *Assert(m_node.chainman));
 
-    while (!CheckProofOfWork(block.GetHash(), block.nBits, m_node.chainman->GetConsensus())) ++block.nNonce;
+    while (!CheckProofOfWork(block.GetHash(), block.nBits, m_node.chainman->GetConsensus())) {
+        Assert(block.nNonce != std::numeric_limits<uint32_t>::max());
+        ++block.nNonce;
+    }
 
     return block;
 }
