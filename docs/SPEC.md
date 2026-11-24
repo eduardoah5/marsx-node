@@ -151,7 +151,11 @@ Who runs the first nodes is Satoshi-style, exactly one node at launch (confirmed
 
 ## Governance
 
-Staking is a lock transaction. Voting weight is 1 coin = 1 vote. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 960 blocks (10 days, 6 hours, 40 minutes). Unstaking takes effect after a delay of 96 blocks (24 hours, 40 minutes), except coins locked by a proposal snapshot. Vote weight is snapshotted at the start of the notice period for that proposal.
+Staking is a lock transaction. Staking pays no reward and applies no slashing. The holder chooses the lock duration. Wallets warn when the chosen lock is longer than 960 blocks (10 days, 6 hours, 40 minutes).
+
+Vote weight is each coin's staked amount, sampled every block during the 192-block notice period and averaged. The snapshot at the end of notice records that average. Coins staked after the snapshot do not vote. Quorum and the pass thresholds are measured in this time-averaged weight. The qualification quorum is 10%. Qualification passes at 51%. Standard approval passes at 80%, or at 95% during the guardian period. The fast track passes at 51% and then at 70%.
+
+Coins already staked when notice begins are locked from the start of notice until the proposal's last vote closes. That lock is the full 388 blocks when the approval vote runs to its close, or until the last vote if it fails earlier. Coins staked during notice join the average with proportionally small weight. They are locked from the block they are staked until the last vote closes. A late stake is neither a cheap vote nor exitable early. Unstaking takes effect after a delay of 96 blocks (24 hours, 40 minutes). For coins locked to a proposal, that delay begins after the proposal's last vote closes.
 
 There is no council and no per-person cap on submissions. Submitting a proposal requires a coin deposit, confirmed 23 October 2026. This reverses the 22 October 2026 decision that the deposit was none (`f7e2cad339`). The deposit stays locked while the proposal is live and is returned whether the proposal passes or fails. It is the spam limit, in place of a hard ban of one entry per person. A person may submit more than one proposal by locking a deposit for each. The deposit equals one block subsidy at the submission height, confirmed 23 October 2026. It scales with issuance: 1.74985 MarsX in era 1, 1.39988 in era 2, 1.11990400 in era 3, 0.89592320 in era 4, and 0.71673856 in era 5, the same schedule as `GetBlockSubsidy` on reward blocks. The coins stay locked through the vote and unlock only after the 480-block cooldown (5 days, 3 hours, 20 minutes) that follows the proposal's last vote, not when that vote ends. After height 850,000 the subsidy is 0, so a literal reading would make the deposit 0. What applies then, and whether the 9.72080 bonus at height 850,000 counts as one block reward for a submission at exactly that height, are open. See [Open questions](#open-questions). A suggested cap of 5 concurrent proposals is unresolved.
 
@@ -163,9 +167,9 @@ A proposal contains all of the following:
 - the exact code change
 - the release hash
 
-**Standard path** (whitepaper section 9.3). Notice lasts 192 blocks (2 days, 1 hour, 20 minutes). The qualification vote lasts 96 blocks (24.67 hours). The approval vote lasts 100 blocks and passes at 80% of the staked coins that vote. From the snapshot at the start of notice to the close of the approval vote is 388 blocks. A passing vote is followed by a 960-block exit window (10 days, 6 hours, 40 minutes). During the guardian period (whitepaper section 9.5; 64,128 blocks, which is 686 days, 13 hours, 20 minutes), a standard change passes at 95% of the staked coins that vote.
+**Standard path** (whitepaper section 9.3). Notice lasts 192 blocks (2 days, 1 hour, 20 minutes). The qualification vote lasts 96 blocks (24.67 hours). The approval vote lasts 100 blocks and passes at 80% of the time-averaged weight that votes. From the start of notice to the close of the approval vote is 388 blocks. A passing vote is followed by a 960-block exit window (10 days, 6 hours, 40 minutes). During the guardian period (whitepaper section 9.5; 64,128 blocks, which is 686 days, 13 hours, 20 minutes), a standard change passes at 95% of the time-averaged weight that votes.
 
-**Quorum.** Quorum is a share of all staked coins, separate from the share of coins that vote:
+**Quorum.** Quorum is a share of the time-averaged weight, separate from the share of that weight that votes:
 
 | Era | Quorum |
 | --- | ---: |
@@ -175,9 +179,9 @@ A proposal contains all of the following:
 | 4 | 17.5% |
 | 5 | 20% |
 
-The quorum starts at 10% of staked coins in era 1 and rises by 2.5 percentage points each era, up to 20%. The standard approval vote uses this quorum. A qualification vote uses a separate flat 10% in every era, described below. The era scale and that flat figure are equal in era 1. From era 2 the approval quorum is higher. The text above assigns the era scale only to the standard approval vote, so the flat qualification quorum does not contradict it.
+The quorum starts at 10% of the time-averaged weight in era 1 and rises by 2.5 percentage points each era, up to 20%. The standard approval vote uses this quorum. A qualification vote uses a separate flat 10% in every era, described below. The era scale and that flat figure are equal in era 1. From era 2 the approval quorum is higher. The text above assigns the era scale only to the standard approval vote, so the flat qualification quorum does not contradict it.
 
-**Qualification.** A qualification vote passes at 51% of the staked coins that vote. Confirmed 23 October 2026, it also requires a quorum of 10% of all staked coins participating. Participation is a share of the total staked supply. The 51% pass threshold stays a share of the staked coins that vote. If fewer than 10% of all staked coins participate, the qualification vote fails, whatever the yes/no split among the coins that voted. The 10% quorum is flat. It does not rise with the era. The qualification window is 96 blocks (24.67 hours) here and on the security fast track. That stage uses this same 51% rule, so the same flat 10% quorum applies there. The fast-track approval stage is a separate 70% vote and is unchanged.
+**Qualification.** A qualification vote passes at 51% of the time-averaged weight that votes. Confirmed 23 October 2026, it also requires a quorum of 10% of that weight participating. Participation is a share of the time-averaged weight. The 51% pass threshold stays a share of the time-averaged weight that votes. If fewer than 10% of that weight participates, the qualification vote fails, whatever the yes/no split among the weight that voted. The 10% quorum is flat. It does not rise with the era. The qualification window is 96 blocks (24.67 hours) here and on the security fast track. That stage uses this same 51% rule, so the same flat 10% quorum applies there. The fast-track approval stage is a separate 70% vote and is unchanged.
 
 **Failed votes.** A failed vote expires. There is no penalty. The only 480-block cooldown is the one after a failed vote: 480 blocks (5 days, 3 hours, 20 minutes). The same proposal may be submitted again after that cooldown. That cooldown is confirmed (Eduardo, 22 October 2026). It replaces the earlier suggestion of no waiting period.
 
@@ -188,8 +192,8 @@ The fast track (whitepaper section 9.6) applies only to an active exploit or a l
 | Stage | Length | Pass condition |
 | --- | --- | --- |
 | Notice | 192 blocks (2 days, 1 hour, 20 minutes) | — |
-| Qualification vote | 96 blocks (24.67 hours) | 51% of staked coins voting, and at least 10% of all staked coins participating |
-| Approval vote | 100 blocks (1 day, 1 hour, 41 minutes, 40 seconds) | 70% of staked coins voting |
+| Qualification vote | 96 blocks (24.67 hours) | 51% of the time-averaged weight that votes, and at least 10% of that weight participating |
+| Approval vote | 100 blocks (1 day, 1 hour, 41 minutes, 40 seconds) | 70% of the time-averaged weight that votes |
 | Delay | 384 blocks (4 days, 2 hours, 40 minutes) | — |
 
 The four stages total 772 blocks (8 days, 6 hours, 21 minutes, 40 seconds). The fast track is exempt from the guardian-period 95% requirement.
