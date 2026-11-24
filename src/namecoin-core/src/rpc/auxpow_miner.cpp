@@ -79,9 +79,12 @@ AuxpowMiner::getCurrentBlock (ChainstateManager& chainman, Mining& miner,
             curBlocks.clear ();
           }
 
-        /* Create new block with nonce = 0 and extraNonce = 1.  */
+        /* Create new block with nonce = 0 and extraNonce = 1.  The dummy
+           OP_0 keeps the coinbase scriptSig at least two bytes at low
+           heights (bad-cb-length).  */
         node::BlockCreateOptions opt;
         opt.coinbase_output_script = scriptPubKey;
+        opt.include_dummy_extranonce = true;
         std::unique_ptr<interfaces::BlockTemplate> newTemplate
             = miner.createNewBlock (opt);
         if (newTemplate == nullptr)
@@ -94,8 +97,12 @@ AuxpowMiner::getCurrentBlock (ChainstateManager& chainman, Mining& miner,
         pindexPrev = chainman.ActiveTip ();
         startTime = GetTime ();
 
-        /* Finalise it by setting the version and building the merkle root.  */
+        /* The parent commits to this header hash, so the auxpow bit and the
+           MarsX chain id have to be in the version before the hash is published.
+           Solo templates keep the BIP9 version from CreateNewBlock. Base
+           version 4 matches the buried-deployment floor.  */
         newBlock.hashMerkleRoot = BlockMerkleRoot (newBlock);
+        newBlock.SetBaseVersion(4, Params().GetConsensus().nAuxpowChainId);
         newBlock.SetAuxpowVersion (true);
 
         /* Save in our map of constructed blocks.  */

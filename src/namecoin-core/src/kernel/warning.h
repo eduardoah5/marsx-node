@@ -9,6 +9,8 @@ namespace kernel {
 enum class Warning {
     UNKNOWN_NEW_RULES_ACTIVATED,
     LARGE_WORK_INVALID_CHAIN,
+    //! A deep reorg was refused by the launch-period finality rule.
+    REORG_DEPTH_LIMIT,
 };
 } // namespace kernel
 #endif // BITCOIN_KERNEL_WARNING_H

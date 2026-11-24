@@ -1844,16 +1844,41 @@ PackageMempoolAcceptResult ProcessNewPackage(Chainstate& active_chainstate, CTxM
 
 bool CheckProofOfWork(const CBlockHeader& block, const Consensus::Params& params)
 {
-    /* Chain id is not enforced. Merge-mining is not a consensus rule. */
+    /* Native SHA-256d: the header hash meets nBits. An auxpow block proves
+       the same target on the parent header hash. nBits is the ASERT (or
+       regtest) target of this MarsX block either way. A native block does
+       not carry the chain id, so solo BIP9 headers stay valid. */
 
-    /* Solo SHA-256d. A merge-mined header is not a MarsX block. */
-    if (block.auxpow || block.IsAuxpow()) {
-        LogError("%s : auxpow is not valid on a solo-mined chain", __func__);
+    if (block.auxpow && !block.IsAuxpow()) {
+        LogError("%s : auxpow on block with non-auxpow version", __func__);
         return false;
     }
 
-    if (!CheckProofOfWork(block.GetHash(), block.nBits, params)) {
-        LogError("%s : proof of work failed", __func__);
+    if (!block.auxpow) {
+        if (block.IsAuxpow()) {
+            LogError("%s : no auxpow on block with auxpow version", __func__);
+            return false;
+        }
+        if (!CheckProofOfWork(block.GetHash(), block.nBits, params)) {
+            LogError("%s : non-AUX proof of work failed", __func__);
+            return false;
+        }
+        return true;
+    }
+
+    if (block.GetChainId() != params.nAuxpowChainId) {
+        LogError("%s : auxpow block does not have our chain ID (got %d, expected %d, full nVersion %d)",
+                 __func__, block.GetChainId(), params.nAuxpowChainId, block.nVersion);
+        return false;
+    }
+
+    if (!CheckProofOfWork(block.auxpow->getParentBlockHash(), block.nBits, params)) {
+        LogError("%s : AUX proof of work failed", __func__);
+        return false;
+    }
+
+    if (!block.auxpow->check(block.GetHash(), block.GetChainId(), params)) {
+        LogError("%s : AUX POW is not valid", __func__);
         return false;
     }
 
@@ -3176,15 +3201,49 @@ bool Chainstate::ConnectTip(
 CBlockIndex* Chainstate::FindMostWorkChain()
 {
     AssertLockHeld(::cs_main);
+    const int finality_height{*m_chainman.m_options.reorg_finality_height};
+    const int max_reorg_depth{*m_chainman.m_options.max_reorg_depth};
+    // The launch-period limit is a node choice. Once the tip reaches the
+    // window's end, drop any warning left from a reorg this node refused.
+    if (!m_chain.Tip() || m_chain.Tip()->nHeight >= finality_height) {
+        m_chainman.GetNotifications().warningUnset(kernel::Warning::REORG_DEPTH_LIMIT);
+    }
+    bool logged_reorg_refusal{false};
+    // Blocks skipped for the launch-period limit stay in setBlockIndexCandidates.
+    // CheckBlockIndex requires every fully-downloaded, more-work header to be
+    // a candidate. Removing one trips that assert. They are only ignored here.
+    std::set<CBlockIndex*> skipped_for_finality;
     do {
         CBlockIndex *pindexNew = nullptr;
 
-        // Find the best candidate header.
-        {
-            std::set<CBlockIndex*, CBlockIndexWorkComparator>::reverse_iterator it = setBlockIndexCandidates.rbegin();
-            if (it == setBlockIndexCandidates.rend())
-                return nullptr;
+        // Find the best candidate header that this node is willing to switch to.
+        for (auto it = setBlockIndexCandidates.rbegin(); it != setBlockIndexCandidates.rend(); ++it) {
+            if (skipped_for_finality.contains(*it)) continue;
             pindexNew = *it;
+            break;
+        }
+        if (pindexNew == nullptr) return nullptr;
+
+        // During the launch window, do not switch onto a chain that forks
+        // off more than max_reorg_depth blocks below the tip. The competing
+        // blocks stay valid. invalidateblock / reconsiderblock can still move
+        // the tip, because those paths do not come through here until the
+        // operator has already walked the active chain back.
+        if (m_chain.Tip() && m_chain.Tip()->nHeight < finality_height) {
+            const CBlockIndex* fork{m_chain.FindFork(pindexNew)};
+            const int fork_height{fork ? fork->nHeight : -1};
+            const int reorg_depth{m_chain.Tip()->nHeight - fork_height};
+            if (reorg_depth > max_reorg_depth) {
+                if (!logged_reorg_refusal) {
+                    logged_reorg_refusal = true;
+                    bilingual_str warning{strprintf(_("Warning: Refused to reorganize %d blocks (limit %d) during the launch-period finality window (tip height %d, rule ends at height %d). The competing chain was not marked invalid. Nodes that saw a different chain can diverge until an operator runs invalidateblock on this chain and reconsiderblock on the competing chain."),
+                                                    reorg_depth, max_reorg_depth, m_chain.Tip()->nHeight, finality_height)};
+                    LogWarning("%s", warning.original);
+                    m_chainman.GetNotifications().warningSet(kernel::Warning::REORG_DEPTH_LIMIT, warning);
+                }
+                skipped_for_finality.insert(pindexNew);
+                continue;
+            }
         }
 
         // Check whether all blocks on the path between the currently active chain and the candidate are valid.
@@ -3890,9 +3949,14 @@ void ChainstateManager::ReceivedBlockTransactions(const CBlock& block, CBlockInd
 
 static bool CheckBlockHeader(const CBlockHeader& block, BlockValidationState& state, const Consensus::Params& consensusParams, bool fCheckPOW = true)
 {
-    // Check proof of work matches claimed amount
-    if (fCheckPOW && !CheckProofOfWork(block, consensusParams))
+    // Check proof of work matches claimed amount. A wrong auxpow chain id is
+    // reported on its own so a pool can tell it from a hash that misses the target.
+    if (fCheckPOW && !CheckProofOfWork(block, consensusParams)) {
+        if ((block.IsAuxpow() || block.auxpow) && block.GetChainId() != consensusParams.nAuxpowChainId) {
+            return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-auxpow-chainid", "auxpow chain id mismatch");
+        }
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "high-hash", "proof of work failed");
+    }
 
     return true;
 }
@@ -4146,14 +4210,16 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
     assert(pindexPrev != nullptr);
     const int nHeight = pindexPrev->nHeight + 1;
 
-    // Proof of work is the block header's own double SHA-256. An auxpow
-    // parent is not accepted. nLegacyBlocksBefore == 0 also rejects version-1
-    // blocks.
+    // Native headers and auxpow headers share this block's nBits. ASERT (or
+    // the regtest fixed target) is applied to the header hash for a native
+    // block and to the parent hash for an auxpow block. nLegacyBlocksBefore
+    // == 0 also rejects version-1 blocks. Auxpow is optional: a block with
+    // neither the version bit nor a parent stays a solo SHA-256d block.
     const Consensus::Params& consensusParams = chainman.GetConsensus();
-    if (block.IsAuxpow() || block.auxpow) {
+    if ((block.IsAuxpow() || block.auxpow) && nHeight < consensusParams.nAuxpowStartHeight) {
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER,
-                             "auxpow-invalid",
-                             "merge-mining is not valid");
+                             "auxpow-inactive",
+                             "merge-mining is not active yet");
     }
 
     // Disallow version-1 blocks.
@@ -6208,6 +6274,8 @@ static ChainstateManager::Options&& Flatten(ChainstateManager::Options&& opts)
     if (!opts.check_block_index.has_value()) opts.check_block_index = opts.chainparams.DefaultConsistencyChecks();
     if (!opts.minimum_chain_work.has_value()) opts.minimum_chain_work = UintToArith256(opts.chainparams.GetConsensus().nMinimumChainWork);
     if (!opts.assumed_valid_block.has_value()) opts.assumed_valid_block = opts.chainparams.GetConsensus().defaultAssumeValid;
+    if (!opts.max_reorg_depth.has_value()) opts.max_reorg_depth = opts.chainparams.GetConsensus().nMaxReorgDepth;
+    if (!opts.reorg_finality_height.has_value()) opts.reorg_finality_height = opts.chainparams.GetConsensus().nReorgFinalityHeight;
     return std::move(opts);
 }
 

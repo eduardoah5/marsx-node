@@ -47,6 +47,20 @@ util::Result<void> ApplyArgsManOptions(const ArgsManager& args, ChainstateManage
 
     if (auto value{args.GetIntArg("-maxtipage")}) opts.max_tip_age = std::chrono::seconds{*value};
 
+    // Testing only. These do not change which blocks are valid.
+    if (auto value{args.GetIntArg("-maxreorgdepth")}) {
+        if (*value < 0) {
+            return util::Error{Untranslated("-maxreorgdepth must be a non-negative integer")};
+        }
+        opts.max_reorg_depth = static_cast<int>(*value);
+    }
+    if (auto value{args.GetIntArg("-reorgfinalityheight")}) {
+        if (*value < 0) {
+            return util::Error{Untranslated("-reorgfinalityheight must be a non-negative integer")};
+        }
+        opts.reorg_finality_height = static_cast<int>(*value);
+    }
+
     ReadDatabaseArgs(args, opts.coins_db);
     ReadCoinsViewArgs(args, opts.coins_view);
 

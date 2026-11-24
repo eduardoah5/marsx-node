@@ -135,7 +135,8 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
     assert(pindexPrev != nullptr);
     nHeight = pindexPrev->nHeight + 1;
 
-    // Solo SHA-256d. Standard BIP9 version bits, no AuxPoW chain id.
+    // Solo SHA-256d. Standard BIP9 version bits. AuxPoW templates set the
+    // chain id later, in AuxpowMiner; a native block does not carry one.
     pblock->nVersion = m_chainstate.m_chainman.m_versionbitscache.ComputeBlockVersion(pindexPrev, chainparams.GetConsensus());
 
     // -regtest only: allow overriding block.nVersion with

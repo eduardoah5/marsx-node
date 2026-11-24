@@ -390,9 +390,11 @@ BASE_SCRIPTS = [
     # Don't append tests at the end to avoid merge conflicts
     # Put them in a random line within the section that fits their approximate run-time
 
-    # Merge-mining RPCs are not part of MarsX. The auxpow_* scripts
-    # exercise Namecoin's parent-chain interface and are not run.
     'feature_marsx.py',
+    'feature_auxpow_finality.py',
+    'auxpow_invalidpow.py',
+    'auxpow_mining.py',
+    'auxpow_zerohash.py',
 ]
 
 # Namecoin name RPCs were removed. The scripts remain in the tree so the
@@ -400,10 +402,6 @@ BASE_SCRIPTS = [
 
 # Tests that are currently being skipped (e. g., because of BIP9).
 SKIPPED = [
-    # Merge-mining RPCs are not registered. These scripts stay in the tree.
-    'auxpow_invalidpow.py',
-    'auxpow_mining.py',
-    'auxpow_zerohash.py',
     'feature_signet.py',
     'feature_versionbits_warning.py',
     'mempool_cluster.py',
@@ -434,9 +432,8 @@ SKIPPED = [
     'name_utxo.py',
     'name_wallet.py',
     'tool_bitcoin.py',
-    # contrib/signet/miner grinds the header nonce. MarsX proof of work is on
-    # the AuxPoW parent, and this miner does not build one. No bitcoind parent
-    # is available. Skip until the miner grinds the parent header.
+    # contrib/signet/miner grinds a native header nonce. That is valid on MarsX.
+    # The script still expects Bitcoin's signet challenge tooling and is skipped.
     'tool_signet_miner.py',
 ]
 

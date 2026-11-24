@@ -4,7 +4,7 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """MarsX consensus behavior that can be checked on regtest.
 
-Blocks are solo-mined. CBlock.solve grinds the header nonce. No parent chain is involved.
+Native blocks are solo-mined. CBlock.solve grinds the header nonce. AuxPoW is optional and is covered by the auxpow tests.
 
 Regtest sets fPowNoRetargeting, so this test checks that difficulty does
 not move. Mainnet, testnet, and testnet4 retarget every block, clamped to 4x.
@@ -102,7 +102,7 @@ class MarsXConsensusTest(BitcoinTestFramework):
         self.log.info("Regtest difficulty does not retarget (mainnet moves every block, at most 4x)")
         self.check_regtest_no_retarget()
 
-        self.log.info("generatetoaddress extends the chain without a parent header")
+        self.log.info("generatetoaddress extends the chain with a native header")
         self.check_solo_mine()
 
     def check_subsidy_schedule(self):
@@ -191,7 +191,6 @@ class MarsXConsensusTest(BitcoinTestFramework):
 
     def check_solo_mine(self):
         node = self.nodes[0]
-        assert_raises_rpc_error(-32601, "Method not found", node.createauxblock, node.getnewaddress())
         addr = node.getnewaddress()
         block_hash = self.generatetoaddress(node, 1, addr)[0]
         self.sync_all()

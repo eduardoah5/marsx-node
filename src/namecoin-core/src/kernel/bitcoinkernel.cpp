@@ -221,6 +221,8 @@ btck_Warning cast_btck_warning(kernel::Warning warning)
         return btck_Warning_UNKNOWN_NEW_RULES_ACTIVATED;
     case kernel::Warning::LARGE_WORK_INVALID_CHAIN:
         return btck_Warning_LARGE_WORK_INVALID_CHAIN;
+    case kernel::Warning::REORG_DEPTH_LIMIT:
+        return btck_Warning_REORG_DEPTH_LIMIT;
     } // no default case, so the compiler can warn about missing cases
     assert(false);
 }

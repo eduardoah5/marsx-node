@@ -1,9 +1,11 @@
 MarsX Core
 ==========
 
-MarsX is a solo SHA-256 proof-of-work cryptocurrency. Block timestamps are
-UTC Unix time, and it has a fixed supply of 1,000,000 MarsX with issuance
-ending in 2051. A solo SHA-256 chain is exposed to rented-hashpower 51% attacks.
+MarsX is a SHA-256 proof-of-work cryptocurrency. Native blocks hash their
+own header. AuxPoW blocks hash a Bitcoin parent header against the same
+target. Block timestamps are UTC Unix time, and the supply is a fixed
+1,000,000 MarsX with issuance ending in 2051. For the first 64,128 blocks a
+node refuses a reorg deeper than 10 blocks.
 
 MarsX Core is the reference node and wallet. It is forked from Namecoin Core
 `nc31.1` (based on Bitcoin Core 31.1), with all Namecoin name features removed.
@@ -11,9 +13,12 @@ MarsX Core is the reference node and wallet. It is forked from Namecoin Core
 What is MarsX?
 --------------
 
-- **Proof of work:** SHA-256d of the block header. The chain's own miners
-  grind the nonce from genesis. AuxPoW merge-mining is not valid, and there
-  is no chain id.
+- **Proof of work:** SHA-256d. Native miners grind the header nonce.
+  Bitcoin miners can merge-mine through AuxPoW (`createauxblock` /
+  `submitauxblock`, chain id `0x4D58`). Native blocks stay valid. The
+  parent hash is checked against this chain's ASERT target. During the
+  first 64,128 blocks a node will not reorganize more than 10 blocks.
+  Regtest leaves that window off unless `-reorgfinalityheight` is set.
 - **Block spacing:** 925 seconds (15 minutes, 25 seconds). Timestamps are UTC Unix time.
 - **Difficulty:** every block, at most 4×. Mainnet height 1 is compact
   `0x1a059070` (one Antminer S9, about 14 TH/s, at the 925 s spacing).
