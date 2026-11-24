@@ -46,6 +46,15 @@ void ReadRegTestArgs(const ArgsManager& args, CChainParams::RegTestOptions& opti
     if (auto value = args.GetBoolArg("-fastprune")) options.fastprune = *value;
     if (HasTestOption(args, "bip94")) options.enforce_bip94 = true;
 
+    if (args.IsArgSet("-auxpowstartheight")) {
+        const auto raw{args.GetArg("-auxpowstartheight")};
+        const auto height{ToIntegral<int>(raw ? *raw : "")};
+        if (!height || *height < 0) {
+            throw std::runtime_error(strprintf("Invalid -auxpowstartheight (%s)", raw ? *raw : ""));
+        }
+        options.auxpow_start_height = *height;
+    }
+
     for (const std::string& arg : args.GetArgs("-testactivationheight")) {
         const auto found{arg.find('@')};
         if (found == std::string::npos) {

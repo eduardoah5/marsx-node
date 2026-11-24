@@ -1,6 +1,6 @@
 # Mining MarsX with two Antminer S9s
 
-MarsX is solo SHA-256d. An Antminer S9 speaks stratum v1 and does about 14 TH/s. Two of them together are about 28 TH/s. This page is the pool URL, the worker names, and the share difficulty to start with. The S9s talk to a small stratum bridge on the same machine as `marsxd`. The bridge calls `getblocktemplate` and `submitblock`. Every block pays the MarsX address in the bridge config.
+MarsX accepts solo SHA-256d blocks and AuxPoW blocks. An Antminer S9 speaks stratum v1 and does about 14 TH/s. The S9 path below is solo mining. Bitcoin pools merge-mine with `createauxblock` and `submitauxblock` instead. Two of them together are about 28 TH/s. This page is the pool URL, the worker names, and the share difficulty to start with. The S9s talk to a small stratum bridge on the same machine as `marsxd`. The bridge calls `getblocktemplate` and `submitblock`. Every block pays the MarsX address in the bridge config.
 
 The bridge listens on **3433**. MarsX P2P and RPC ports stay where they are:
 

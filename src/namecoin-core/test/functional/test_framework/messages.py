@@ -801,10 +801,21 @@ class CBlockHeader:
 
     def set_base_version(self, n):
         # The whole version. BIP9 uses bits above the old auxpow flag.
+        # Native blocks use this and do not carry a chain id.
         self.nVersion = n
+
+    def set_chain_id(self, chain_id):
+        """Put chain_id in the version bits above the auxpow flag.
+
+        Low 16 bits, including the auxpow flag, are kept.
+        """
+        self.nVersion = (self.nVersion % VERSION_CHAIN_START) | (chain_id * VERSION_CHAIN_START)
 
     def mark_auxpow(self):
         self.nVersion |= VERSION_AUXPOW
+        # AuxPoW blocks carry the MarsX chain id. Call set_chain_id afterwards
+        # to test a different id. Native blocks never call this.
+        self.set_chain_id(CHAIN_ID)
 
     def is_auxpow(self):
         return (self.nVersion & VERSION_AUXPOW) > 0
@@ -920,10 +931,12 @@ class CBlock(CBlockHeader):
     def attach_auxpow(self, *, grind):
         """Attach a version-1 dummy AuxPoW parent.
 
-        Consensus rejects this. The helper remains so a test can build an
-        invalid merge-mined header. grind=True searches the parent nonce
-        until the parent hash meets this block's target. grind=False leaves
-        nonce 0 so a hard target cannot hang.
+        The parent chain id is 0, which is not the MarsX id, so the strict
+        parent check accepts it. grind=True searches the parent nonce until
+        the parent hash meets this block's target (the same nBits a solo
+        block would use). grind=False leaves nonce 0 so a hard target cannot
+        hang. mark_auxpow stamps chain id 0x4D58. To test another id, call
+        mark_auxpow, then set_chain_id, then attach_auxpow.
         """
         target = uint256_from_compact(self.nBits) if grind else None
         if not self.is_auxpow():

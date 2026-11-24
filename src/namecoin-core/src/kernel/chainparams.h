@@ -155,6 +155,8 @@ public:
         std::unordered_map<Consensus::BuriedDeployment, int> activation_heights{};
         bool fastprune{false};
         bool enforce_bip94{false};
+        /** Regtest-only override of consensus.nAuxpowStartHeight. */
+        std::optional<int> auxpow_start_height{};
     };
 
     static std::unique_ptr<const CChainParams> RegTest(const RegTestOptions& options);

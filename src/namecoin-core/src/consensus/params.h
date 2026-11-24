@@ -182,16 +182,36 @@ struct Params {
     }
 
     /**
-     * Leftover Namecoin chain id. Consensus does not write it into the
-     * header and does not check it. Merge-mining is not valid.
+     * AuxPoW chain id. 0x4D58 is 19800, the ASCII bytes "MX". It is stored in
+     * an auxpow header as nVersion / (1 << 16) and checked on those headers.
+     * Native headers do not carry it, so BIP9 version bits stay intact on
+     * solo blocks. The id is not Namecoin's 1, Dogecoin's 98 (0x62),
+     * Elastos's 1224, Syscoin's 4096 (0x1000), or Arrekta's 0x0D07.
+     * It fits in the 15 bits of the version field above the auxpow flag.
      */
     static constexpr int32_t MARSX_AUXPOW_CHAIN_ID{0x4D58};
 
-    /** Unused by consensus. Kept so the AuxPoW library tests still compile. */
+    /** Chain id written into auxpow block versions and checked on them. */
     int32_t nAuxpowChainId;
+    /**
+     * First height at which an auxpow block is valid. 0 allows one from the
+     * first block after genesis. Native blocks stay valid at every height.
+     * Genesis itself is a native header and is not rewritten.
+     */
     int nAuxpowStartHeight;
+    /** Reject an auxpow whose parent header carries this chain's id. */
     bool fStrictChainId;
     int nLegacyBlocksBefore; // 0 rejects version-1 blocks; -1 would allow them at every height
+
+    /**
+     * Node policy, not a block-validity rule. While the active tip height is
+     * below this value, the node refuses to reorganize more than
+     * nMaxReorgDepth blocks. The rule turns off once the tip reaches this
+     * height. 64128 matches the guardian period: heights 0 through 64127.
+     */
+    int nReorgFinalityHeight{64128};
+    /** Deepest reorg, in blocks, accepted while the launch-period rule is on. */
+    int nMaxReorgDepth{10};
 
 
     /**

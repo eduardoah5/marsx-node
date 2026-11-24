@@ -5,6 +5,7 @@
 #include <arith_uint256.h>
 #include <auxpow.h>
 #include <chainparams.h>
+#include <common/args.h>
 #include <coins.h>
 #include <consensus/merkle.h>
 #include <node/miner.h>
@@ -291,16 +292,17 @@ BOOST_FIXTURE_TEST_CASE (check_auxpow, BasicTestingSetup)
   auxpow = builder.get (builder.parentBlock.vtx[1]);
   BOOST_CHECK (!auxpow.check (hashAux, ourChainId, params));
 
-  /* Consensus does not enforce a chain id (fStrictChainId is false).
-     The library still rejects a parent that reuses our id when the flag is set. */
+  /* fStrictChainId is on. A parent that carries some other chain id is fine.
+     A parent that reuses ours is not. Turning the flag off restores the old
+     permissive check, which is what the library test below pins. */
   CAuxpowBuilder builder2(builder);
   builder2.parentBlock.SetChainId (100);
   BOOST_CHECK (builder2.get ().check (hashAux, ourChainId, params));
   builder2.parentBlock.SetChainId (ourChainId);
-  BOOST_CHECK (builder2.get ().check (hashAux, ourChainId, params));
-  Consensus::Params strict = params;
-  strict.fStrictChainId = true;
-  BOOST_CHECK (!builder2.get ().check (hashAux, ourChainId, strict));
+  BOOST_CHECK (!builder2.get ().check (hashAux, ourChainId, params));
+  Consensus::Params loose = params;
+  loose.fStrictChainId = false;
+  BOOST_CHECK (builder2.get ().check (hashAux, ourChainId, loose));
 
   /* Disallow too long merkle branches.  */
   builder2 = builder;
@@ -486,7 +488,7 @@ BOOST_FIXTURE_TEST_CASE (auxpow_pow, BasicTestingSetup)
   BOOST_CHECK (!CheckProofOfWork (block, params));
   mineBlock (builder.parentBlock, true, block.nBits);
   block.SetAuxpow (builder.getUnique ());
-  BOOST_CHECK (!CheckProofOfWork (block, params));
+  BOOST_CHECK (CheckProofOfWork (block, params));
 
   /* Mismatch between auxpow being present and block.nVersion.  Note that
      block.SetAuxpow sets also the version and that we want to ensure
@@ -511,7 +513,7 @@ BOOST_FIXTURE_TEST_CASE (auxpow_pow, BasicTestingSetup)
   builder.setCoinbase (CScript () << data);
   mineBlock (builder.parentBlock, true, block.nBits);
   block.SetAuxpow (builder.getUnique ());
-  BOOST_CHECK (!CheckProofOfWork (block, params));
+  BOOST_CHECK (CheckProofOfWork (block, params));
   tamperWith (block.hashMerkleRoot);
   BOOST_CHECK (!CheckProofOfWork (block, params));
 }
@@ -625,12 +627,31 @@ BOOST_FIXTURE_TEST_CASE (auxpow_miner_createAndLookupBlock, TestChain100Setup)
   BOOST_CHECK_THROW (miner.lookupSavedBlock ("foobar"), UniValue);
 }
 
-BOOST_FIXTURE_TEST_CASE(non_auxpow_rejected_after_genesis, RegTestingSetup)
+BOOST_AUTO_TEST_CASE(regtest_auxpow_start_is_configurable)
+{
+    ArgsManager args;
+    args.ForceSetArg("-auxpowstartheight", "7");
+    const auto reg = CreateChainParams(args, ChainType::REGTEST);
+    BOOST_CHECK_EQUAL(reg->GetConsensus().nAuxpowStartHeight, 7);
+    BOOST_CHECK(reg->GetConsensus().fStrictChainId);
+    BOOST_CHECK_EQUAL(reg->GetConsensus().nAuxpowChainId, Consensus::Params::MARSX_AUXPOW_CHAIN_ID);
+    // The override is regtest-only. Mainnet stays at genesis.
+    const auto main = CreateChainParams(args, ChainType::MAIN);
+    BOOST_CHECK_EQUAL(main->GetConsensus().nAuxpowStartHeight, 0);
+}
+
+BOOST_FIXTURE_TEST_CASE(native_and_auxpow_accepted_after_genesis, RegTestingSetup)
 {
     SetMockTime(Params().GenesisBlock().GetBlockTime());
     for (const ChainType chain_type : {ChainType::MAIN, ChainType::TESTNET, ChainType::TESTNET4, ChainType::SIGNET, ChainType::REGTEST}) {
         const auto params = CreateChainParams(*m_node.args, chain_type);
         BOOST_CHECK_EQUAL(params->GetConsensus().nLegacyBlocksBefore, 0);
+        BOOST_CHECK_EQUAL(params->GetConsensus().nAuxpowStartHeight, 0);
+        BOOST_CHECK_EQUAL(params->GetConsensus().nAuxpowChainId, Consensus::Params::MARSX_AUXPOW_CHAIN_ID);
+        BOOST_CHECK(params->GetConsensus().fStrictChainId);
+        const int finality_height{chain_type == ChainType::REGTEST ? 0 : 64128};
+        BOOST_CHECK_EQUAL(params->GetConsensus().nReorgFinalityHeight, finality_height);
+        BOOST_CHECK_EQUAL(params->GetConsensus().nMaxReorgDepth, 10);
         BOOST_CHECK(!params->GenesisBlock().IsAuxpow());
         BOOST_CHECK_EQUAL(params->GenesisBlock().nVersion, static_cast<int32_t>(4));
     }
@@ -657,10 +678,27 @@ BOOST_FIXTURE_TEST_CASE(non_auxpow_rejected_after_genesis, RegTestingSetup)
     BOOST_CHECK(accepted);
     BOOST_CHECK_EQUAL(WITH_LOCK(cs_main, return m_node.chainman->ActiveHeight()), 1);
 
-    CBlock aux = standalone;
+    node::BlockAssembler::Options aux_options;
+    aux_options.include_dummy_extranonce = true;
+    CBlock aux = node::BlockAssembler{m_node.chainman->ActiveChainstate(), nullptr, aux_options}.CreateNewBlock()->block;
+    aux.SetAuxpow(nullptr);
+    aux.SetChainId(m_node.chainman->GetConsensus().nAuxpowChainId);
+    aux.hashMerkleRoot = BlockMerkleRoot(aux);
     BOOST_REQUIRE(CAuxPow::mineDummyParent(aux, m_node.chainman->GetConsensus()));
+    BOOST_CHECK(aux.IsAuxpow());
+    BOOST_CHECK_EQUAL(aux.GetChainId(), m_node.chainman->GetConsensus().nAuxpowChainId);
     const bool aux_accepted = m_node.chainman->ProcessNewBlock(std::make_shared<CBlock>(aux), /*force_processing=*/true, /*min_pow_checked=*/true, nullptr);
-    BOOST_CHECK(!aux_accepted);
+    BOOST_CHECK(aux_accepted);
+    BOOST_CHECK_EQUAL(WITH_LOCK(cs_main, return m_node.chainman->ActiveHeight()), 2);
+
+    CBlock wrong = node::BlockAssembler{m_node.chainman->ActiveChainstate(), nullptr, aux_options}.CreateNewBlock()->block;
+    wrong.SetAuxpow(nullptr);
+    wrong.SetChainId(m_node.chainman->GetConsensus().nAuxpowChainId + 1);
+    wrong.hashMerkleRoot = BlockMerkleRoot(wrong);
+    BOOST_REQUIRE(CAuxPow::mineDummyParent(wrong, m_node.chainman->GetConsensus()));
+    const bool wrong_accepted = m_node.chainman->ProcessNewBlock(std::make_shared<CBlock>(wrong), /*force_processing=*/true, /*min_pow_checked=*/true, nullptr);
+    BOOST_CHECK(!wrong_accepted);
+    BOOST_CHECK_EQUAL(WITH_LOCK(cs_main, return m_node.chainman->ActiveHeight()), 2);
 }
 
 /* ************************************************************************** */

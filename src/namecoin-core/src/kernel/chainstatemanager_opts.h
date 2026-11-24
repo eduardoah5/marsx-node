@@ -40,6 +40,10 @@ struct ChainstateManagerOpts {
     std::optional<uint256> assumed_valid_block{};
     //! If the tip is older than this, the node is considered to be in initial block download.
     std::chrono::seconds max_tip_age{DEFAULT_MAX_TIP_AGE};
+    //! Testing-only override of the launch-period reorg limit (-maxreorgdepth).
+    std::optional<int> max_reorg_depth{};
+    //! Testing-only override of the height where that limit turns off (-reorgfinalityheight).
+    std::optional<int> reorg_finality_height{};
     DBOptions coins_db{};
     CoinsViewOptions coins_view{};
     Notifications& notifications;

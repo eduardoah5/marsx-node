@@ -152,9 +152,14 @@ public:
         consensus.defaultAssumeValid = uint256{};
 
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
+        // AuxPoW is valid from the first block. Genesis stays a native header.
         consensus.nAuxpowStartHeight = 0;
-        consensus.fStrictChainId = false;
-        // Version-1 blocks are rejected. AuxPoW headers are not accepted.
+        consensus.fStrictChainId = true;
+        // Launch-period finality is node policy. Regtest turns the window off.
+        // -maxreorgdepth and -reorgfinalityheight override these for testing only.
+        consensus.nReorgFinalityHeight = 64128;
+        consensus.nMaxReorgDepth = 10;
+        // Version-1 blocks are rejected. AuxPoW headers are valid, and so are native ones.
         consensus.nLegacyBlocksBefore = 0;
 
         // Mainnet message start. Eduardo confirmed ASCII "MARS".
@@ -280,7 +285,11 @@ public:
 
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
-        consensus.fStrictChainId = false;
+        consensus.fStrictChainId = true;
+        // Launch-period finality is node policy. Regtest turns the window off.
+        // -maxreorgdepth and -reorgfinalityheight override these for testing only.
+        consensus.nReorgFinalityHeight = 64128;
+        consensus.nMaxReorgDepth = 10;
         consensus.nLegacyBlocksBefore = 0;
 
         // TBD: ASCII "MART". Must stay distinct from mainnet "MARS".
@@ -373,7 +382,11 @@ public:
         consensus.fPowNoRetargeting = false;
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
-        consensus.fStrictChainId = false;
+        consensus.fStrictChainId = true;
+        // Launch-period finality is node policy. Regtest turns the window off.
+        // -maxreorgdepth and -reorgfinalityheight override these for testing only.
+        consensus.nReorgFinalityHeight = 64128;
+        consensus.nMaxReorgDepth = 10;
         consensus.nLegacyBlocksBefore = 0;
         // Same cutoff as testnet: blocks at or before genesis time do not
         // get the minimum-difficulty exception.
@@ -542,7 +555,11 @@ public:
 
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
-        consensus.fStrictChainId = false;
+        consensus.fStrictChainId = true;
+        // Launch-period finality is node policy. Regtest turns the window off.
+        // -maxreorgdepth and -reorgfinalityheight override these for testing only.
+        consensus.nReorgFinalityHeight = 64128;
+        consensus.nMaxReorgDepth = 10;
         consensus.nLegacyBlocksBefore = 0;
 
         // Message start is the first 4 bytes of sha256d(serialized signet
@@ -645,8 +662,17 @@ public:
 
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
-        consensus.fStrictChainId = false;
+        consensus.fStrictChainId = true;
+        // Regtest chains are short, and the test suite reorganizes them.
+        // The launch-period rule is off unless -reorgfinalityheight is set.
+        consensus.nReorgFinalityHeight = 0;
+        consensus.nMaxReorgDepth = 10;
         consensus.nLegacyBlocksBefore = 0;
+        // Regtest can move the AuxPoW start so a test can mine native blocks
+        // before it and aux blocks after it. The default is still 0.
+        if (opts.auxpow_start_height.has_value()) {
+            consensus.nAuxpowStartHeight = *opts.auxpow_start_height;
+        }
 
         // TBD: ASCII "MARR". Must stay distinct from mainnet "MARS".
         pchMessageStart[0] = 0x4d;

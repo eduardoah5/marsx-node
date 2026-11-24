@@ -3,9 +3,9 @@
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-# MarsX does not merge-mine. marsxd does not register createauxblock or
-# submitauxblock, so this Namecoin wrapper does not work against it.
-# Miners use getblocktemplate and submitblock.
+# marsxd registers createauxblock and submitauxblock. This wrapper builds a
+# fake parent so a getwork miner can test that RPC. It does not merge-mine
+# with Bitcoin. A real pool puts the block hash in a Bitcoin coinbase.
 #
 # This is a simple wrapper around the merge-mining interface of the core
 # daemon (createauxblock and submitauxblock).  It handles the creation of
