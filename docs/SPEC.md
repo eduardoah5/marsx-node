@@ -211,11 +211,9 @@ Soft forks activate by stock BIP9 miner signaling after the exit window (whitepa
 
 ## Payments and Lightning
 
-- Large payments should wait for 6 confirmations, about 90 minutes at the target spacing.
-- Lightning is forked from Bitcoin's existing Lightning node and wallet code.
-- The default instant-payment limit is 10 MarsX.
-- A merchant may set a different limit.
-- Wallets enforce the instant-payment limit.
+- Large payments should wait for 6 confirmations, about 90 minutes at the target spacing. Exchanges and merchants should require more until independent hash power grows.
+- MarsX is designed to support Lightning-style payment channels. Lightning is a protocol with several independent implementations. Any MarsX implementation would need MarsX chain parameters and a review of timelock and confirmation-depth defaults, which assume Bitcoin-level security against deep reorgs. Until the network has substantial independent hash power, channel funds carry reorg risk. No Lightning implementation ships with the node today. Support is planned.
+- Wallets are expected to apply a default 10 MarsX per Lightning payment limit. A merchant may override that limit.
 
 ## Locked rules
 
