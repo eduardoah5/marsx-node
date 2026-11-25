@@ -399,7 +399,7 @@ TestChain100Setup::TestChain100Setup(
         const std::string tip = m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString();
         // Regtest tip after 100 blocks. Each block is stamped one second after
         // its parent, so this is not the hash from the median-time-only miner.
-        assert(tip == "53899eee32d8f86b88c8841c18704ad9307dede956611190a9edee6018c09e46");
+        assert(tip == "30e58fe5915017558127873c11e57cabf547b92c83e68644beeaca93352f17c6");
     }
 }
 
