@@ -40,8 +40,8 @@ What is MarsX?
   testnet4 are pubkey `W...` (73), script `h...` (100), WIF `4...` / `G...`
   (102), extended keys `tmxb` / `tmxv`. Signet and regtest use that same
   testnet set. Bech32 addresses are unchanged.
-- **Genesis:** timestamp `1795478400` (2026-11-24 00:00 UTC), message
-  `11/24/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
+- **Genesis:** timestamp `1795564800` (2026-11-25 00:00 UTC), message
+  `11/25/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
 - **Soft-fork signaling:** stock BIP9 miner signaling only (whitepaper section 10). The window is 1,344 blocks (14 days, 9 hours, 20 minutes) and the threshold is 1,076 (80%; regtest 116 of 144). Stake votes approve a proposal and never force activation. A failed deployment leaves the proposal approved but inactive. A passed-but-inactive proposal can be redeployed after one 1,344-block window past its BIP9 timeout, and only while that approval is in force. If the deployment has not reached `locked_in` within 26,880 blocks after the approval vote closes, the approval expires. If miners activate a change that a substantial share of nodes do not run, the chain can split.
 - **Upgrade delivery:** manual, confirmed 23 October 2026. A passed proposal does not update nodes. Operators choose to download and upgrade after they see the vote result. There is no auto-update. Activation still requires that miner signaling (whitepaper section 10).
 - **Failed-vote cooldown:** 480 blocks (5 days, 3 hours, 20 minutes), confirmed. This is the only 480-block cooldown, and it follows a failed vote. It applies to the release hash and to the same parameter or rule with the same new value. Editing the description or a byte of the code does not reset it. A materially different value or rule can be submitted at any time with a new deposit.

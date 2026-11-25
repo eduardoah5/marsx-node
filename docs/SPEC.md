@@ -19,7 +19,7 @@ Amounts below are MarsX unless marked as base units. Consensus amounts are integ
 - Target block spacing is 925 seconds (15 minutes, 25 seconds), confirmed.
 - Block timestamps are UTC Unix time. A block must be strictly later than its parent, later than the median time of the previous 11 blocks, and no more than 2 hours ahead of the node clock. The parent rule is what stops a miner from stamping ahead and then stamping back. There is no separate clock and no conversion between time systems.
 - Difficulty is ASERT with a one-day half-life. Each solvetime counts at most one day, and the schedule is re-anchored every 144 blocks, so a longer stall delays issuance instead of becoming a backlog of easy blocks. The earlier 2,880-block window (30 days, 20 hours) and the 90–110% clamp are not the consensus rule. See [Proof of work](#proof-of-work).
-- Launch is 24 November 2026, 00:00:00 UTC. Issuance runs until 2051, about 24.9 years after launch.
+- Launch is 25 November 2026, 00:00:00 UTC. Issuance runs until 2051, about 24.9 years after launch.
 - The guardian period is 64,128 blocks (686 days, 13 hours, 20 minutes).
 
 ## Issuance
@@ -52,7 +52,7 @@ The settled hundredths-place era totals for eras 4 and 5 are 152,306.94 and 121,
 
 The final reward block is height 850,000. It pays the era-5 subsidy and adds the 9.72080 bonus (972,080,000 base units). That brings the minted supply to 100,000,000,000,000 base units, which is exactly 1,000,000.00000000 MarsX. Every later block has subsidy 0.
 
-Genesis does not count toward the 850,000 reward blocks (confirmed). Reward blocks are heights 1 through 850,000: era 1 is 1..170,000, era 2 is 170,001..340,000, era 3 is 340,001..510,000, era 4 is 510,001..680,000, and era 5 is 680,001..850,000. The 9.72080 bonus is paid at height 850,000. `GetBlockSubsidy(0)` is 0. The genesis coinbase stays unspendable (confirmed). Its serialized output is still 1.74985 MarsX. The coinbase message and timestamp were refreshed on 24 November 2026, so the merkle root and header hash changed. The header is still native version 4. ConnectBlock does not add that output to the UTXO set.
+Genesis does not count toward the 850,000 reward blocks (confirmed). Reward blocks are heights 1 through 850,000: era 1 is 1..170,000, era 2 is 170,001..340,000, era 3 is 340,001..510,000, era 4 is 510,001..680,000, and era 5 is 680,001..850,000. The 9.72080 bonus is paid at height 850,000. `GetBlockSubsidy(0)` is 0. The genesis coinbase stays unspendable (confirmed). Its serialized output is still 1.74985 MarsX. The coinbase message and timestamp were refreshed on 25 November 2026, so the merkle root and header hash changed. The header is still native version 4. ConnectBlock does not add that output to the UTXO set.
 
 ## Proof of work
 
@@ -103,14 +103,14 @@ The earlier 2,880-block window with a 90–110% clamp is not the consensus rule.
 
 Testnet and testnet4 use compact `0x1e00ffff` for both powLimit and the genesis header. That is 256 times easier than difficulty 1. A CPU around 10 MH/s expects a block in about 2 seconds, so the networks are CPU/GPU-mineable. They have no pinned height-1 target, so the first block keeps the genesis target and later blocks use the same capped step. A late testnet block does not drop to the floor for one block: that easy target would be the next block's reference and the stall would stick. A stamp earlier than its parent is invalid on every network, including these.
 
-Genesis headers (version 4, time `1795478400`, same coinbase):
+Genesis headers (version 4, time `1795564800`, same coinbase):
 
 | Network | nBits | Nonce | Hash |
 | --- | --- | --- | --- |
-| Mainnet | `0x1d00ffff` | 2141749888 | `00000000a0869c0cb83c3a720654ef6d4b7ecf8109f5e8d430fc6f90bc90a042` |
-| Testnet and testnet4 | `0x1e00ffff` | 19649347 | `0000008972c8fbfa3e2d120e5ef5313655033b1b6f7ef50efd6fb8e54702f364` |
-| Signet | `0x1e0377ae` | 14991811 | `00000261c62f73c753a30530f84361aa9966473b9838f76cfa6b758ecf7b0e21` |
-| Regtest | `0x207fffff` | 4 | `0abdef0276737f16e49b38a5fc69bac0e1f5d76ab32d791777436d0c1c85d734` |
+| Mainnet | `0x1d00ffff` | 2296617153 | `0000000013c225dbddbb33b0238d756b55c44a8ad72e32d6c0a31c8b5ff5f2b5` |
+| Testnet and testnet4 | `0x1e00ffff` | 24832938 | `000000ba55a1a77e85361a22cca477c6fd6a5eb13190cf8396fb3f4be825df21` |
+| Signet | `0x1e0377ae` | 569284 | `000000d94e4953c1ff8ad580df9b4d93512c1d7c1d34e0b13a8f4effe29ede27` |
+| Regtest | `0x207fffff` | 3 | `31c9a4e51c3d5e4c9c8c4daf756cc38da7544c0d99f5e76cb9be14f4b3b4e184` |
 
 ## Blocks
 
@@ -128,14 +128,14 @@ Genesis headers (version 4, time `1795478400`, same coinbase):
 
 ## Genesis
 
-- Launch date: 24 November 2026.
-- Genesis block timestamp: `1795478400`, which is 2026-11-24 00:00:00 UTC.
-- Coinbase message: `11/24/2026 Mars doesn't care if you're ready`.
-- Merkle root, every network: `51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea`.
+- Launch date: 25 November 2026.
+- Genesis block timestamp: `1795564800`, which is 2026-11-25 00:00:00 UTC.
+- Coinbase message: `11/25/2026 Mars doesn't care if you're ready`.
+- Merkle root, every network: `ce1d079ee48f78b6010f11cfd1a322879f3b7079fff409086db62d134e386156`.
 - The genesis output is 1.74985 MarsX (174,985,000 base units). That value is not a reward-schedule payment. `GetBlockSubsidy(0)` is 0. The header is native version 4. nBits is unchanged. The nonce and hash were re-mined for this message and timestamp. See [Proof of work](#proof-of-work).
 - The genesis coinbase is unspendable (confirmed). The output is OP_RETURN, it is not added to the UTXO set, and it has no pubkey.
 
-The `11/24/2026` prefix in the coinbase message is self-asserted. See [Open questions](#open-questions).
+The `11/25/2026` prefix in the coinbase message is self-asserted. See [Open questions](#open-questions).
 
 ## Network
 
@@ -261,7 +261,7 @@ The following are locked forever and are outside governance changes:
 
 ## Open questions
 
-1. **Genesis message proof.** The `11/24/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
+1. **Genesis message proof.** The `11/25/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
 2. **Mainnet starting difficulty.** Decided. Solo SHA-256d. Height 1 opens at `0x1a059070` (one Antminer S9 at 14 TH/s and 925 s). Height 2 uses that same target. Later blocks use ASERT, half-life one day, crediting at most one day of solvetime per block, re-anchored every 144 blocks. powLimit stays difficulty 1 (`0x1d00ffff`). Timestamps must move strictly forward. Testnet and testnet4 are `0x1e00ffff`. See [Proof of work](#proof-of-work).
 3. **Network constants.** Fixed seed addresses are still empty. The DNS seeder procedure is written down for Eduardo to run by hand after the first 1,344 blocks (14 days, 9 hours, 20 minutes) ([contrib/seeder/README.md](../src/namecoin-core/contrib/seeder/README.md)). The seeder is not running, and no node address is published. Network ports were moved off the 22 October 2026 Litecoin-overlapping defaults and are no longer open: mainnet P2P 37421 / RPC 37420, testnet 37431 / 37430, testnet4 37441 / 37440, signet 37451 / 37450, and regtest 37461 / 37460. The onion port is the peer port plus one. Network magic is confirmed and is no longer open: mainnet `4D415253` (MARS), testnet `4D415254` (MART), testnet4 `4D415255` (MARU), regtest `4D415252` (MARR), and signet `49BE89F4` (derived). See [Network](#network). DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. Seed sets must stay distinct from Bitcoin's.
 4. **AuxPoW chain ID.** Decided. The id is `0x4D58` (19800, ASCII "MX"). AuxPoW starts at height 1,344 on mainnet, testnet, testnet4, and signet. Native SHA-256d blocks stay valid. See [Proof of work](#proof-of-work).

@@ -57,8 +57,8 @@ static CBlock CreateGenesisBlock(const CScript& genesisInputScript, const CScrip
 /**
  * MarsX genesis, shared by every network. nBits and nonce differ.
  *
- * Timestamp 1795478400 is 2026-11-24 00:00:00 UTC. The coinbase message is
- * "11/24/2026 Mars doesn't care if you're ready". scriptSig starts with OP_0
+ * Timestamp 1795564800 is 2026-11-25 00:00:00 UTC. The coinbase message is
+ * "11/25/2026 Mars doesn't care if you're ready". scriptSig starts with OP_0
  * (BIP34 height 0). The genesis coinbase is unspendable: the output is
  * OP_RETURN, and ConnectBlock skips the genesis transaction. Genesis does
  * not count toward the 850,000 reward blocks. The coinbase value stays the
@@ -67,12 +67,12 @@ static CBlock CreateGenesisBlock(const CScript& genesisInputScript, const CScrip
  *
  * nVersion is 4. There is no AuxPoW chain id in the header.
  */
-static constexpr uint32_t MARSX_GENESIS_TIME = 1795478400;
+static constexpr uint32_t MARSX_GENESIS_TIME = 1795564800;
 static constexpr int32_t MARSX_GENESIS_VERSION = 4;
 
 static CBlock CreateMarsXGenesisBlock(uint32_t nBits, uint32_t nNonce, bool withExtraNonce = false, uint32_t extraNonce = 0)
 {
-    const char* pszTimestamp = "11/24/2026 Mars doesn't care if you're ready";
+    const char* pszTimestamp = "11/25/2026 Mars doesn't care if you're ready";
     const std::vector<unsigned char> msg((const unsigned char*)pszTimestamp, (const unsigned char*)pszTimestamp + strlen(pszTimestamp));
     CScript genesisInputScript = CScript() << OP_0 << msg;
     // Difficulty 16 does not fit in the 32-bit nonce. Testnet pushes a
@@ -178,13 +178,13 @@ public:
         m_assumed_blockchain_size = 9;
         m_assumed_chain_state_size = 1;
 
-        genesis = CreateMarsXGenesisBlock(0x1d00ffff, 2141749888u);
+        genesis = CreateMarsXGenesisBlock(0x1d00ffff, 2296617153u);
         consensus.hashGenesisBlock = genesis.GetHash();
         // Height 0 is the only launch checkpoint until a release adds more.
         // Add one every 144 blocks, and only below height 64,128.
         m_checkpoints.emplace(0, consensus.hashGenesisBlock);
-        assert(consensus.hashGenesisBlock == uint256{"00000000a0869c0cb83c3a720654ef6d4b7ecf8109f5e8d430fc6f90bc90a042"});
-        assert(genesis.hashMerkleRoot == uint256{"51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea"});
+        assert(consensus.hashGenesisBlock == uint256{"0000000013c225dbddbb33b0238d756b55c44a8ad72e32d6c0a31c8b5ff5f2b5"});
+        assert(genesis.hashMerkleRoot == uint256{"ce1d079ee48f78b6010f11cfd1a322879f3b7079fff409086db62d134e386156"});
 
         // Mainnet DNS seed. The hostname still needs a DNS record and a running
         // seeder before it returns peers. 4d61727358.com (hex ASCII of "MarsX")
@@ -220,7 +220,7 @@ public:
 
         m_assumeutxo_data = {};
 
-        // New chain. At genesis (2026-11-24 00:00:00 UTC) the only transaction
+        // New chain. At genesis (2026-11-25 00:00:00 UTC) the only transaction
         // is the coinbase, and there is no later rate to estimate.
         chainTxData = ChainTxData{
             .nTime    = MARSX_GENESIS_TIME,
@@ -268,7 +268,7 @@ public:
         consensus.nASERTHalfLife = 86400;
         consensus.fPowAllowMinDifficultyBlocks = true;
         // Min-difficulty blocks are allowed only after genesis
-        // (2026-11-24 00:00:00 UTC). The Namecoin date 15 Mar 2014 is gone.
+        // (2026-11-25 00:00:00 UTC). The Namecoin date 15 Mar 2014 is gone.
         consensus.nMinDifficultySince = MARSX_GENESIS_TIME;
         consensus.fPowNoRetargeting = false;
         // Testdummy signals on bit 13. Standard BIP9 top bits, no chain id.
@@ -315,13 +315,13 @@ public:
         m_assumed_blockchain_size = 1;
         m_assumed_chain_state_size = 1;
 
-        genesis = CreateMarsXGenesisBlock(0x1e00ffff, 19649347u);
+        genesis = CreateMarsXGenesisBlock(0x1e00ffff, 24832938u);
         consensus.hashGenesisBlock = genesis.GetHash();
         // Height 0 is the only launch checkpoint until a release adds more.
         // Add one every 144 blocks, and only below height 64,128.
         m_checkpoints.emplace(0, consensus.hashGenesisBlock);
-        assert(consensus.hashGenesisBlock == uint256{"0000008972c8fbfa3e2d120e5ef5313655033b1b6f7ef50efd6fb8e54702f364"});
-        assert(genesis.hashMerkleRoot == uint256{"51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea"});
+        assert(consensus.hashGenesisBlock == uint256{"000000ba55a1a77e85361a22cca477c6fd6a5eb13190cf8396fb3f4be825df21"});
+        assert(genesis.hashMerkleRoot == uint256{"ce1d079ee48f78b6010f11cfd1a322879f3b7079fff409086db62d134e386156"});
 
         vFixedSeeds.clear();
         vSeeds.clear();
@@ -440,13 +440,13 @@ public:
         m_assumed_blockchain_size = 31;
         m_assumed_chain_state_size = 2;
 
-        genesis = CreateMarsXGenesisBlock(0x1e00ffff, 19649347u);
+        genesis = CreateMarsXGenesisBlock(0x1e00ffff, 24832938u);
         consensus.hashGenesisBlock = genesis.GetHash();
         // Height 0 is the only launch checkpoint until a release adds more.
         // Add one every 144 blocks, and only below height 64,128.
         m_checkpoints.emplace(0, consensus.hashGenesisBlock);
-        assert(consensus.hashGenesisBlock == uint256{"0000008972c8fbfa3e2d120e5ef5313655033b1b6f7ef50efd6fb8e54702f364"});
-        assert(genesis.hashMerkleRoot == uint256{"51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea"});
+        assert(consensus.hashGenesisBlock == uint256{"000000ba55a1a77e85361a22cca477c6fd6a5eb13190cf8396fb3f4be825df21"});
+        assert(genesis.hashMerkleRoot == uint256{"ce1d079ee48f78b6010f11cfd1a322879f3b7079fff409086db62d134e386156"});
 
         vFixedSeeds.clear();
         vSeeds.clear();
@@ -607,13 +607,13 @@ public:
         nDefaultPort = 37451;
         nPruneAfterHeight = 1000;
 
-        genesis = CreateMarsXGenesisBlock(0x1e0377ae, 14991811u);
+        genesis = CreateMarsXGenesisBlock(0x1e0377ae, 569284u);
         consensus.hashGenesisBlock = genesis.GetHash();
         // Height 0 is the only launch checkpoint until a release adds more.
         // Add one every 144 blocks, and only below height 64,128.
         m_checkpoints.emplace(0, consensus.hashGenesisBlock);
-        assert(consensus.hashGenesisBlock == uint256{"00000261c62f73c753a30530f84361aa9966473b9838f76cfa6b758ecf7b0e21"});
-        assert(genesis.hashMerkleRoot == uint256{"51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea"});
+        assert(consensus.hashGenesisBlock == uint256{"000000d94e4953c1ff8ad580df9b4d93512c1d7c1d34e0b13a8f4effe29ede27"});
+        assert(genesis.hashMerkleRoot == uint256{"ce1d079ee48f78b6010f11cfd1a322879f3b7079fff409086db62d134e386156"});
 
         m_assumeutxo_data = {};
 
@@ -749,13 +749,13 @@ public:
             consensus.vDeployments[deployment_pos].min_activation_height = version_bits_params.min_activation_height;
         }
 
-        genesis = CreateMarsXGenesisBlock(0x207fffff, 4);
+        genesis = CreateMarsXGenesisBlock(0x207fffff, 3);
         consensus.hashGenesisBlock = genesis.GetHash();
         // Height 0 is the only launch checkpoint until a release adds more.
         // Add one every 144 blocks, and only below height 64,128.
         m_checkpoints.emplace(0, consensus.hashGenesisBlock);
-        assert(consensus.hashGenesisBlock == uint256{"0abdef0276737f16e49b38a5fc69bac0e1f5d76ab32d791777436d0c1c85d734"});
-        assert(genesis.hashMerkleRoot == uint256{"51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea"});
+        assert(consensus.hashGenesisBlock == uint256{"31c9a4e51c3d5e4c9c8c4daf756cc38da7544c0d99f5e76cb9be14f4b3b4e184"});
+        assert(genesis.hashMerkleRoot == uint256{"ce1d079ee48f78b6010f11cfd1a322879f3b7079fff409086db62d134e386156"});
 
         vFixedSeeds.clear(); // MarsX seed nodes TBD — add here.
         vSeeds.clear();

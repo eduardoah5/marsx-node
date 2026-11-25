@@ -382,9 +382,9 @@ TestChain100Setup::TestChain100Setup(
     TestOpts opts)
     : TestingSetup{ChainType::REGTEST, opts}
 {
-    // At or after the MarsX genesis (2026-11-24 00:00:00 UTC). An earlier
+    // At or after the MarsX genesis (2026-11-25 00:00:00 UTC). An earlier
     // clock makes the first mined block time-too-new.
-    SetMockTime(1795478400);
+    SetMockTime(1795564800);
     constexpr std::array<unsigned char, 32> vchKey = {
         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}};
     coinbaseKey.Set(vchKey.begin(), vchKey.end(), true);
