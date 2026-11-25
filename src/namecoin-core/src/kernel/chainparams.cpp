@@ -57,23 +57,22 @@ static CBlock CreateGenesisBlock(const CScript& genesisInputScript, const CScrip
 /**
  * MarsX genesis, shared by every network. nBits and nonce differ.
  *
- * Timestamp 1792972800 is 2026-10-26 00:00:00 UTC. The coinbase message is
- * "10/26/2026 Mars doesn't care if you're ready". scriptSig starts with OP_0
- * (BIP34 height 0) so a later buried-deployment height of 0 does not force a
- * re-mine. The genesis coinbase is unspendable (confirmed): the output is
+ * Timestamp 1795478400 is 2026-11-24 00:00:00 UTC. The coinbase message is
+ * "11/24/2026 Mars doesn't care if you're ready". scriptSig starts with OP_0
+ * (BIP34 height 0). The genesis coinbase is unspendable: the output is
  * OP_RETURN, and ConnectBlock skips the genesis transaction. Genesis does
- * not count toward the 850,000 reward blocks (confirmed). The coinbase value
- * below stays the era-1 amount so the genesis hash does not change.
- * GetBlockSubsidy(0) is 0; this output is not a reward-schedule payment.
+ * not count toward the 850,000 reward blocks. The coinbase value stays the
+ * era-1 amount. GetBlockSubsidy(0) is 0; this output is not a reward-schedule
+ * payment. The header was re-mined for this message and timestamp.
  *
  * nVersion is 4. There is no AuxPoW chain id in the header.
  */
-static constexpr uint32_t MARSX_GENESIS_TIME = 1792972800;
+static constexpr uint32_t MARSX_GENESIS_TIME = 1795478400;
 static constexpr int32_t MARSX_GENESIS_VERSION = 4;
 
 static CBlock CreateMarsXGenesisBlock(uint32_t nBits, uint32_t nNonce, bool withExtraNonce = false, uint32_t extraNonce = 0)
 {
-    const char* pszTimestamp = "10/26/2026 Mars doesn't care if you're ready";
+    const char* pszTimestamp = "11/24/2026 Mars doesn't care if you're ready";
     const std::vector<unsigned char> msg((const unsigned char*)pszTimestamp, (const unsigned char*)pszTimestamp + strlen(pszTimestamp));
     CScript genesisInputScript = CScript() << OP_0 << msg;
     // Difficulty 16 does not fit in the 32-bit nonce. Testnet pushes a
@@ -152,13 +151,18 @@ public:
         consensus.defaultAssumeValid = uint256{};
 
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
-        // AuxPoW is valid from the first block. Genesis stays a native header.
-        consensus.nAuxpowStartHeight = 0;
+        // AuxPoW starts at 1,344, the end of the founder-only window.
+        // Native blocks stay valid at every height. Genesis stays native.
+        consensus.nAuxpowStartHeight = 1344;
         consensus.fStrictChainId = true;
         // Launch-period finality is node policy. Regtest turns the window off.
         // -maxreorgdepth and -reorgfinalityheight override these for testing only.
         consensus.nReorgFinalityHeight = 64128;
         consensus.nMaxReorgDepth = 10;
+        // After 64,128 the limit grows from 10 to 2,016 across 4,032 blocks,
+        // then the rule turns off at height 68,160.
+        consensus.nReorgTaperBlocks = 4032;
+        consensus.nReorgDepthCeiling = 2016;
         // Version-1 blocks are rejected. AuxPoW headers are valid, and so are native ones.
         consensus.nLegacyBlocksBefore = 0;
 
@@ -174,10 +178,13 @@ public:
         m_assumed_blockchain_size = 9;
         m_assumed_chain_state_size = 1;
 
-        genesis = CreateMarsXGenesisBlock(0x1d00ffff, 2235679221u);
+        genesis = CreateMarsXGenesisBlock(0x1d00ffff, 2141749888u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"000000000769fdea2d64a796888908d8be66afaa0ec475a2a1a93f2898995212"});
-        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
+        // Height 0 is the only launch checkpoint until a release adds more.
+        // Add one every 144 blocks, and only below height 64,128.
+        m_checkpoints.emplace(0, consensus.hashGenesisBlock);
+        assert(consensus.hashGenesisBlock == uint256{"00000000a0869c0cb83c3a720654ef6d4b7ecf8109f5e8d430fc6f90bc90a042"});
+        assert(genesis.hashMerkleRoot == uint256{"51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea"});
 
         // Mainnet DNS seed. The hostname still needs a DNS record and a running
         // seeder before it returns peers. 4d61727358.com (hex ASCII of "MarsX")
@@ -213,7 +220,7 @@ public:
 
         m_assumeutxo_data = {};
 
-        // New chain. At genesis (2026-10-26 00:00:00 UTC) the only transaction
+        // New chain. At genesis (2026-11-24 00:00:00 UTC) the only transaction
         // is the coinbase, and there is no later rate to estimate.
         chainTxData = ChainTxData{
             .nTime    = MARSX_GENESIS_TIME,
@@ -261,7 +268,7 @@ public:
         consensus.nASERTHalfLife = 86400;
         consensus.fPowAllowMinDifficultyBlocks = true;
         // Min-difficulty blocks are allowed only after genesis
-        // (2026-10-26 00:00:00 UTC). The Namecoin date 15 Mar 2014 is gone.
+        // (2026-11-24 00:00:00 UTC). The Namecoin date 15 Mar 2014 is gone.
         consensus.nMinDifficultySince = MARSX_GENESIS_TIME;
         consensus.fPowNoRetargeting = false;
         // Testdummy signals on bit 13. Standard BIP9 top bits, no chain id.
@@ -283,13 +290,17 @@ public:
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};
 
-        consensus.nAuxpowStartHeight = 0;
+        consensus.nAuxpowStartHeight = 1344;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
         // Launch-period finality is node policy. Regtest turns the window off.
         // -maxreorgdepth and -reorgfinalityheight override these for testing only.
         consensus.nReorgFinalityHeight = 64128;
         consensus.nMaxReorgDepth = 10;
+        // After 64,128 the limit grows from 10 to 2,016 across 4,032 blocks,
+        // then the rule turns off at height 68,160.
+        consensus.nReorgTaperBlocks = 4032;
+        consensus.nReorgDepthCeiling = 2016;
         consensus.nLegacyBlocksBefore = 0;
 
         // TBD: ASCII "MART". Must stay distinct from mainnet "MARS".
@@ -304,10 +315,13 @@ public:
         m_assumed_blockchain_size = 1;
         m_assumed_chain_state_size = 1;
 
-        genesis = CreateMarsXGenesisBlock(0x1e00ffff, 1891206u);
+        genesis = CreateMarsXGenesisBlock(0x1e00ffff, 19649347u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"00000038a81700c61b90a9e87618df85cbb92f9b80bec3b8a7f9241d8df0d21f"});
-        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
+        // Height 0 is the only launch checkpoint until a release adds more.
+        // Add one every 144 blocks, and only below height 64,128.
+        m_checkpoints.emplace(0, consensus.hashGenesisBlock);
+        assert(consensus.hashGenesisBlock == uint256{"0000008972c8fbfa3e2d120e5ef5313655033b1b6f7ef50efd6fb8e54702f364"});
+        assert(genesis.hashMerkleRoot == uint256{"51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea"});
 
         vFixedSeeds.clear();
         vSeeds.clear();
@@ -380,13 +394,17 @@ public:
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.enforce_BIP94 = true;
         consensus.fPowNoRetargeting = false;
-        consensus.nAuxpowStartHeight = 0;
+        consensus.nAuxpowStartHeight = 1344;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
         // Launch-period finality is node policy. Regtest turns the window off.
         // -maxreorgdepth and -reorgfinalityheight override these for testing only.
         consensus.nReorgFinalityHeight = 64128;
         consensus.nMaxReorgDepth = 10;
+        // After 64,128 the limit grows from 10 to 2,016 across 4,032 blocks,
+        // then the rule turns off at height 68,160.
+        consensus.nReorgTaperBlocks = 4032;
+        consensus.nReorgDepthCeiling = 2016;
         consensus.nLegacyBlocksBefore = 0;
         // Same cutoff as testnet: blocks at or before genesis time do not
         // get the minimum-difficulty exception.
@@ -422,10 +440,13 @@ public:
         m_assumed_blockchain_size = 31;
         m_assumed_chain_state_size = 2;
 
-        genesis = CreateMarsXGenesisBlock(0x1e00ffff, 1891206u);
+        genesis = CreateMarsXGenesisBlock(0x1e00ffff, 19649347u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"00000038a81700c61b90a9e87618df85cbb92f9b80bec3b8a7f9241d8df0d21f"});
-        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
+        // Height 0 is the only launch checkpoint until a release adds more.
+        // Add one every 144 blocks, and only below height 64,128.
+        m_checkpoints.emplace(0, consensus.hashGenesisBlock);
+        assert(consensus.hashGenesisBlock == uint256{"0000008972c8fbfa3e2d120e5ef5313655033b1b6f7ef50efd6fb8e54702f364"});
+        assert(genesis.hashMerkleRoot == uint256{"51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea"});
 
         vFixedSeeds.clear();
         vSeeds.clear();
@@ -553,13 +574,17 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
 
-        consensus.nAuxpowStartHeight = 0;
+        consensus.nAuxpowStartHeight = 1344;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
         // Launch-period finality is node policy. Regtest turns the window off.
         // -maxreorgdepth and -reorgfinalityheight override these for testing only.
         consensus.nReorgFinalityHeight = 64128;
         consensus.nMaxReorgDepth = 10;
+        // After 64,128 the limit grows from 10 to 2,016 across 4,032 blocks,
+        // then the rule turns off at height 68,160.
+        consensus.nReorgTaperBlocks = 4032;
+        consensus.nReorgDepthCeiling = 2016;
         consensus.nLegacyBlocksBefore = 0;
 
         // Message start is the first 4 bytes of sha256d(serialized signet
@@ -582,10 +607,13 @@ public:
         nDefaultPort = 37451;
         nPruneAfterHeight = 1000;
 
-        genesis = CreateMarsXGenesisBlock(0x1e0377ae, 1416621544u);
+        genesis = CreateMarsXGenesisBlock(0x1e0377ae, 14991811u);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"000000026a125b296b90f428622e8715131f32836511f58d2bf6b9a2e5632fc6"});
-        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
+        // Height 0 is the only launch checkpoint until a release adds more.
+        // Add one every 144 blocks, and only below height 64,128.
+        m_checkpoints.emplace(0, consensus.hashGenesisBlock);
+        assert(consensus.hashGenesisBlock == uint256{"00000261c62f73c753a30530f84361aa9966473b9838f76cfa6b758ecf7b0e21"});
+        assert(genesis.hashMerkleRoot == uint256{"51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea"});
 
         m_assumeutxo_data = {};
 
@@ -660,6 +688,7 @@ public:
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};
 
+        // Default 0 so regtest can mine an aux block immediately. -auxpowstartheight moves it.
         consensus.nAuxpowStartHeight = 0;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
@@ -667,11 +696,16 @@ public:
         // The launch-period rule is off unless -reorgfinalityheight is set.
         consensus.nReorgFinalityHeight = 0;
         consensus.nMaxReorgDepth = 10;
+        consensus.nReorgTaperBlocks = 4032;
+        consensus.nReorgDepthCeiling = 2016;
         consensus.nLegacyBlocksBefore = 0;
         // Regtest can move the AuxPoW start so a test can mine native blocks
         // before it and aux blocks after it. The default is still 0.
         if (opts.auxpow_start_height.has_value()) {
             consensus.nAuxpowStartHeight = *opts.auxpow_start_height;
+        }
+        for (const auto& [height, hash] : opts.checkpoints) {
+            m_checkpoints[height] = hash;
         }
 
         // TBD: ASCII "MARR". Must stay distinct from mainnet "MARS".
@@ -715,10 +749,13 @@ public:
             consensus.vDeployments[deployment_pos].min_activation_height = version_bits_params.min_activation_height;
         }
 
-        genesis = CreateMarsXGenesisBlock(0x207fffff, 8);
+        genesis = CreateMarsXGenesisBlock(0x207fffff, 4);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"53d89905a69acb7bc30ecedcf62518820d58caad80df03fb01bd5dbceec2a284"});
-        assert(genesis.hashMerkleRoot == uint256{"4efc4bcabad2b6f1dca9898fd0aaabfff91b4e69f3d1096f5268f1d4162483d5"});
+        // Height 0 is the only launch checkpoint until a release adds more.
+        // Add one every 144 blocks, and only below height 64,128.
+        m_checkpoints.emplace(0, consensus.hashGenesisBlock);
+        assert(consensus.hashGenesisBlock == uint256{"0abdef0276737f16e49b38a5fc69bac0e1f5d76ab32d791777436d0c1c85d734"});
+        assert(genesis.hashMerkleRoot == uint256{"51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea"});
 
         vFixedSeeds.clear(); // MarsX seed nodes TBD — add here.
         vSeeds.clear();

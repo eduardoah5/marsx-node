@@ -635,9 +635,9 @@ BOOST_AUTO_TEST_CASE(regtest_auxpow_start_is_configurable)
     BOOST_CHECK_EQUAL(reg->GetConsensus().nAuxpowStartHeight, 7);
     BOOST_CHECK(reg->GetConsensus().fStrictChainId);
     BOOST_CHECK_EQUAL(reg->GetConsensus().nAuxpowChainId, Consensus::Params::MARSX_AUXPOW_CHAIN_ID);
-    // The override is regtest-only. Mainnet stays at genesis.
+    // The override is regtest-only. Mainnet stays at 1,344.
     const auto main = CreateChainParams(args, ChainType::MAIN);
-    BOOST_CHECK_EQUAL(main->GetConsensus().nAuxpowStartHeight, 0);
+    BOOST_CHECK_EQUAL(main->GetConsensus().nAuxpowStartHeight, 1344);
 }
 
 BOOST_FIXTURE_TEST_CASE(native_and_auxpow_accepted_after_genesis, RegTestingSetup)
@@ -646,12 +646,17 @@ BOOST_FIXTURE_TEST_CASE(native_and_auxpow_accepted_after_genesis, RegTestingSetu
     for (const ChainType chain_type : {ChainType::MAIN, ChainType::TESTNET, ChainType::TESTNET4, ChainType::SIGNET, ChainType::REGTEST}) {
         const auto params = CreateChainParams(*m_node.args, chain_type);
         BOOST_CHECK_EQUAL(params->GetConsensus().nLegacyBlocksBefore, 0);
-        BOOST_CHECK_EQUAL(params->GetConsensus().nAuxpowStartHeight, 0);
+        const int auxpow_start{chain_type == ChainType::REGTEST ? 0 : 1344};
+        BOOST_CHECK_EQUAL(params->GetConsensus().nAuxpowStartHeight, auxpow_start);
         BOOST_CHECK_EQUAL(params->GetConsensus().nAuxpowChainId, Consensus::Params::MARSX_AUXPOW_CHAIN_ID);
         BOOST_CHECK(params->GetConsensus().fStrictChainId);
         const int finality_height{chain_type == ChainType::REGTEST ? 0 : 64128};
         BOOST_CHECK_EQUAL(params->GetConsensus().nReorgFinalityHeight, finality_height);
         BOOST_CHECK_EQUAL(params->GetConsensus().nMaxReorgDepth, 10);
+        BOOST_CHECK_EQUAL(params->GetConsensus().nReorgTaperBlocks, 4032);
+        BOOST_CHECK_EQUAL(params->GetConsensus().nReorgDepthCeiling, 2016);
+        BOOST_CHECK(params->Checkpoints().count(0));
+        BOOST_CHECK_EQUAL(params->Checkpoints().at(0), params->GenesisBlock().GetHash());
         BOOST_CHECK(!params->GenesisBlock().IsAuxpow());
         BOOST_CHECK_EQUAL(params->GenesisBlock().nVersion, static_cast<int32_t>(4));
     }

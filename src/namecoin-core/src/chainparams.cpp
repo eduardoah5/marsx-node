@@ -8,6 +8,7 @@
 #include <chainparamsbase.h>
 #include <common/args.h>
 #include <consensus/params.h>
+#include <uint256.h>
 #include <deploymentinfo.h>
 #include <logging.h>
 #include <tinyformat.h>
@@ -18,6 +19,7 @@
 #include <cassert>
 #include <cstdint>
 #include <limits>
+#include <map>
 #include <stdexcept>
 #include <vector>
 
@@ -53,6 +55,19 @@ void ReadRegTestArgs(const ArgsManager& args, CChainParams::RegTestOptions& opti
             throw std::runtime_error(strprintf("Invalid -auxpowstartheight (%s)", raw ? *raw : ""));
         }
         options.auxpow_start_height = *height;
+    }
+
+    for (const std::string& arg : args.GetArgs("-testcheckpoint")) {
+        const auto colon{arg.find(':')};
+        if (colon == std::string::npos) {
+            throw std::runtime_error(strprintf("Invalid format (%s) for -testcheckpoint=height:hash.", arg));
+        }
+        const auto height{ToIntegral<int>(arg.substr(0, colon))};
+        const auto hash{uint256::FromHex(arg.substr(colon + 1))};
+        if (!height || *height < 0 || !hash) {
+            throw std::runtime_error(strprintf("Invalid -testcheckpoint (%s). Use height:blockhash.", arg));
+        }
+        options.checkpoints[*height] = *hash;
     }
 
     for (const std::string& arg : args.GetArgs("-testactivationheight")) {

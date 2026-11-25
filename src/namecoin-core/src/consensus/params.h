@@ -194,9 +194,11 @@ struct Params {
     /** Chain id written into auxpow block versions and checked on them. */
     int32_t nAuxpowChainId;
     /**
-     * First height at which an auxpow block is valid. 0 allows one from the
-     * first block after genesis. Native blocks stay valid at every height.
-     * Genesis itself is a native header and is not rewritten.
+     * First height at which an auxpow block is valid. Native blocks stay
+     * valid at every height. Mainnet, testnet, testnet4, and signet use
+     * 1344, the end of the founder-only launch window. Regtest stays 0 and
+     * can be moved with -auxpowstartheight. Genesis itself is a native
+     * header.
      */
     int nAuxpowStartHeight;
     /** Reject an auxpow whose parent header carries this chain's id. */
@@ -204,14 +206,30 @@ struct Params {
     int nLegacyBlocksBefore; // 0 rejects version-1 blocks; -1 would allow them at every height
 
     /**
-     * Node policy, not a block-validity rule. While the active tip height is
-     * below this value, the node refuses to reorganize more than
-     * nMaxReorgDepth blocks. The rule turns off once the tip reaches this
-     * height. 64128 matches the guardian period: heights 0 through 64127.
+     * Node policy, not a block-validity rule. While the active tip is below
+     * this height the node refuses a reorg deeper than nMaxReorgDepth.
+     * 64128 matches the guardian period (heights 0 through 64127). From this
+     * height the limit grows linearly across nReorgTaperBlocks until it
+     * reaches nReorgDepthCeiling, then the rule turns off. 0 disables the
+     * whole rule (regtest).
      */
     int nReorgFinalityHeight{64128};
-    /** Deepest reorg, in blocks, accepted while the launch-period rule is on. */
+    /** Reorg limit, in blocks, through the end of the guardian period. */
     int nMaxReorgDepth{10};
+    /**
+     * Number of blocks after nReorgFinalityHeight over which the reorg limit
+     * grows from nMaxReorgDepth to nReorgDepthCeiling. The rule is off once
+     * the tip reaches nReorgFinalityHeight + nReorgTaperBlocks. 0 ends the
+     * rule at nReorgFinalityHeight with no taper.
+     */
+    int nReorgTaperBlocks{4032};
+    /** Reorg limit at the end of the taper, just before the rule turns off. */
+    int nReorgDepthCeiling{2016};
+    /**
+     * Launch checkpoints are not enforced at or after this height. Same
+     * boundary as the guardian period.
+     */
+    static constexpr int LAUNCH_CHECKPOINT_SUNSET{64128};
 
 
     /**

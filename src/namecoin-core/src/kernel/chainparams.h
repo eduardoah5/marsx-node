@@ -17,6 +17,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -116,6 +117,11 @@ public:
     const std::string& Bech32HRP() const { return bech32_hrp; }
     const std::vector<uint8_t>& FixedSeeds() const { return vFixedSeeds; }
     const HeadersSyncParams& HeadersSync() const { return m_headers_sync_params; }
+    /**
+     * Launch-era checkpoints. A release hardcodes the block hash at each
+     * height. Enforcement stops at Consensus::Params::LAUNCH_CHECKPOINT_SUNSET.
+     */
+    const std::map<int, uint256>& Checkpoints() const { return m_checkpoints; }
 
     std::optional<AssumeutxoData> AssumeutxoForHeight(int height) const
     {
@@ -157,6 +163,11 @@ public:
         bool enforce_bip94{false};
         /** Regtest-only override of consensus.nAuxpowStartHeight. */
         std::optional<int> auxpow_start_height{};
+        /**
+         * Extra launch checkpoints, height to block hash. Heights at or
+         * after LAUNCH_CHECKPOINT_SUNSET are stored but not enforced.
+         */
+        std::map<int, uint256> checkpoints{};
     };
 
     static std::unique_ptr<const CChainParams> RegTest(const RegTestOptions& options);
@@ -185,6 +196,7 @@ protected:
     std::vector<AssumeutxoData> m_assumeutxo_data;
     ChainTxData chainTxData;
     HeadersSyncParams m_headers_sync_params;
+    std::map<int, uint256> m_checkpoints;
 
 };
 

@@ -392,6 +392,9 @@ BASE_SCRIPTS = [
 
     'feature_marsx.py',
     'feature_auxpow_finality.py',
+    'feature_auxpow_activation.py',
+    'feature_checkpoints.py',
+    'feature_reorg_taper.py',
     'auxpow_invalidpow.py',
     'auxpow_mining.py',
     'auxpow_zerohash.py',
