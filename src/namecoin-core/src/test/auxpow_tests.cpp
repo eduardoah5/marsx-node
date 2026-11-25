@@ -656,7 +656,7 @@ BOOST_FIXTURE_TEST_CASE(native_and_auxpow_accepted_after_genesis, RegTestingSetu
         BOOST_CHECK_EQUAL(params->GetConsensus().nReorgTaperBlocks, 4032);
         BOOST_CHECK_EQUAL(params->GetConsensus().nReorgDepthCeiling, 2016);
         BOOST_CHECK(params->Checkpoints().count(0));
-        BOOST_CHECK_EQUAL(params->Checkpoints().at(0), params->GenesisBlock().GetHash());
+        BOOST_CHECK(params->Checkpoints().at(0) == params->GenesisBlock().GetHash());
         BOOST_CHECK(!params->GenesisBlock().IsAuxpow());
         BOOST_CHECK_EQUAL(params->GenesisBlock().nVersion, static_cast<int32_t>(4));
     }
