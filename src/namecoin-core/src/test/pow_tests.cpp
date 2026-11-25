@@ -356,7 +356,7 @@ BOOST_AUTO_TEST_CASE(testnet_pow_limit_easier_than_mainnet)
     BOOST_CHECK_EQUAL(test_limit.GetCompact(), 0x1e00ffffu);
     BOOST_CHECK_EQUAL(test->GenesisBlock().nBits, 0x1e00ffffu);
     BOOST_CHECK_EQUAL(test4->GenesisBlock().nBits, 0x1e00ffffu);
-    const uint256 mined{"00000038a81700c61b90a9e87618df85cbb92f9b80bec3b8a7f9241d8df0d21f"};
+    const uint256 mined{"0000008972c8fbfa3e2d120e5ef5313655033b1b6f7ef50efd6fb8e54702f364"};
     BOOST_CHECK(test->GenesisBlock().GetHash() == mined);
     BOOST_CHECK(test4->GenesisBlock().GetHash() == mined);
     BOOST_CHECK(test_limit / main_limit == arith_uint256{256});
@@ -399,7 +399,7 @@ BOOST_AUTO_TEST_CASE(testnet_pow_limit_retarget_does_not_wrap)
    A block stamped at genesis time itself does not qualify. */
 BOOST_AUTO_TEST_CASE(testnet_min_difficulty_since_genesis)
 {
-    constexpr int64_t genesis_time = 1792972800;
+    constexpr int64_t genesis_time = 1795478400;
     for (const ChainType chain_type : {ChainType::TESTNET, ChainType::TESTNET4}) {
         const auto& consensus = CreateChainParams(*m_node.args, chain_type)->GetConsensus();
         BOOST_CHECK(consensus.fPowAllowMinDifficultyBlocks);
@@ -417,13 +417,13 @@ BOOST_AUTO_TEST_CASE(ChainParams_SIGNET_sanity)
 /* Peer ports live on CChainParams. RPC ports live on CBaseChainParams.
    The onion listen port is the peer port plus one (see init.cpp). */
 /* Main, testnet, and testnet4 have no Namecoin history. The snapshot is the
-   genesis coinbase at 2026-10-26 00:00:00 UTC, with no estimated rate. */
+   genesis coinbase at 2026-11-24 00:00:00 UTC, with no estimated rate. */
 BOOST_AUTO_TEST_CASE(fresh_chain_tx_data)
 {
     for (const ChainType chain_type : {ChainType::MAIN, ChainType::TESTNET, ChainType::TESTNET4}) {
         const auto params = CreateChainParams(*m_node.args, chain_type);
         const auto& data = params->TxData();
-        BOOST_CHECK_EQUAL(data.nTime, 1792972800);
+        BOOST_CHECK_EQUAL(data.nTime, 1795478400);
         BOOST_CHECK_EQUAL(data.tx_count, 1U);
         BOOST_CHECK_EQUAL(data.dTxRate, 0.0);
     }

@@ -3198,14 +3198,35 @@ bool Chainstate::ConnectTip(
  * Return the tip of the chain with the most work in it, that isn't
  * known to be invalid (it's however far from certain to be valid).
  */
+/**
+ * Launch-period reorg limit at this tip. Flat until finality_height, then
+ * linear toward ceiling_depth across taper_blocks, then off.
+ * finality_height <= 0 disables the rule (regtest). taper_blocks <= 0 ends
+ * it at finality_height with no slope.
+ */
+static std::optional<int> EffectiveMaxReorgDepth(int tip_height, int finality_height, int taper_blocks, int floor_depth, int ceiling_depth)
+{
+    if (finality_height <= 0 || floor_depth < 0) return std::nullopt;
+    if (tip_height < finality_height) return floor_depth;
+    if (taper_blocks <= 0 || tip_height >= finality_height + taper_blocks) return std::nullopt;
+    if (ceiling_depth < floor_depth) ceiling_depth = floor_depth;
+    const int64_t progressed{int64_t{tip_height} - finality_height};
+    return floor_depth + static_cast<int>((int64_t{ceiling_depth - floor_depth} * progressed) / taper_blocks);
+}
+
 CBlockIndex* Chainstate::FindMostWorkChain()
 {
     AssertLockHeld(::cs_main);
-    const int finality_height{*m_chainman.m_options.reorg_finality_height};
-    const int max_reorg_depth{*m_chainman.m_options.max_reorg_depth};
-    // The launch-period limit is a node choice. Once the tip reaches the
-    // window's end, drop any warning left from a reorg this node refused.
-    if (!m_chain.Tip() || m_chain.Tip()->nHeight >= finality_height) {
+    const int tip_height{m_chain.Tip() ? m_chain.Tip()->nHeight : -1};
+    const std::optional<int> reorg_limit{EffectiveMaxReorgDepth(
+        tip_height,
+        *m_chainman.m_options.reorg_finality_height,
+        *m_chainman.m_options.reorg_taper_blocks,
+        *m_chainman.m_options.max_reorg_depth,
+        *m_chainman.m_options.reorg_depth_ceiling)};
+    // The launch-period limit is a node choice. Once the tip is past the
+    // taper, drop any warning left from a reorg this node refused.
+    if (!reorg_limit) {
         m_chainman.GetNotifications().warningUnset(kernel::Warning::REORG_DEPTH_LIMIT);
     }
     bool logged_reorg_refusal{false};
@@ -3229,15 +3250,15 @@ CBlockIndex* Chainstate::FindMostWorkChain()
         // blocks stay valid. invalidateblock / reconsiderblock can still move
         // the tip, because those paths do not come through here until the
         // operator has already walked the active chain back.
-        if (m_chain.Tip() && m_chain.Tip()->nHeight < finality_height) {
+        if (m_chain.Tip() && reorg_limit) {
             const CBlockIndex* fork{m_chain.FindFork(pindexNew)};
             const int fork_height{fork ? fork->nHeight : -1};
             const int reorg_depth{m_chain.Tip()->nHeight - fork_height};
-            if (reorg_depth > max_reorg_depth) {
+            if (reorg_depth > *reorg_limit) {
                 if (!logged_reorg_refusal) {
                     logged_reorg_refusal = true;
-                    bilingual_str warning{strprintf(_("Warning: Refused to reorganize %d blocks (limit %d) during the launch-period finality window (tip height %d, rule ends at height %d). The competing chain was not marked invalid. Nodes that saw a different chain can diverge until an operator runs invalidateblock on this chain and reconsiderblock on the competing chain."),
-                                                    reorg_depth, max_reorg_depth, m_chain.Tip()->nHeight, finality_height)};
+                    bilingual_str warning{strprintf(_("Warning: Refused to reorganize %d blocks (limit %d) under the launch-period finality rule (tip height %d). The competing chain was not marked invalid. Nodes that saw a different chain can diverge until an operator runs invalidateblock on this chain and reconsiderblock on the competing chain."),
+                                                    reorg_depth, *reorg_limit, m_chain.Tip()->nHeight)};
                     LogWarning("%s", warning.original);
                     m_chainman.GetNotifications().warningSet(kernel::Warning::REORG_DEPTH_LIMIT, warning);
                 }
@@ -4216,6 +4237,34 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
     // == 0 also rejects version-1 blocks. Auxpow is optional: a block with
     // neither the version bit nor a parent stays a solo SHA-256d block.
     const Consensus::Params& consensusParams = chainman.GetConsensus();
+    // Launch checkpoints are release data, not a signer set. They apply only
+    // below the guardian-period sunset. A block at a checkpoint height must
+    // be that hash. A block that forks off before a checkpoint already in
+    // the index is rejected, which is what stops a fresh node from following
+    // a heavier chain once that checkpoint has been seen, and stops a
+    // resyncing node from leaving the checkpoint chain.
+    if (nHeight < Consensus::Params::LAUNCH_CHECKPOINT_SUNSET) {
+        const auto& checkpoints = chainman.GetParams().Checkpoints();
+        if (const auto it = checkpoints.find(nHeight); it != checkpoints.end() && it->second != block.GetHash()) {
+            return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER,
+                                 "checkpoint-mismatch",
+                                 strprintf("block at height %d does not match the launch checkpoint", nHeight));
+        }
+        const CBlockIndex* latest_checkpoint{nullptr};
+        for (auto it = checkpoints.rbegin(); it != checkpoints.rend(); ++it) {
+            if (it->first >= Consensus::Params::LAUNCH_CHECKPOINT_SUNSET || it->first >= nHeight) continue;
+            const CBlockIndex* candidate{blockman.LookupBlockIndex(it->second)};
+            if (candidate && candidate->nHeight == it->first) {
+                latest_checkpoint = candidate;
+                break;
+            }
+        }
+        if (latest_checkpoint && pindexPrev->GetAncestor(latest_checkpoint->nHeight) != latest_checkpoint) {
+            return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER,
+                                 "bad-fork-prior-to-checkpoint",
+                                 "block forks off before a launch checkpoint");
+        }
+    }
     if ((block.IsAuxpow() || block.auxpow) && nHeight < consensusParams.nAuxpowStartHeight) {
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER,
                              "auxpow-inactive",
@@ -6276,6 +6325,8 @@ static ChainstateManager::Options&& Flatten(ChainstateManager::Options&& opts)
     if (!opts.assumed_valid_block.has_value()) opts.assumed_valid_block = opts.chainparams.GetConsensus().defaultAssumeValid;
     if (!opts.max_reorg_depth.has_value()) opts.max_reorg_depth = opts.chainparams.GetConsensus().nMaxReorgDepth;
     if (!opts.reorg_finality_height.has_value()) opts.reorg_finality_height = opts.chainparams.GetConsensus().nReorgFinalityHeight;
+    if (!opts.reorg_taper_blocks.has_value()) opts.reorg_taper_blocks = opts.chainparams.GetConsensus().nReorgTaperBlocks;
+    if (!opts.reorg_depth_ceiling.has_value()) opts.reorg_depth_ceiling = opts.chainparams.GetConsensus().nReorgDepthCeiling;
     return std::move(opts);
 }
 

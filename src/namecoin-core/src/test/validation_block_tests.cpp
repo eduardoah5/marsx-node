@@ -27,7 +27,7 @@ namespace validation_block_tests {
 struct MinerTestingSetup : public RegTestingSetup {
     MinerTestingSetup()
     {
-        // Genesis is 2026-10-26, ahead of a wall clock that has not reached
+        // Genesis is 2026-11-24, ahead of a wall clock that has not reached
         // that date. UpdateTime() would otherwise stamp MTP+1 and fail
         // time-too-new. Block() advances this clock as it mines further.
         SetMockTime(std::chrono::seconds{Params().GenesisBlock().GetBlockTime()});
@@ -74,7 +74,7 @@ std::shared_ptr<CBlock> MinerTestingSetup::Block(const uint256& prev_hash)
     static int i = 0;
     static uint64_t time = Params().GenesisBlock().nTime;
 
-    // Genesis is 2026-10-26. CreateNewBlock calls UpdateTime(), which uses
+    // Genesis is 2026-11-24. CreateNewBlock calls UpdateTime(), which uses
     // max(now, MTP+1). A wall clock before that date makes MTP+1 time-too-new,
     // so advance the mock clock before the template is built.
     SetMockTime(std::chrono::seconds{static_cast<int64_t>(time + 1)});

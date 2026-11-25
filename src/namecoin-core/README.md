@@ -4,8 +4,10 @@ MarsX Core
 MarsX is a SHA-256 proof-of-work cryptocurrency. Native blocks hash their
 own header. AuxPoW blocks hash a Bitcoin parent header against the same
 target. Block timestamps are UTC Unix time, and the supply is a fixed
-1,000,000 MarsX with issuance ending in 2051. For the first 64,128 blocks a
-node refuses a reorg deeper than 10 blocks.
+1,000,000 MarsX with issuance ending in 2051. Through height 64,127 a
+node refuses a reorg deeper than 10 blocks. The limit then grows to 2,016
+over the next 4,032 blocks and turns off. Launch checkpoints pin block
+hashes below height 64,128.
 
 MarsX Core is the reference node and wallet. It is forked from Namecoin Core
 `nc31.1` (based on Bitcoin Core 31.1), with all Namecoin name features removed.
@@ -16,9 +18,9 @@ What is MarsX?
 - **Proof of work:** SHA-256d. Native miners grind the header nonce.
   Bitcoin miners can merge-mine through AuxPoW (`createauxblock` /
   `submitauxblock`, chain id `0x4D58`). Native blocks stay valid. The
-  parent hash is checked against this chain's ASERT target. During the
-  first 64,128 blocks a node will not reorganize more than 10 blocks.
-  Regtest leaves that window off unless `-reorgfinalityheight` is set.
+  parent hash is checked against this chain's ASERT target. AuxPoW starts
+  at height 1,344. Through height 64,127 a node will not reorganize more
+  than 10 blocks; the limit then tapers up and turns off at height 68,160.
 - **Block spacing:** 925 seconds (15 minutes, 25 seconds). Timestamps are UTC Unix time.
 - **Difficulty:** every block, at most 4×. Mainnet height 1 is compact
   `0x1a059070` (one Antminer S9, about 14 TH/s, at the 925 s spacing).
@@ -38,8 +40,8 @@ What is MarsX?
   testnet4 are pubkey `W...` (73), script `h...` (100), WIF `4...` / `G...`
   (102), extended keys `tmxb` / `tmxv`. Signet and regtest use that same
   testnet set. Bech32 addresses are unchanged.
-- **Genesis:** timestamp `1792972800` (Oct 26, 2026 00:00 UTC), message
-  `10/26/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
+- **Genesis:** timestamp `1795478400` (2026-11-24 00:00 UTC), message
+  `11/24/2026 Mars doesn't care if you're ready`. The genesis coinbase is unspendable.
 - **Soft-fork signaling:** stock BIP9 miner signaling only (whitepaper section 10). The window is 1,344 blocks (14 days, 9 hours, 20 minutes) and the threshold is 1,076 (80%; regtest 116 of 144). Stake votes approve a proposal and never force activation. A failed deployment leaves the proposal approved but inactive. A passed-but-inactive proposal can be redeployed after one 1,344-block window past its BIP9 timeout, and only while that approval is in force. If the deployment has not reached `locked_in` within 26,880 blocks after the approval vote closes, the approval expires. If miners activate a change that a substantial share of nodes do not run, the chain can split.
 - **Upgrade delivery:** manual, confirmed 23 October 2026. A passed proposal does not update nodes. Operators choose to download and upgrade after they see the vote result. There is no auto-update. Activation still requires that miner signaling (whitepaper section 10).
 - **Failed-vote cooldown:** 480 blocks (5 days, 3 hours, 20 minutes), confirmed. This is the only 480-block cooldown, and it follows a failed vote. It applies to the release hash and to the same parameter or rule with the same new value. Editing the description or a byte of the code does not reset it. A materially different value or rule can be submitted at any time with a new deposit.

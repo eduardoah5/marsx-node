@@ -51,8 +51,8 @@ class GetblockstatsTest(BitcoinTestFramework):
         return [self.nodes[0].getblockstats(hash_or_height=self.start_height + i) for i in range(self.max_stat_pos+1)]
 
     def generate_test_data(self, filename):
-        # After the 2026-10-26 genesis. A 2018 stamp makes every block time-too-new.
-        mocktime = 1792972800 + 100000
+        # After the 2026-11-24 genesis. A 2018 stamp makes every block time-too-new.
+        mocktime = 1795478400 + 100000
         self.nodes[0].setmocktime(mocktime)
         self.nodes[0].createwallet(wallet_name='test')
         privkey = self.nodes[0].get_deterministic_priv_key().key
@@ -181,7 +181,7 @@ class GetblockstatsTest(BitcoinTestFramework):
 
         self.log.info('Test block height 0')
         genesis_stats = self.nodes[0].getblockstats(0)
-        assert_equal(genesis_stats["blockhash"], "53d89905a69acb7bc30ecedcf62518820d58caad80df03fb01bd5dbceec2a284")
+        assert_equal(genesis_stats["blockhash"], "0abdef0276737f16e49b38a5fc69bac0e1f5d76ab32d791777436d0c1c85d734")
         assert_equal(genesis_stats["utxo_increase"], 1)
         assert_equal(genesis_stats["utxo_size_inc"], 96)
         assert_equal(genesis_stats["utxo_increase_actual"], 0)

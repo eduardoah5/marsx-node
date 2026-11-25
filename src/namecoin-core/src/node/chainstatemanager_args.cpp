@@ -60,6 +60,18 @@ util::Result<void> ApplyArgsManOptions(const ArgsManager& args, ChainstateManage
         }
         opts.reorg_finality_height = static_cast<int>(*value);
     }
+    if (auto value{args.GetIntArg("-reorgtaperblocks")}) {
+        if (*value < 0) {
+            return util::Error{Untranslated("-reorgtaperblocks must be a non-negative integer")};
+        }
+        opts.reorg_taper_blocks = static_cast<int>(*value);
+    }
+    if (auto value{args.GetIntArg("-reorgdepthceiling")}) {
+        if (*value < 0) {
+            return util::Error{Untranslated("-reorgdepthceiling must be a non-negative integer")};
+        }
+        opts.reorg_depth_ceiling = static_cast<int>(*value);
+    }
 
     ReadDatabaseArgs(args, opts.coins_db);
     ReadCoinsViewArgs(args, opts.coins_view);

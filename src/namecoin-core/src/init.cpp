@@ -665,13 +665,21 @@ void SetupServerArgs(ArgsManager& argsman, bool can_listen_ipc)
                              Ticks<std::chrono::seconds>(DEFAULT_MAX_TIP_AGE)),
                    ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
     argsman.AddArg("-maxreorgdepth=<n>",
-                   strprintf("Testing only. During the launch-period finality window, refuse a reorganization deeper than <n> blocks (default: %d). This does not change which blocks are valid. Nodes that saw different chains can diverge; recovery is invalidateblock on the active chain and reconsiderblock on the competing chain. The rule turns off on its own at the end of the window.",
+                   strprintf("Testing only. Flat reorg limit, in blocks, through the guardian period (default: %d). This does not change which blocks are valid. After that height the limit grows toward -reorgdepthceiling across -reorgtaperblocks, then turns off. Nodes that saw different chains can diverge; recovery is invalidateblock on this chain and reconsiderblock on the other.",
                              defaultChainParams->GetConsensus().nMaxReorgDepth),
                    ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
     argsman.AddArg("-reorgfinalityheight=<n>",
-                   strprintf("Testing only. Tip height at which the launch-period reorg limit turns off (default: %d, the guardian period of 64,128 blocks; regtest: %d, so the rule is off). While the tip is below this height the node will not reorganize more than -maxreorgdepth blocks. This does not change which blocks are valid.",
+                   strprintf("Testing only. Tip height where the flat reorg limit ends and the taper begins (default: %d; regtest: %d, which disables the rule). This does not change which blocks are valid.",
                              defaultChainParams->GetConsensus().nReorgFinalityHeight,
                              regtestChainParams->GetConsensus().nReorgFinalityHeight),
+                   ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
+    argsman.AddArg("-reorgtaperblocks=<n>",
+                   strprintf("Testing only. Blocks after -reorgfinalityheight over which the reorg limit grows from -maxreorgdepth to -reorgdepthceiling (default: %d). 0 ends the rule at -reorgfinalityheight. This does not change which blocks are valid.",
+                             defaultChainParams->GetConsensus().nReorgTaperBlocks),
+                   ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
+    argsman.AddArg("-reorgdepthceiling=<n>",
+                   strprintf("Testing only. Reorg limit at the end of the taper (default: %d). The rule turns off once the tip reaches -reorgfinalityheight + -reorgtaperblocks. This does not change which blocks are valid.",
+                             defaultChainParams->GetConsensus().nReorgDepthCeiling),
                    ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
     argsman.AddArg("-printpriority", strprintf("Log transaction fee rate in %s/kvB when mining blocks (default: %u)", CURRENCY_UNIT, DEFAULT_PRINT_MODIFIED_FEE), ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
     argsman.AddArg("-uacomment=<cmt>", "Append comment to the user agent string", ArgsManager::ALLOW_ANY, OptionsCategory::DEBUG_TEST);

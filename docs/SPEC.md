@@ -19,7 +19,7 @@ Amounts below are MarsX unless marked as base units. Consensus amounts are integ
 - Target block spacing is 925 seconds (15 minutes, 25 seconds), confirmed.
 - Block timestamps are UTC Unix time. A block must be strictly later than its parent, later than the median time of the previous 11 blocks, and no more than 2 hours ahead of the node clock. The parent rule is what stops a miner from stamping ahead and then stamping back. There is no separate clock and no conversion between time systems.
 - Difficulty is ASERT with a one-day half-life. Each solvetime counts at most one day, and the schedule is re-anchored every 144 blocks, so a longer stall delays issuance instead of becoming a backlog of easy blocks. The earlier 2,880-block window (30 days, 20 hours) and the 90–110% clamp are not the consensus rule. See [Proof of work](#proof-of-work).
-- Launch is 26 October 2026, 00:00:00 UTC. Issuance runs until 2051, about 24.9 years after launch.
+- Launch is 24 November 2026, 00:00:00 UTC. Issuance runs until 2051, about 24.9 years after launch.
 - The guardian period is 64,128 blocks (686 days, 13 hours, 20 minutes).
 
 ## Issuance
@@ -52,24 +52,42 @@ The settled hundredths-place era totals for eras 4 and 5 are 152,306.94 and 121,
 
 The final reward block is height 850,000. It pays the era-5 subsidy and adds the 9.72080 bonus (972,080,000 base units). That brings the minted supply to 100,000,000,000,000 base units, which is exactly 1,000,000.00000000 MarsX. Every later block has subsidy 0.
 
-Genesis does not count toward the 850,000 reward blocks (confirmed). Reward blocks are heights 1 through 850,000: era 1 is 1..170,000, era 2 is 170,001..340,000, era 3 is 340,001..510,000, era 4 is 510,001..680,000, and era 5 is 680,001..850,000. The 9.72080 bonus is paid at height 850,000. `GetBlockSubsidy(0)` is 0. The genesis coinbase stays unspendable (confirmed). Its serialized output is still 1.74985 MarsX, so the coinbase merkle root is unchanged. The header was re-mined (version 4, no chain id), so the genesis hash changed. ConnectBlock does not add that output to the UTXO set.
+Genesis does not count toward the 850,000 reward blocks (confirmed). Reward blocks are heights 1 through 850,000: era 1 is 1..170,000, era 2 is 170,001..340,000, era 3 is 340,001..510,000, era 4 is 510,001..680,000, and era 5 is 680,001..850,000. The 9.72080 bonus is paid at height 850,000. `GetBlockSubsidy(0)` is 0. The genesis coinbase stays unspendable (confirmed). Its serialized output is still 1.74985 MarsX. The coinbase message and timestamp were refreshed on 24 November 2026, so the merkle root and header hash changed. The header is still native version 4. ConnectBlock does not add that output to the UTXO set.
 
 ## Proof of work
 
 - A native block is double SHA-256 of its own header. Miners grind that header's nonce. Native blocks stay valid at every height, including after AuxPoW has started, so the chain can run with no Bitcoin miners.
 - AuxPoW merge-mining is also valid. A Bitcoin miner commits to the MarsX block in the Bitcoin coinbase and grinds the Bitcoin (parent) header. The parent hash is checked against this block's `nBits`. That target is the same ASERT target a native block at the same height would use. The parent's own `nBits` is not the MarsX target.
-- AuxPoW turns on at `nAuxpowStartHeight`. Mainnet, testnet, testnet4, and signet set it to 0, so an aux block is valid from the first block. Genesis is a native version-4 header and is not rewritten. Regtest defaults to 0 and can move the start with `-auxpowstartheight` (testing only) so a test can reject aux blocks before the height and accept them after. A block before the start that sets the AuxPoW bit, or carries a parent, is rejected as `auxpow-inactive`.
+- AuxPoW turns on at `nAuxpowStartHeight` **1,344** on mainnet, testnet, testnet4, and signet. That is the end of the founder-only launch window. A block before that height that sets the AuxPoW bit, or carries a parent, is rejected as `auxpow-inactive`. Native blocks stay valid at every height, including before 1,344. Genesis is a native version-4 header. Regtest defaults to 0 so tests can mine an aux block immediately, and `-auxpowstartheight` (testing only) moves the start.
 - The chain id is `0x4D58` (19800, ASCII "MX"). It is not Namecoin's 1, Dogecoin's 98 (`0x62`), Elastos's 1224, Syscoin's 4096 (`0x1000`), or Arrekta's `0x0D07`. It fits in the 15 version bits above the AuxPoW flag. An aux block's version is base version 4, the AuxPoW flag (bit 8), and this chain id in bits 16 and above (`0x4D580104`). The chain id is checked. A parent header that itself carries `0x4D58` is rejected (`fStrictChainId`). The chain-merkle branch is limited to 30 hashes, and the coinbase nonce plus the chain id pick the leaf index, which is the standard Namecoin merged-mining rule.
 - A native block does not carry the chain id. Its version stays the standard BIP9 version (`0x20000000` and bits 0 through 28). An aux block uses those high bits for the chain id, so it does not signal BIP9. Solo blocks still do.
 - The node mines native blocks with `getblocktemplate`, `submitblock`, and `generatetoaddress`. Merge mining uses `createauxblock` / `submitauxblock`, and `getauxblock` on a wallet. Regtest difficulty makes either kind of block cheap to grind.
 
 ## Launch-period finality
 
-This is a node rule, not a block-validity rule. For the first 64,128 blocks (heights 0 through 64,127, the same window as the guardian period) a node refuses to reorganize more than 10 blocks below its current tip. A competing chain is stored and is not marked invalid. The node logs a warning and raises the `REORG_DEPTH_LIMIT` warning. At height 64,128 the rule turns off by itself and ordinary most-work reorgs are allowed again.
+This is a node rule, not a block-validity rule. A competing chain is stored and is not marked invalid. The node logs a warning and raises `REORG_DEPTH_LIMIT` when it refuses a reorg. Heavier candidates stay in the block-index candidate set; the node only skips them while choosing a tip.
 
-The tradeoff is a split. Two nodes that saw different chains first can each refuse the other's reorg and stay apart until an operator runs `invalidateblock` on the chain that node is on and `reconsiderblock` on the other chain. `-maxreorgdepth` and `-reorgfinalityheight` override the depth and the window. They are testing-only options. They do not change which blocks are valid, and a production node should leave them unset. Regtest leaves the window at height 0, so the rule is off unless a test sets `-reorgfinalityheight`. Regtest chains are short and the test suite reorganizes them.
+The limit depends on the tip height:
 
-A rented-hash attacker can still build a private chain. During the launch window an honest node that has seen the public tip will not jump onto a rewrite deeper than 10 blocks. After the window, and for a node that saw the attacker's chain first, the most-work rule applies again. Native solo mining and Bitcoin merge-mining are both accepted the whole time.
+| Tip height | Max reorg |
+| --- | --- |
+| Below 64,128 | 10 blocks |
+| 64,128 through 68,159 | linear from 10 up toward 2,016 |
+| 68,160 and above | no limit |
+
+64,128 is the guardian period (heights 0 through 64,127 stay at 10). The taper is 4,032 blocks. At tip height `h` inside that span the limit is `10 + (2016 - 10) * (h - 64128) / 4032`, using integer division. At height 68,160 (`64128 + 4032`) the rule turns off.
+
+The tradeoff is a split. Two nodes that saw different chains first can each refuse the other's reorg and stay apart until an operator runs `invalidateblock` on the chain that node is on and `reconsiderblock` on the other chain. `-maxreorgdepth`, `-reorgfinalityheight`, `-reorgtaperblocks`, and `-reorgdepthceiling` override the flat depth, the taper start, the taper length, and the ceiling. They are testing-only. They do not change which blocks are valid. Regtest leaves the taper start at height 0, which disables the rule, unless a test sets `-reorgfinalityheight`.
+
+## Launch checkpoints
+
+Checkpoints are hardcoded in a release. There are no checkpoint signers and no council keys. Each entry is a height and the block hash at that height. Spacing is every 144 blocks. Nothing at or after height 64,128 is enforced; that is the same sunset as the flat finality window.
+
+Mainnet's list contains only genesis, because the chain has not launched and there is no later block to pin. Testnet, testnet4, signet, and regtest also pin genesis. A later release adds a line to that network's map in `src/kernel/chainparams.cpp`: the height (a multiple of 144, and below 64,128) and the block hash from a node that followed the public chain. Nodes that do not upgrade do not learn the new pin.
+
+A block at a checkpoint height must have that hash (`checkpoint-mismatch`). A block that forks off before a checkpoint already in the index is rejected (`bad-fork-prior-to-checkpoint`). A fresh node that is only offered a heavier chain which diverges below the checkpoint rejects that chain when it reaches the checkpoint height, and does not adopt it as the tip at or beyond the pin.
+
+A checkpoint is a trust assumption in whoever ships the release, during launch that is the founder. It only protects nodes running a release that contains it. A reorg deeper than the finality limit that happens before the next checkpoint is published can still leave a fresh node on a different chain from a node that has been online the whole time.
 
 Mainnet powLimit is difficulty 1, compact `0x1d00ffff`. The genesis header uses that same nBits and meets it. Height 1 uses `nInitialBits` `0x1a059070`, difficulty about 3,015,156. One Bitmain Antminer S9 at 14 TH/s expects a block in 925 seconds (`14e12 * 925 / 2^32`). The genesis header itself is not that target: grinding it is about 1.3×10^16 hashes, which is not practical while preparing the chain, and a header that missed its own nBits would need a special case. Later blocks can still fall as far as difficulty 1, and no further, but only by being found while the chain is actually running slow. A CPU at that floor is on the order of minutes per block. A stall with no blocks does not walk the target down by itself.
 
@@ -85,14 +103,14 @@ The earlier 2,880-block window with a 90–110% clamp is not the consensus rule.
 
 Testnet and testnet4 use compact `0x1e00ffff` for both powLimit and the genesis header. That is 256 times easier than difficulty 1. A CPU around 10 MH/s expects a block in about 2 seconds, so the networks are CPU/GPU-mineable. They have no pinned height-1 target, so the first block keeps the genesis target and later blocks use the same capped step. A late testnet block does not drop to the floor for one block: that easy target would be the next block's reference and the stall would stick. A stamp earlier than its parent is invalid on every network, including these.
 
-Genesis headers (version 4, time `1792972800`, same coinbase):
+Genesis headers (version 4, time `1795478400`, same coinbase):
 
 | Network | nBits | Nonce | Hash |
 | --- | --- | --- | --- |
-| Mainnet | `0x1d00ffff` | 2235679221 | `000000000769fdea2d64a796888908d8be66afaa0ec475a2a1a93f2898995212` |
-| Testnet and testnet4 | `0x1e00ffff` | 1891206 | `00000038a81700c61b90a9e87618df85cbb92f9b80bec3b8a7f9241d8df0d21f` |
-| Signet | `0x1e0377ae` | 1416621544 | `000000026a125b296b90f428622e8715131f32836511f58d2bf6b9a2e5632fc6` |
-| Regtest | `0x207fffff` | 8 | `53d89905a69acb7bc30ecedcf62518820d58caad80df03fb01bd5dbceec2a284` |
+| Mainnet | `0x1d00ffff` | 2141749888 | `00000000a0869c0cb83c3a720654ef6d4b7ecf8109f5e8d430fc6f90bc90a042` |
+| Testnet and testnet4 | `0x1e00ffff` | 19649347 | `0000008972c8fbfa3e2d120e5ef5313655033b1b6f7ef50efd6fb8e54702f364` |
+| Signet | `0x1e0377ae` | 14991811 | `00000261c62f73c753a30530f84361aa9966473b9838f76cfa6b758ecf7b0e21` |
+| Regtest | `0x207fffff` | 4 | `0abdef0276737f16e49b38a5fc69bac0e1f5d76ab32d791777436d0c1c85d734` |
 
 ## Blocks
 
@@ -110,13 +128,14 @@ Genesis headers (version 4, time `1792972800`, same coinbase):
 
 ## Genesis
 
-- Launch date: 26 October 2026.
-- Genesis block timestamp: `1792972800`, which is 2026-10-26 00:00:00 UTC.
-- Coinbase message: `10/26/2026 Mars doesn't care if you're ready`.
-- The genesis output is 1.74985 MarsX (174,985,000 base units). That value is not a reward-schedule payment. `GetBlockSubsidy(0)` is 0. The coinbase is unchanged, so the merkle root is unchanged. The header nonce and hash were re-mined with the new version and nBits. See [Proof of work](#proof-of-work).
+- Launch date: 24 November 2026.
+- Genesis block timestamp: `1795478400`, which is 2026-11-24 00:00:00 UTC.
+- Coinbase message: `11/24/2026 Mars doesn't care if you're ready`.
+- Merkle root, every network: `51d2c6e7192dd2f118ddb778fb2c6924027c9aa79ec934fc422ecdc5d9c470ea`.
+- The genesis output is 1.74985 MarsX (174,985,000 base units). That value is not a reward-schedule payment. `GetBlockSubsidy(0)` is 0. The header is native version 4. nBits is unchanged. The nonce and hash were re-mined for this message and timestamp. See [Proof of work](#proof-of-work).
 - The genesis coinbase is unspendable (confirmed). The output is OP_RETURN, it is not added to the UTXO set, and it has no pubkey.
 
-The `10/26/2026` prefix in the coinbase message is self-asserted. See [Open questions](#open-questions).
+The `11/24/2026` prefix in the coinbase message is self-asserted. See [Open questions](#open-questions).
 
 ## Network
 
@@ -242,13 +261,13 @@ The following are locked forever and are outside governance changes:
 
 ## Open questions
 
-1. **Genesis message proof.** The `10/26/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
+1. **Genesis message proof.** The `11/24/2026` date prefix is self-asserted. A real headline from that date would prove the chain could not have been mined earlier.
 2. **Mainnet starting difficulty.** Decided. Solo SHA-256d. Height 1 opens at `0x1a059070` (one Antminer S9 at 14 TH/s and 925 s). Height 2 uses that same target. Later blocks use ASERT, half-life one day, crediting at most one day of solvetime per block, re-anchored every 144 blocks. powLimit stays difficulty 1 (`0x1d00ffff`). Timestamps must move strictly forward. Testnet and testnet4 are `0x1e00ffff`. See [Proof of work](#proof-of-work).
 3. **Network constants.** Fixed seed addresses are still empty. The DNS seeder procedure is written down for Eduardo to run by hand after the first 1,344 blocks (14 days, 9 hours, 20 minutes) ([contrib/seeder/README.md](../src/namecoin-core/contrib/seeder/README.md)). The seeder is not running, and no node address is published. Network ports were moved off the 22 October 2026 Litecoin-overlapping defaults and are no longer open: mainnet P2P 37421 / RPC 37420, testnet 37431 / 37430, testnet4 37441 / 37440, signet 37451 / 37450, and regtest 37461 / 37460. The onion port is the peer port plus one. Network magic is confirmed and is no longer open: mainnet `4D415253` (MARS), testnet `4D415254` (MART), testnet4 `4D415255` (MARU), regtest `4D415252` (MARR), and signet `49BE89F4` (derived). See [Network](#network). DNS hostnames are confirmed: `seed.marsx2051.com` on mainnet and `testnet-seed.marsx2051.com` on testnet and testnet4. They still need DNS records and a running seeder. `4d61727358.com` is a reserved backup domain owned by Eduardo and is not an active seed. Seed sets must stay distinct from Bitcoin's.
-4. **AuxPoW chain ID.** Decided. The id is `0x4D58` (19800, ASCII "MX"). AuxPoW is valid from height 0 on mainnet (`nAuxpowStartHeight`). Native SHA-256d blocks stay valid. See [Proof of work](#proof-of-work).
+4. **AuxPoW chain ID.** Decided. The id is `0x4D58` (19800, ASCII "MX"). AuxPoW starts at height 1,344 on mainnet, testnet, testnet4, and signet. Native SHA-256d blocks stay valid. See [Proof of work](#proof-of-work).
 5. **Concurrent proposals.** Resolved: at most one standard-path proposal and one fast-track proposal are in progress at a time. The paths have separate FIFO queues. The deposit is locked from submission. There is no per-person cap on standard proposals, and no council. An address may have only one pending fast-track proposal. A queued fast-track proposal that has not started within 2,016 blocks expires with a full deposit refund and no burn.
 6. **Fee-only security after 2051.** Whether fees alone fund enough hash rate once the subsidy is 0.
-7. **Rented hash power.** A solo SHA-256 chain is a small fraction of the public SHA-256 market, so a short rental can outwork one Antminer S9. AuxPoW lets Bitcoin miners add their work at the MarsX target, and the launch-period rule refuses a reorg deeper than 10 blocks for the first 64,128 blocks. Neither one makes a private chain invalid. See [Proof of work](#proof-of-work) and [Launch-period finality](#launch-period-finality).
+7. **Rented hash power.** A solo SHA-256 chain is a small fraction of the public SHA-256 market, so a short rental can outwork one Antminer S9. AuxPoW lets Bitcoin miners add their work at the MarsX target from height 1,344. Through height 64,127 a node refuses a reorg deeper than 10 blocks; the limit then grows to 2,016 across the next 4,032 blocks and turns off. Launch checkpoints pin published block hashes below height 64,128. None of these makes a private chain invalid for a node that does not have the checkpoint. See [Proof of work](#proof-of-work), [Launch-period finality](#launch-period-finality), and [Launch checkpoints](#launch-checkpoints).
 8. **Forced activation.** Resolved: miner-only activation (whitepaper section 10). A stake vote approves a proposal and never forces activation. Activation requires miner signaling at the BIP9 threshold, 1,076 of 1,344 (80%; regtest 116 of 144). A failed deployment leaves the proposal approved but inactive while that approval is in force. A passed-but-inactive proposal can be redeployed after one 1,344-block window past its BIP9 timeout, and that redeploy is not subject to the governance cooldown. If the deployment has not reached `locked_in` within 26,880 blocks after the approval vote closes, the approval expires. See [Activation signaling](#activation-signaling).
 9. **Deposit after issuance ends, and the height-850,000 bonus.** Resolved. The deposit is the greater of 1 MarsX and one block subsidy at the submission height. After issuance ends it is 1 MarsX. The 9.72080 bonus at height 850,000 does not count. It is locked from submission. A standard proposal is refunded in full, as is a fast-track proposal that passes qualification. If a fast-track proposal fails qualification, half the deposit is burned to a provably unspendable output and half is returned after the 480-block cooldown (5 days, 3 hours, 20 minutes). A full refund unlocks after that same cooldown following the proposal's last vote.
 10. **Manual upgrade and version-bit activation.** Confirmed 23 October 2026: a passed proposal reaches operators by a manual download and upgrade. There is no auto-update, and the vote does not flip a remote flag. Resolved: version-bit activation stays, as stock BIP9 miner signaling (whitepaper section 10). See [Activation signaling](#activation-signaling).

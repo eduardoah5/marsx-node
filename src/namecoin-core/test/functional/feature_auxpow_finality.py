@@ -8,8 +8,9 @@ Regtest overrides:
 - -auxpowstartheight=4 so a merge-mined block is rejected before that
   height and accepted once the tip reaches it. Native blocks stay valid
   on both sides of the boundary.
-- -maxreorgdepth=2 and -reorgfinalityheight=30 so a 3-block reorg is
-  refused while the tip is below height 30 and accepted after it.
+- -maxreorgdepth=2, -reorgfinalityheight=30, and -reorgtaperblocks=0 so a
+  3-block reorg is refused while the tip is below height 30 and accepted
+  once the tip reaches it. The taper is covered by feature_reorg_taper.py.
 """
 
 from test_framework.blocktools import (
@@ -39,6 +40,7 @@ class AuxpowFinalityTest(BitcoinTestFramework):
             f"-auxpowstartheight={AUXPOW_START}",
             f"-maxreorgdepth={MAX_REORG}",
             f"-reorgfinalityheight={FINALITY_HEIGHT}",
+            "-reorgtaperblocks=0",
         ]
         self.extra_args = [args[:], args[:]]
 
