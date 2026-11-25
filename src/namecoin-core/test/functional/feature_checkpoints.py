@@ -44,11 +44,16 @@ class CheckpointTest(BitcoinTestFramework):
         assert_equal(fresh.getblockcount(), 0)
 
         self.log.info("A heavier chain that forks below the checkpoint is rejected at the pin")
-        alt = self.alt_chain(node, fork_height=3, length=20)
+        fork_height = 3
+        for height in range(1, fork_height + 1):
+            fresh.submitblock(node.getblock(node.getblockhash(height), 0))
+        assert_equal(fresh.getblockcount(), fork_height)
+        alt = self.alt_chain(node, fork_height=fork_height, length=20)
+        pin = alt[CHECKPOINT_HEIGHT - fork_height - 1]
         rejected = None
         for block in alt:
             result = fresh.submitblock(block.serialize().hex())
-            if block.hash_hex == alt[CHECKPOINT_HEIGHT - 4].hash_hex:
+            if block.hash_hex == pin.hash_hex:
                 rejected = result
         assert_equal(rejected, "checkpoint-mismatch")
         assert fresh.getblockcount() < CHECKPOINT_HEIGHT
