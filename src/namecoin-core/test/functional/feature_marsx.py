@@ -72,12 +72,12 @@ class MarsXConsensusTest(BitcoinTestFramework):
         assert_equal(genesis["tx"][0]["vout"][0]["scriptPubKey"]["type"], "nulldata")
         assert_equal(marsx_subsidy(0), 0)
 
-        # The genesis timestamp is 2026-11-24. Once the wall clock is later
+        # The genesis timestamp is 2026-11-25. Once the wall clock is later
         # than that, a tip at genesis time is inside the initial-block-download
         # window and is not announced, so the second node never sees height 1.
         # Park both nodes on the genesis clock before the first block.
         for n in self.nodes:
-            n.setmocktime(1795478400 + 2)
+            n.setmocktime(1795564800 + 2)
 
         self.log.info("Height 1 is accepted with header proof of work")
         tip = node.getblock(node.getbestblockhash())
