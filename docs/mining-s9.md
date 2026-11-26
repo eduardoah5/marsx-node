@@ -1,6 +1,6 @@
-# Mining MarsX with two Antminer S9s
+# Mining MarsX with sha256 device
 
-MarsX is solo SHA-256d. An Antminer S9 speaks stratum v1 and does about 14 TH/s. Two of them together are about 28 TH/s. This page is the pool URL, the worker names, and the share difficulty to start with. The S9s talk to a small stratum bridge on the same machine as `marsxd`. The bridge calls `getblocktemplate` and `submitblock`. Every block pays the MarsX address in the bridge config.
+MarsX is solo SHA-256d.  speaks stratum and This page is the pool URL, the worker names, and the share difficulty to start with. The sha6 device shall talk to a small stratum bridge on the same machine as `marsxd`. The bridge calls `getblocktemplate` and `submitblock`. Every block pays the MarsX address in the bridge config.
 
 The bridge listens on **3433**. MarsX P2P and RPC ports stay where they are:
 
@@ -21,7 +21,7 @@ Use the same pool URL and password on both miners. The worker name is the only f
 | Setting | Miner A | Miner B |
 | --- | --- | --- |
 | Pool URL | `stratum+tcp://<host-ip>:3433` | `stratum+tcp://<host-ip>:3433` |
-| Worker | `<marsxaddress>.s9a` | `<marsxaddress>.s9b` |
+| Worker | `<marsxaddress>.a` | `<marsxaddress>.b` |
 | Password | `x` | `x` |
 
 `<host-ip>` is the LAN address of the machine running the bridge, for example `192.168.1.20`. `<marsxaddress>` is a mainnet `marsx1...` address. It should be the same address you put in `payout_address`.
