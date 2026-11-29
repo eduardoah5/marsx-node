@@ -9,5 +9,21 @@
   "share_difficulty": 16384,
   "refresh_seconds": 30,
   "log": "marsx-stratum.log",
-  "debug": false
+  "debug": false,
+  "miner_password": "",
+  "payout_mode": "solo",
+  "operator_fee_percent": 0,
+  "payout_window": 4096,
+  "max_coinbase_outputs": 64,
+  "min_payout_satoshis": 1000,
+  "notes": [
+    "miner_password: empty means accept any mining.authorize password, which is the previous behavior. Set a secret before letting outside hashers connect. The bridge compares it and never writes it to the log. The worker name is logged, so do not put the secret there.",
+    "payout_mode: \"solo\" (default) pays the whole coinbase to payout_address. \"pplns\" splits it across miners by accepted share difficulty in the last payout_window shares.",
+    "In pplns the worker is the miner's MarsX address, or address.workername. The node must accept that address via validateaddress. Coins are paid in coinbase outputs. The bridge does not hold them.",
+    "operator_fee_percent: 0 to 100, default 0. Floored from the coinbase value and paid to payout_address. The remainder is split in proportion to share difficulty.",
+    "payout_window: how many of the newest accepted shares earn the next jobs. Default 4096, maximum 1000000. The window is kept in memory and is empty after a restart, so those blocks pay payout_address until new shares arrive.",
+    "max_coinbase_outputs: cap on value-bearing outputs. Default 64, maximum 256. The segwit witness commitment is an extra 0-value output and does not count. Shares that do not fit are folded in as dust.",
+    "min_payout_satoshis: miner outputs below this (default 1000) are dust. Dust is added to payout_address when that output already exists, otherwise to the largest remaining miner. If nobody clears the floor, payout_address receives the whole value.",
+    "A new job is pushed when the set of paid addresses changes. The amounts are fixed when the job is built and move again on the template timer (refresh_seconds). stratum_port stays 3433."
+  ]
 }
