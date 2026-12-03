@@ -16,7 +16,7 @@ The approach for moving existing UTXOs from ECDSA (and Taproot) to ML-DSA-65 is 
 
 Eduardo Hinojosa confirmed the mechanism on 2026-12-03. It is voluntary opt-in migration to witness v2. A holder moves coins by spending an existing output, under that output's current rules, to a witness v2 output. Legacy ECDSA and Taproot outputs stay valid. There is no freeze and no forced retirement.
 
-A deadline freeze, or a sunset of outputs whose public key is already exposed, was considered and rejected. The full write-up is §7 of [docs/pq-softfork-design-spec.md](../pq-softfork-design-spec.md).
+A deadline freeze, or a sunset of outputs whose public key is already exposed, was considered and rejected. The full write-up is §8 of [docs/pq-softfork-design-spec.md](../pq-softfork-design-spec.md).
 
 ## Consequences
 
