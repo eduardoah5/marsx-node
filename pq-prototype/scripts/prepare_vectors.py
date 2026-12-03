@@ -182,6 +182,8 @@ def main():
             )
             lines.append(f"sk={test['sk']}")
             emit_message_fields(lines, test, prehash)
+            if "rnd" in test:
+                lines.append(f"rnd={test['rnd']}")
             lines.append(f"signature={exp['signature']}")
             lines.append("end")
             n_siggen += 1
@@ -215,8 +217,9 @@ def main():
 
 These vectors are a trim of the official NIST ACVP files. Only groups whose
 `parameterSet` is `ML-DSA-65` are kept. Field values (`pk`, `sk`, `seed`,
-`message`, `context`, `mu`, `signature`, `hashAlg`, and `testPassed`) are
-copied unchanged.
+`message`, `context`, `mu`, `rnd`, `signature`, `hashAlg`, and `testPassed`)
+are copied unchanged. `rnd` is present only on hedged sigGen cases; deterministic
+sigGen cases omit it and are signed with a 32-byte all-zero rnd.
 
 - Repository: https://github.com/usnistgov/ACVP-Server
 - Commit: `{COMMIT}`

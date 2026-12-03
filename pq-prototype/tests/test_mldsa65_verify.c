@@ -55,6 +55,8 @@ typedef struct
   size_t sk_len;
   uint8_t *seed;
   size_t seed_len;
+  uint8_t *rnd;
+  size_t rnd_len;
   int saw_msg;
   int saw_ctx;
   int saw_mu;
@@ -255,6 +257,11 @@ static void set_field(Case *c, const char *key, const char *val)
     c->seed = bin;
     c->seed_len = len;
   }
+  else if (strcmp(key, "rnd") == 0)
+  {
+    c->rnd = bin;
+    c->rnd_len = len;
+  }
   else
   {
     free(bin);
@@ -283,6 +290,7 @@ static void case_free(Case *c)
   free(c->ph);
   free(c->sk);
   free(c->seed);
+  free(c->rnd);
 }
 
 static int hash_id(const char *name)

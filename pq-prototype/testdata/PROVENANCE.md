@@ -2,8 +2,9 @@
 
 These vectors are a trim of the official NIST ACVP files. Only groups whose
 `parameterSet` is `ML-DSA-65` are kept. Field values (`pk`, `sk`, `seed`,
-`message`, `context`, `mu`, `signature`, `hashAlg`, and `testPassed`) are
-copied unchanged.
+`message`, `context`, `mu`, `rnd`, `signature`, `hashAlg`, and `testPassed`)
+are copied unchanged. `rnd` is present only on hedged sigGen cases; deterministic
+sigGen cases omit it and are signed with a 32-byte all-zero rnd.
 
 - Repository: https://github.com/usnistgov/ACVP-Server
 - Commit: `c719d09ba78c58c8a2083f0967c23fafb2e088bc`
@@ -20,7 +21,7 @@ copied unchanged.
 | `ML-DSA-keyGen-FIPS204/prompt.json` | `e452891e6849605ece0dedaf0d4cd216cda283abd950d7503921e7b46a3f7953` |
 | `ML-DSA-keyGen-FIPS204/expectedResults.json` | `2de20e48f07d0e3895b84197917f564504670f17c368a36eae1eed4bc20dbf85` |
 
-Trimmed file: `testdata/mldsa65_acvp.vec` (SHA-256 `c6cd3ba308a82c5f362c91b5420fcc2e116368fa530e4025c74b60f77ae8f40f`).
+Trimmed file: `testdata/mldsa65_acvp.vec` (SHA-256 `16e314b1ee6261d6f0a4f47f2af7ff0cc17109be70b1af64df8f3626ae956ff9`).
 
 Counts at this commit: 60 sigVer, 120 sigGen, 25 keyGen.
 
