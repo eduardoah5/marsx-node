@@ -132,6 +132,11 @@ option(CMAKE_COMPILE_WARNING_AS_ERROR "Treat compiler warnings as errors." OFF)
 option(WITH_CCACHE "Attempt to use ccache for compiling." ON)
 
 option(WITH_ZMQ "Enable ZMQ notifications." OFF)
+
+# Opt-in post-quantum prototype. Off by default. When off, no PQ source is
+# compiled and no PQ library is linked. marsxd does not link these libraries
+# even when the option is on; only the unit-test binary does.
+option(WITH_PQ_MLDSA "Build the opt-in ML-DSA-65 verify and sign libraries and their unit tests. Not linked into marsxd." OFF)
 if(WITH_ZMQ)
   find_package(ZeroMQ 4.0.0 MODULE REQUIRED)
 endif()

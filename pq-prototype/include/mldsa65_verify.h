@@ -17,6 +17,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define MLDSA65_PUBLICKEY_BYTES 1952u
 #define MLDSA65_SIGNATURE_BYTES 3309u
 #define MLDSA65_MU_BYTES 64u
@@ -84,5 +88,9 @@ bool mldsa65_verify_mu(const uint8_t *pk, size_t pk_len, const uint8_t *mu,
 bool mldsa65_verify_internal_message(const uint8_t *pk, size_t pk_len,
                                      const uint8_t *msg, size_t msg_len,
                                      const uint8_t *sig, size_t sig_len);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* MLDSA65_VERIFY_H */

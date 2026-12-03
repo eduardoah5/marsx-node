@@ -37,6 +37,10 @@
 
 #include "mldsa65_verify.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define MLDSA65_SEED_BYTES 32u
 #define MLDSA65_SECRETKEY_BYTES 4032u
 #define MLDSA65_RND_BYTES 32u
@@ -116,5 +120,9 @@ bool mldsa65_sign_internal_message(uint8_t *sig, size_t sig_len,
 bool mldsa65_sign_internal_message_deterministic(uint8_t *sig, size_t sig_len,
                                                  const uint8_t *msg, size_t msg_len,
                                                  const uint8_t *sk, size_t sk_len);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* MLDSA65_SIGN_H */

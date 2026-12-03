@@ -220,6 +220,20 @@ function(add_all_test_targets)
   endforeach()
 endfunction()
 
+if(WITH_PQ_MLDSA)
+  # Registered only when the option is on, so the default test binary's
+  # source list is unchanged.
+  target_sources(test_marsx PRIVATE pq_mldsa65_tests.cpp)
+  set_property(SOURCE pq_mldsa65_tests.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+    "MLDSA65_ACVP_PATH=\"${PQ_MLDSA_VEC}\""
+  )
+  target_link_libraries(test_marsx
+    pq_mldsa65
+    mldsa65_verify
+    mldsa65_sign
+  )
+endif()
+
 add_all_test_targets()
 
 install_binary_component(test_marsx INTERNAL)

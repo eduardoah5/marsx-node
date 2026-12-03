@@ -63,9 +63,7 @@ $(SIGNTEST): $(BUILD)/test_mldsa65_sign.o $(SIGNLIB) $(LIB)
 	$(CC) $(CFLAGS) -o $@ $(BUILD)/test_mldsa65_sign.o $(SIGNLIB) $(LIB) $(LDFLAGS)
 
 test: $(TESTBIN) $(SIGNTEST)
-	nm -g --defined-only $(LIB) | grep -E ' (keypair|signature|sign_|pk_from_sk)$$' && exit 1 || true
-	nm -g --defined-only $(LIB) | grep -q ' mldsa65_verify$$'
-	nm -g --defined-only $(LIB) | grep -E ' mldsa65_(sign|keypair|pk_from_sk)' && exit 1 || true
+	sh scripts/check_verify_symbols.sh $(LIB)
 	nm -g --defined-only $(SIGNLIB) | grep -q ' mldsa65_sign$$'
 	nm -g --defined-only $(SIGNLIB) | grep -q ' mldsa65_keypair$$'
 	nm -g --defined-only $(SIGNLIB) | grep -E ' mldsa65_verify' && exit 1 || true

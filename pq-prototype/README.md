@@ -102,6 +102,20 @@ Python hashlib from the official message. That is the same split mldsa-native's
 ACVP client uses: the digest is an input to `verify_pre_hash_internal`, and
 SHAKE-256 is hashed inside the library.
 
+## Node build
+
+The node does not link these libraries unless CMake is configured with
+`-DWITH_PQ_MLDSA=ON`. The option defaults off. With it off, no PQ source is
+compiled. With it on, `marsxd` still does not link them: only `test_marsx`
+does, through `src/pq/mldsa65.{h,cpp}`. The verify archive is checked for sign
+and keygen symbols during that build (`scripts/check_verify_symbols.sh`).
+
+```bash
+cmake -S src/namecoin-core -B build -DWITH_PQ_MLDSA=ON
+cmake --build build --target test_marsx
+ctest --test-dir build -R pq_mldsa65_tests
+```
+
 ## Build and test
 
 From this directory:

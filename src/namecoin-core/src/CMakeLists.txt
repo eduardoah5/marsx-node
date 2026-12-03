@@ -422,6 +422,11 @@ if(BUILD_BENCH)
   add_subdirectory(bench)
 endif()
 
+if(WITH_PQ_MLDSA)
+  include(${PROJECT_SOURCE_DIR}/cmake/pq_mldsa.cmake)
+  add_pq_mldsa()
+endif()
+
 if(BUILD_TESTS)
   add_subdirectory(test)
 endif()
