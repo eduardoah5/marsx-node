@@ -12,13 +12,15 @@ The whitepaper says retiring legacy outputs is not planned, and that any such st
 
 ## Decision
 
-The approach for moving existing UTXOs from ECDSA (and Taproot) to ML-DSA-65 is resolved now. It will be specified up front in the soft-fork design spec, in the same document as the script and activation rules, and it will not be deferred to a later paper or a later soft fork.
+The approach for moving existing UTXOs from ECDSA (and Taproot) to ML-DSA-65 is resolved now. It is specified up front in the soft-fork design spec, in the same document as the script and activation rules, and it is not deferred to a later paper or a later soft fork.
 
-This record does not choose a mechanism. The mechanism is the one written in the migration section of [docs/pq-softfork-design-spec.md](../pq-softfork-design-spec.md). That section is the specification of the decision. If the mechanism changes, this ADR stays as the requirement that a mechanism is named before the soft fork is proposed for activation, and the spec is what changes.
+Eduardo Hinojosa confirmed the mechanism on 2026-12-03. It is voluntary opt-in migration to witness v2. A holder moves coins by spending an existing output, under that output's current rules, to a witness v2 output. Legacy ECDSA and Taproot outputs stay valid. There is no freeze and no forced retirement.
+
+A deadline freeze, or a sunset of outputs whose public key is already exposed, was considered and rejected. The full write-up is §7 of [docs/pq-softfork-design-spec.md](../pq-softfork-design-spec.md).
 
 ## Consequences
 
 - Review of the soft fork includes migration, not only witness v2 verification.
-- A design that says "migration TBD" does not satisfy this decision.
-- The current spec text is still a draft. The requirement to specify migration up front is accepted; the particular mechanism in the draft is labeled there as proposed until Eduardo confirms it.
+- A design that says "migration TBD", or that freezes or retires legacy outputs, does not satisfy this decision.
+- The rest of the soft-fork spec is still a draft. This migration mechanism is decided.
 - Nothing in this decision activates a rule, freezes a coin, or changes consensus.

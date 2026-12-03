@@ -24,7 +24,7 @@ The prototype verifier and signer live in `pq-prototype/` and, when CMake is con
 
 **UTXO migration: RESOLVED up front per Eduardo's executive decision (see ADR 0001).**
 
-The migration approach is part of this spec. It is not deferred. The mechanism written in §7 is the current proposal. It is labeled there as proposed until Eduardo confirms that specific mechanism. ADR 0001 does not itself pick a mechanism; it requires that the spec's migration section is the place the choice is written.
+The migration approach is part of this spec. It is not deferred. Eduardo Hinojosa confirmed the mechanism on 2026-12-03: voluntary opt-in migration to witness v2, legacy ECDSA and Taproot outputs stay valid, and there is no freeze or forced retirement. That is §7. ADR 0001 records the same choice.
 
 ## 4. What the code does today
 
@@ -160,9 +160,9 @@ After activation, policy allows a v2 program of exactly 32 bytes and a witness o
 
 ## 7. UTXO migration
 
-**Proposed — Eduardo to confirm the specific mechanism.** This section is the migration the soft fork specifies up front (ADR 0001). It is not implemented.
+**Decided (confirmed by Eduardo Hinojosa, 2026-12-03).** This section is the migration the soft fork specifies up front (ADR 0001). It is not implemented.
 
-### 7.1 Proposed approach
+### 7.1 Decided approach
 
 Voluntary opt-in migration, consistent with whitepaper §14:
 
@@ -172,11 +172,11 @@ Voluntary opt-in migration, consistent with whitepaper §14:
 
 That is a migration of coins the holder chooses to move, not a migration of the UTXO set by force.
 
-### 7.2 Alternatives considered
+### 7.2 Alternatives considered and rejected
 
-**Deadline freeze, or a sunset of outputs whose public key is already exposed.** After a height, those outputs would not be spendable, or would be spendable only into a v2 output under a new rule.
+**Deadline freeze, or a sunset of outputs whose public key is already exposed.** Considered and rejected. After a height, those outputs would not be spendable, or would be spendable only into a v2 output under a new rule.
 
-This is contentious because it confiscates coins that do not move, including lost keys, cold storage, and outputs whose owner is slow. It also needs a precise list of "exposed." A Taproot output is an x-only key. A P2PK output is a full key. A P2PKH or P2WPKH output hides the key until it is spent, unless the address was reused and an earlier spend revealed it. A sunset that keys off "pubkey is on chain" and a sunset that keys off "this script type" are different rules, and either one is a confiscation debate. The whitepaper does not plan legacy retirement. This draft does not recommend a freeze.
+It was rejected because it confiscates coins that do not move, including lost keys, cold storage, and outputs whose owner is slow. It also needs a precise list of "exposed." A Taproot output is an x-only key. A P2PK output is a full key. A P2PKH or P2WPKH output hides the key until it is spent, unless the address was reused and an earlier spend revealed it. A sunset that keys off "pubkey is on chain" and a sunset that keys off "this script type" are different rules, and either one is a confiscation debate. The whitepaper does not plan legacy retirement.
 
 ### 7.3 Wallet sweep
 
@@ -186,7 +186,7 @@ No sweep tool exists. A later wallet change, outside this spec's code, would bui
 
 Spending reveals the ML-DSA-65 public key and the ECDSA public key. Until that spend, a v2 output shows only the 32-byte commitment. After the spend, the ECDSA key is public. Reusing the same v2 commitment, or leaving the change on an output that uses the same revealed ECDSA key, brings back the quantum exposure the hybrid was meant to limit. The ML-DSA-65 key is not an ECDSA key; revealing it does not by itself allow a Shor attack on ML-DSA. The ECDSA half of a spent input does.
 
-Unspent P2PKH and P2WPKH outputs do not reveal a public key. Unspent Taproot key-path outputs do: the program is the tweaked x-only key. That difference is why a "sunset of exposed keys" is hard to define and is not the proposal in §7.1.
+Unspent P2PKH and P2WPKH outputs do not reveal a public key. Unspent Taproot key-path outputs do: the program is the tweaked x-only key. That difference is why a "sunset of exposed keys" is hard to define. It was considered and rejected. The decided rule is §7.1.
 
 ## 8. Test plan
 
@@ -208,4 +208,3 @@ Unspent P2PKH and P2WPKH outputs do not reveal a public key. Unspent Taproot key
 - Context string passed to ML-DSA.Verify: empty, or a fixed domain tag. Max 255 bytes is what the prototype enforces.
 - Whether scheme ids other than `0x04` are rejected or ignored until defined. This draft rejects them.
 - Address human-readable prefix check for witness v2 (`marsx1z…` in the whitepaper is unverified).
-- Confirmation of §7 by Eduardo. Until then the mechanism is proposed, and the requirement that some mechanism is specified here is accepted (ADR 0001).
