@@ -273,6 +273,8 @@ A consensus change in upgraded software activates by BIP9 version-bit signaling,
 3. the deployment moves through the usual BIP9 states: defined, started, locked in, active, or failed;
 4. each deployment specifies a start time and a timeout, as in BIP9; a deployment that has not locked in by its timeout is failed.
 
+The post-quantum outputs in §14 use this same window and this same threshold, on bit 4. A merge-mined header carries the AuxPoW chain ID and cannot satisfy the version-bit prefix (§3.2), so that deployment also treats a fixed marker in the MarsX coinbase as a signal (§14.3). Native blocks signal with bit 4.
+
 Signaling begins only after a proposal's vote and delay have finished, so a consensus fix approved on the security track takes at least about 37 days to activate (§9.6).
 
 Stake votes approve a proposal but never force it. Holders decide whether a change is worth deploying; miners decide whether it activates. If a deployment fails to reach the threshold, the proposal stays approved but inactive. Because it already passed its vote, it is not subject to the §9.3 cooldown; it can be shipped again as a new deployment after one full signaling window (1,344 blocks) has passed since the failed deployment's timeout. That redeployment rule applies only while the approval is still in force. An approved proposal whose deployment has not reached the BIP9 LOCKED_IN state within 26,880 blocks (about 287.78 days) after its approval vote closes expires and must be approved again, with a new vote and a new deposit. No stake vote can enforce a rule over miners who have not signaled. Nodes that do not upgrade continue to follow their own rules, so the result depends on what operators actually run. If miners activate a change that a substantial share of nodes do not run, the chain can split; operators choose which rules to follow.
@@ -301,38 +303,39 @@ Stake voting has honest limits of its own. Staking pays no reward, applies no sl
 
 ## 14. Future Plans: Post-Quantum Outputs
 
-Like Bitcoin's, MarsX signatures rest on the elliptic-curve discrete logarithm problem. A large enough quantum computer running Shor's algorithm could recover a private key from its public key. Hash functions, and with them SHA-256d proof of work, lose much less to known quantum algorithms. NIST's transition plan deprecates quantum-vulnerable signatures, ECDSA included, after 2030 and disallows them under NIST standards after 2035 [9]. MarsX plans to add quantum-resistant outputs while its holder base is small. None of what follows is active. It would take effect only as a soft fork approved under §9 and activated by miners under §10. §9 would have to be implemented first, or this paper would need to name another approval route.
+Like Bitcoin's, MarsX signatures rest on the elliptic-curve discrete logarithm problem. A large enough quantum computer running Shor's algorithm could recover a private key from its public key. Hash functions, and with them SHA-256d proof of work, lose much less to known quantum algorithms. NIST's transition plan deprecates quantum-vulnerable signatures, ECDSA included, after 2030 and disallows them under NIST standards after 2035 [9]. MarsX will add a quantum-resistant witness version while its holder base is small. The rules in this section are the specification. None of them is active in the node. They take effect when miners activate the deployment under §10, on the schedule in §14.3.
 
 ### 14.1 Output type
 
-A new SegWit witness version would commit to a 32-byte hash: SHA-256 of a scheme identifier followed by the public key or keys. A public key stays off-chain until its coin is spent. To spend, the witness reveals the scheme identifier, the key(s) and the signature(s). Addresses would use Bech32m, as other witness versions above zero do. For witness version 2 on mainnet the prefix would read `marsx1z…`, but that prefix is unverified and must be confirmed against the encoder before publication.
+The new output is SegWit witness version 2. Its program is 32 bytes: SHA-256 of the scheme byte `0x04`, followed by the 1,952-byte ML-DSA-65 public key, followed by the 33-byte compressed ECDSA public key. The keys stay off-chain until the coin is spent. The witness then has exactly five items, in this order: the scheme byte, the ML-DSA-65 public key, the compressed ECDSA public key, the ML-DSA-65 signature (3,309 bytes), and the ECDSA signature. Addresses use Bech32m, as other witness versions above zero do.
 
-The current code limits each witness stack element to 520 bytes. Post-quantum keys and signatures are larger. The new version would therefore need its own verification rules, with an exact length for each scheme, and its own relay (standardness) rules.
+Both signatures sign the same message hash. The only accepted sighash type is SIGHASH_ALL. The ECDSA signature is strict DER with a low S. It is not a BIP340 Schnorr signature. The input is valid only when both signatures verify. If either check fails, the input fails.
+
+A witness version 2 spend does not enter the script engine. The 520-byte limit on a witness stack element therefore does not apply to these five items.
+
+One such input carries 5,378 witness bytes, and the input's virtual size is 1,386 vbytes, about twenty times a P2WPKH input (about 68 vB), so it pays a proportionally higher fee at the same feerate. The block weight limit stays 4,000,000. A block may mix legacy inputs, witness version 0, Taproot, and witness version 2. That block is validated under one script-flag set. The cache of script results includes those flags in its key, so a success recorded before activation is not reused after it.
+
+Until the deployment is active, a transaction that creates a witness version 2 output is non-standard and is not relayed. A miner can still put one in a block. Spending a version 2 output before activation does not require these signatures, which is why wallets do not create the outputs until activation. After activation, only the five-item witness above can spend them.
 
 ### 14.2 Schemes
 
-| Scheme ID | Scheme | Public key | Signature | Approx. input size |
-|---|---|---|---|---|
-| 0x01 | ML-DSA-44 (FIPS 204) [10] | 1,312 B | 2,420 B | ~977 vB |
-| 0x02 | ML-DSA-44 + ECDSA hybrid | 1,345 B | ~2,492 B | ~1,003 vB |
-| 0x03 | SLH-DSA-SHA2-128s (FIPS 205) [11] | 32 B | 7,856 B | ~2,015 vB |
-| 0x04 | ML-DSA-65 + ECDSA hybrid (**default**) | ~1,985 B | ~3,381 B | ~1,385 vB |
+At activation the only scheme identifier that succeeds is `0x04`, the ML-DSA-65 and ECDSA hybrid [10]. Every other identifier fails. Those identifiers stay reserved: a later soft fork can start accepting one of them without redesigning the output type. The hybrid is valid only if both signatures verify. The ECDSA half guards against a classical break of ML-DSA. It adds no protection against a quantum attacker.
 
-These identifiers are illustrative. A P2WPKH input is about 68 vB, so post-quantum inputs are roughly 14 to 30 times larger and pay proportionally higher fees. The default hybrid, at about 1,385 vB per input, is roughly 38% larger than the ML-DSA-44 hybrid (about 1,003 vB) and about 20 times a P2WPKH input. Its higher security level is easier to defend, and because nothing is active yet, the choice can still change.
-
-The hybrid scheme is valid only if both signatures verify. The default during the transition is the ML-DSA-65 + ECDSA hybrid. The ECDSA half guards against a classical break of ML-DSA; it adds no protection against a quantum attacker. SLH-DSA depends only on hash functions and serves as the backup. Only NIST-standardized schemes are used.
-
-Every spend names its scheme, so a scheme found to be weak can be retired, and a new one added, by a later soft fork without redesigning the output type. Post-quantum coinbase outputs would remain pool policy, not a consensus rule, until the change has run on a public testnet and passed an outside audit.
+Post-quantum coinbase outputs remain pool policy, not a consensus rule, until the change has run on a public testnet and passed an outside audit.
 
 ### 14.3 Activation
 
-Activation follows BIP9-style version-bit signaling with a start time and a timeout, under the rules in §10. The target is a public testnet in the first half of 2027 and mainnet signaling in mid 2027, subject to review and audit. Retiring legacy outputs is not planned. Any such step would require approval under §9.
+Activation is BIP9 on bit 4, with the window and threshold in §10: 1,344 blocks in a window, of which 1,076 must signal. The start time, the timeout, and the minimum activation height are still to be decided. A native block signals by setting bit 4. A merge-mined block cannot. Its header carries the AuxPoW chain ID `0x4D58`, and those bits are not the version-bit prefix (§3.2). A merge-mined block signals by a marker in the MarsX coinbase, the push `05 4d 58 50 51 01`. The parent chain's coinbase does not count. The deployment still moves through the states in §10.
+
+The target is a public testnet in the first half of 2027 and mainnet signaling in mid 2027, subject to review and audit.
+
+Holders move coins to witness version 2 by spending an existing output, under that output's current rules, to a version 2 output. The move is voluntary. Legacy ECDSA outputs and Taproot outputs stay valid. There is no freeze and no forced retirement. A deadline freeze, or a sunset of outputs whose public key is already on chain, was considered and rejected. Eduardo Hinojosa decided this on December 3, 2026.
 
 ### 14.4 Recent findings
 
-On November 30, 2026, Anthropic published a theoretical quantum algorithm for module-lattice problems, including those underlying ML-DSA [12]. Its authors state that the algorithms "are not practical for the parameter sets of ML-KEM and ML-DSA". An initial independent assessment by CIRG describes the attack's scale at those parameters as "galactic" [13]. CIRG still recommends continuing the transition, choosing higher security levels where affordable, using hybrids built on different mathematical foundations, and designing systems so that schemes can be replaced quickly. MarsX's planned design follows several of those recommendations. In line with the recommendation to choose higher security levels, the default hybrid uses ML-DSA-65 (§14.2).
+On November 30, 2026, Anthropic published a theoretical quantum algorithm for module-lattice problems, including those underlying ML-DSA [12]. Its authors state that the algorithms "are not practical for the parameter sets of ML-KEM and ML-DSA". An initial independent assessment by CIRG describes the attack's scale at those parameters as "galactic" [13]. CIRG still recommends continuing the transition, choosing higher security levels where affordable, using hybrids built on different mathematical foundations, and designing systems so that schemes can be replaced quickly. The rules above follow several of those recommendations. In line with the recommendation to choose higher security levels, the hybrid that activates uses ML-DSA-65 (§14.2). Reserved scheme identifiers are how a later soft fork replaces it if it has to.
 
-Separately, a research proposal called NAEST, built on the FAEST signature scheme (a NIST third-round candidate, not a standard [16]), claims watch-only wallets and stealth addresses for post-quantum keys [14][15]. ML-DSA and SLH-DSA lack those features because they have no public key derivation. NAEST's authors say a security proof remains future work, and it has not been benchmarked. MarsX is watching NAEST but has not adopted it.
+Separately, a research proposal called NAEST, built on the FAEST signature scheme (a NIST third-round candidate, not a standard [16]), claims watch-only wallets and stealth addresses for post-quantum keys [14][15]. ML-DSA [10] and SLH-DSA [11] lack those features because they have no public key derivation. NAEST's authors say a security proof remains future work, and it has not been benchmarked. MarsX is watching NAEST but has not adopted it.
 
 ## 15. Open Questions
 
