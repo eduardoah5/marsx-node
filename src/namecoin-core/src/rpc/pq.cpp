@@ -13,6 +13,8 @@
 #include <pq/sign.h>
 #include <pq/witness.h>
 #include <primitives/transaction.h>
+#include <script/interpreter.h>
+#include <script/script_error.h>
 #include <random.h>
 #include <rpc/server.h>
 #include <rpc/server_util.h>
@@ -29,6 +31,29 @@
 using node::NodeContext;
 
 namespace {
+
+void InputErrorToJSON(const CTxIn& txin, UniValue& errors, const std::string& message)
+{
+    UniValue entry(UniValue::VOBJ);
+    entry.pushKV("txid", txin.prevout.hash.ToString());
+    entry.pushKV("vout", txin.prevout.n);
+    UniValue witness(UniValue::VARR);
+    for (const auto& item : txin.scriptWitness.stack) {
+        witness.push_back(HexStr(item));
+    }
+    entry.pushKV("witness", std::move(witness));
+    entry.pushKV("scriptSig", HexStr(txin.scriptSig));
+    entry.pushKV("sequence", txin.nSequence);
+    entry.pushKV("error", message);
+    errors.push_back(std::move(entry));
+}
+
+bool IsPqWitnessV2(const CScript& script)
+{
+    int version = 0;
+    std::vector<unsigned char> program;
+    return script.IsWitnessProgram(version, program) && version == static_cast<int>(pq::PQ_WITNESS_VERSION) && program.size() == 32;
+}
 
 UniValue PqAddressResult(const CScript& script, const uint256& program, uint8_t scheme, const std::string& scheme_name)
 {
@@ -126,20 +151,36 @@ RPCHelpMan signpqtransaction()
     return RPCHelpMan{
         "signpqtransaction",
         "Sign witness version 2 inputs whose keys were created by createpqaddress in this process.\n"
-        "Other inputs are left unchanged. The private key is not accepted as an argument and is not returned.\n",
+        "Other inputs are left unchanged. The private key is not accepted as an argument and is not returned.\n"
+        "complete is true only when every input is fully signed.\n",
         {
             {"hexstring", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "The transaction hex"},
         },
         RPCResult{
             RPCResult::Type::OBJ, "", "",
             {
-                {RPCResult::Type::STR_HEX, "hex", "The signed transaction"},
-                {RPCResult::Type::BOOL, "complete", "true when every witness v2 input this process can sign was signed"},
+                {RPCResult::Type::STR_HEX, "hex", "The transaction, with any post-quantum inputs this process could sign"},
+                {RPCResult::Type::BOOL, "complete", "true only when every input is fully signed"},
                 {RPCResult::Type::NUM, "weight", "transaction weight"},
                 {RPCResult::Type::NUM, "vsize", "transaction virtual size"},
-                {RPCResult::Type::NUM, "input_weight", "weight of the first signed post-quantum input, including its witness"},
-                {RPCResult::Type::NUM, "input_vsize", "virtual size of that input"},
-                {RPCResult::Type::NUM, "witness_bytes", "serialized witness stack bytes of that input"},
+                {RPCResult::Type::NUM, "input_weight", /*optional=*/true, "weight of the first signed post-quantum input, including its witness"},
+                {RPCResult::Type::NUM, "input_vsize", /*optional=*/true, "virtual size of that input"},
+                {RPCResult::Type::NUM, "witness_bytes", /*optional=*/true, "serialized witness stack bytes of that input"},
+                {RPCResult::Type::ARR, "errors", /*optional=*/true, "Inputs that are still unsigned or only partially signed",
+                {
+                    {RPCResult::Type::OBJ, "", "",
+                    {
+                        {RPCResult::Type::STR_HEX, "txid", "The hash of the referenced, previous transaction"},
+                        {RPCResult::Type::NUM, "vout", "The index of the output spent by this input"},
+                        {RPCResult::Type::ARR, "witness", "",
+                        {
+                            {RPCResult::Type::STR_HEX, "witness", ""},
+                        }},
+                        {RPCResult::Type::STR_HEX, "scriptSig", "The hex-encoded signature script"},
+                        {RPCResult::Type::NUM, "sequence", "Script sequence number"},
+                        {RPCResult::Type::STR, "error", "Verification or signing error related to the input"},
+                    }},
+                }},
             }
         },
         RPCExamples{
@@ -174,31 +215,42 @@ RPCHelpMan signpqtransaction()
                 throw JSONRPCError(RPC_WALLET_ERROR, error);
             }
 
-            CTransaction tx(mtx);
+            PrecomputedTransactionData txdata;
+            txdata.Init(mtx, std::vector<CTxOut>(spent), /*force=*/true);
+
+            UniValue errors(UniValue::VARR);
             int signed_index = -1;
-            for (size_t i = 0; i < tx.vin.size(); ++i) {
-                int version = 0;
-                std::vector<unsigned char> program;
-                if (spent[i].scriptPubKey.IsWitnessProgram(version, program) && version == static_cast<int>(pq::PQ_WITNESS_VERSION) && program.size() == 32 && !tx.vin[i].scriptWitness.IsNull()) {
-                    signed_index = static_cast<int>(i);
-                    break;
+            for (size_t i = 0; i < mtx.vin.size(); ++i) {
+                const bool pq_input = IsPqWitnessV2(spent[i].scriptPubKey);
+                const script_verify_flags flags = pq_input ? (STANDARD_SCRIPT_VERIFY_FLAGS | SCRIPT_VERIFY_PQ) : STANDARD_SCRIPT_VERIFY_FLAGS;
+                ScriptError serror = SCRIPT_ERR_OK;
+                const bool ok = VerifyScript(mtx.vin[i].scriptSig, spent[i].scriptPubKey, &mtx.vin[i].scriptWitness, flags, MutableTransactionSignatureChecker(&mtx, static_cast<unsigned int>(i), spent[i].nValue, txdata, MissingDataBehavior::FAIL), &serror);
+                if (ok) {
+                    if (pq_input && signed_index < 0) signed_index = static_cast<int>(i);
+                    continue;
                 }
-            }
-            if (signed_index < 0) {
-                throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "No witness v2 key created by createpqaddress in this process matches an input");
+                std::string message = ScriptErrorString(serror);
+                if (pq_input && mtx.vin[i].scriptWitness.stack.empty()) {
+                    message = "Input not signed";
+                }
+                InputErrorToJSON(mtx.vin[i], errors, message);
             }
 
-            const int64_t input_weight = GetTransactionInputWeight(tx.vin[signed_index]);
-            const uint64_t witness_bytes = GetSerializeSize(tx.vin[signed_index].scriptWitness.stack);
-
+            const CTransaction tx(mtx);
             UniValue result(UniValue::VOBJ);
             result.pushKV("hex", EncodeHexTx(tx));
-            result.pushKV("complete", true);
+            result.pushKV("complete", errors.empty());
             result.pushKV("weight", GetTransactionWeight(tx));
             result.pushKV("vsize", GetVirtualTransactionSize(tx));
-            result.pushKV("input_weight", input_weight);
-            result.pushKV("input_vsize", pq::InputVSizeFromWeight(input_weight));
-            result.pushKV("witness_bytes", witness_bytes);
+            if (signed_index >= 0) {
+                const int64_t input_weight = GetTransactionInputWeight(tx.vin[signed_index]);
+                result.pushKV("input_weight", input_weight);
+                result.pushKV("input_vsize", pq::InputVSizeFromWeight(input_weight));
+                result.pushKV("witness_bytes", GetSerializeSize(tx.vin[signed_index].scriptWitness.stack));
+            }
+            if (!errors.empty()) {
+                result.pushKV("errors", std::move(errors));
+            }
             return result;
         },
     };

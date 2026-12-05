@@ -86,9 +86,9 @@ class PqHybridTest(BitcoinTestFramework):
         self.spend_wallet_address(tap2)
 
         self.log.info("Hybrid spend after activation")
-        # The pre-activation output is still unspent. Re-sign in case the
-        # transaction id context is unchanged; the witness commits to this tx.
-        signed = self.signed_pq_spend(pq["address"], pq_txid)
+        # The pre-activation output is still unspent. One input stays unsigned
+        # until its key is applied; complete is true only after both are signed.
+        signed = self.mixed_spend(pq["address"], pq_txid)
         self.log.info(
             "measured hybrid input weight %s vsize %s witness_bytes %s tx vsize %s",
             signed["input_weight"],
@@ -140,6 +140,60 @@ class PqHybridTest(BitcoinTestFramework):
         )
         signed = node.signpqtransaction(raw)
         assert_equal(signed["complete"], True)
+        assert "errors" not in signed
+        return signed
+
+    def mixed_spend(self, address, txid):
+        """Spend a hybrid output together with a wallet output.
+
+        signpqtransaction leaves the wallet input unsigned, so complete is
+        false until signrawtransactionwithwallet has signed that input too.
+        """
+        node = self.nodes[0]
+        vout, value = self.pq_output(address, txid)
+        self.pq_vout = vout
+        wpkh = node.getnewaddress(address_type="bech32")
+        self.fund_outputs({wpkh: Decimal("0.2")})
+        wutxos = [u for u in node.listunspent() if u["address"] == wpkh]
+        assert_equal(len(wutxos), 1)
+        wutxo = wutxos[0]
+        dest = node.getnewaddress(address_type="bech32")
+        inputs = [
+            {"txid": txid, "vout": vout},
+            {"txid": wutxo["txid"], "vout": wutxo["vout"]},
+        ]
+        raw = node.createrawtransaction(
+            inputs,
+            [{dest: value + wutxo["amount"] - Decimal("0.0004")}],
+        )
+        partial = node.signpqtransaction(raw)
+        assert_equal(partial["complete"], False)
+        unsigned = [
+            err for err in partial["errors"]
+            if err["txid"] == wutxo["txid"] and err["vout"] == wutxo["vout"]
+        ]
+        assert_equal(len(unsigned), 1)
+        assert_equal(
+            [err for err in partial["errors"] if err["txid"] == txid and err["vout"] == vout],
+            [],
+        )
+        rejected = node.testmempoolaccept([partial["hex"]])[0]
+        assert_equal(rejected["allowed"], False)
+
+        prev = [{
+            "txid": txid,
+            "vout": vout,
+            "scriptPubKey": node.validateaddress(address)["scriptPubKey"],
+            "amount": value,
+        }]
+        # The wallet signs the legacy input. It does not apply witness v2
+        # rules, so its own complete flag is not the check we care about.
+        wallet_signed = node.signrawtransactionwithwallet(raw, prev)
+        signed = node.signpqtransaction(wallet_signed["hex"])
+        assert_equal(signed["complete"], True)
+        assert "errors" not in signed
+        accepted = node.testmempoolaccept([signed["hex"]])[0]
+        assert_equal(accepted["allowed"], True)
         return signed
 
     def spend_wallet_address(self, address):
