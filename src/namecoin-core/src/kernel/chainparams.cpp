@@ -34,11 +34,13 @@
 using namespace util::hex_literals;
 
 // Founder-approved signaling window. 1797465600 is 2026-12-17 00:00:00 UTC.
-// Mainnet, testnet, testnet4, and signet time out one second later, so
-// nStartTime < nTimeout and there is exactly one 1,344-block signaling period.
-// Regtest keeps start 0 and NO_TIMEOUT. This is not activation: miners still
-// have to signal.
+// Mainnet, testnet, testnet4, and signet time out at 1813248000, which is
+// 2027-06-17 16:00:00 UTC (11:00 AM CT): about six months later, about 19
+// windows of 1,344 blocks if blocks are ~10 minutes. A missed period retries
+// at the next boundary until that deadline. Regtest keeps start 0 and
+// NO_TIMEOUT. This is not activation: miners still have to signal.
 static constexpr int64_t PQ_START_TIME_TODO_EDUARDO = 1797465600; // 2026-12-17 00:00:00 UTC
+static constexpr int64_t PQ_TIMEOUT = 1813248000; // 2027-06-17 16:00:00 UTC, about six months after start
 
 static CBlock CreateGenesisBlock(const CScript& genesisInputScript, const CScript& genesisOutputScript, uint32_t nTime, uint32_t nNonce, uint32_t nBits, int32_t nVersion, const CAmount& genesisReward)
 {
@@ -156,7 +158,7 @@ public:
         // Not active: start time is the placeholder above.
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].bit = 4;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nStartTime = PQ_START_TIME_TODO_EDUARDO;
-        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = 1797465601; // 2026-12-17 00:00:01 UTC, one second after start: exactly one signaling window
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = PQ_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].min_activation_height = 0;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].period = 1344;
@@ -307,7 +309,7 @@ public:
         // Not active: start time is the placeholder above.
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].bit = 4;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nStartTime = PQ_START_TIME_TODO_EDUARDO;
-        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = 1797465601; // 2026-12-17 00:00:01 UTC, one second after start: exactly one signaling window
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = PQ_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].min_activation_height = 0;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].period = 1344;
@@ -455,7 +457,7 @@ public:
         // Not active: start time is the placeholder above.
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].bit = 4;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nStartTime = PQ_START_TIME_TODO_EDUARDO;
-        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = 1797465601; // 2026-12-17 00:00:01 UTC, one second after start: exactly one signaling window
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = PQ_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].min_activation_height = 0;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].period = 1344;
@@ -612,7 +614,7 @@ public:
         // Not active: start time is the placeholder above.
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].bit = 4;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nStartTime = PQ_START_TIME_TODO_EDUARDO;
-        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = 1797465601; // 2026-12-17 00:00:01 UTC, one second after start: exactly one signaling window
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = PQ_TIMEOUT;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].min_activation_height = 0;
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
         consensus.vDeployments[Consensus::DEPLOYMENT_PQ].period = 1344;
