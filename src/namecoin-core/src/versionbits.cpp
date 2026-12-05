@@ -324,9 +324,22 @@ public:
     bool Condition(const CBlockIndex* pindex) const override
     {
         if (pindex->nHeight < m_params.MinBIP9WarningHeight) return false;
-        if (((pindex->nVersion >> m_bit) & 1) == 0) return false;
+
+        const int32_t nVersion = pindex->nVersion;
+        if (VersionBitsUseAuxpowBase(nVersion)) {
+            // The auxpow flag and the chain id are structural. Only a bit in
+            // the base version can be an unknown soft-fork signal, and the
+            // buried version-4 floor is expected rather than unknown.
+            if ((uint32_t{1} << m_bit) >= static_cast<uint32_t>(CPureBlockHeader::VERSION_AUXPOW)) return false;
+            const int32_t base = CPureBlockHeader::GetBaseVersion(nVersion);
+            if (((base >> m_bit) & 1) == 0) return false;
+            const int32_t expected = AuxpowTemplateBaseVersion(::ComputeBlockVersion(pindex->pprev, m_params, m_caches));
+            return ((expected >> m_bit) & 1) == 0;
+        }
+
+        if (((nVersion >> m_bit) & 1) == 0) return false;
         if (((::ComputeBlockVersion(pindex->pprev, m_params, m_caches) >> m_bit) & 1) != 0) return false;
-        return (pindex->nVersion & VERSIONBITS_TOP_MASK) == VERSIONBITS_TOP_BITS;
+        return (nVersion & VERSIONBITS_TOP_MASK) == VERSIONBITS_TOP_BITS;
     }
 };
 } // anonymous namespace

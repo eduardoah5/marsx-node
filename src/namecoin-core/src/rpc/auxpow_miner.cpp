@@ -17,6 +17,7 @@
 #include <util/strencodings.h>
 #include <util/time.h>
 #include <validation.h>
+#include <versionbits.h>
 
 #include <cassert>
 
@@ -99,11 +100,16 @@ AuxpowMiner::getCurrentBlock (ChainstateManager& chainman, Mining& miner,
 
         /* The parent commits to this header hash, so the auxpow bit and the
            MarsX chain id have to be in the version before the hash is published.
-           Solo templates keep the BIP9 version from CreateNewBlock. Base
-           version 4 matches the buried-deployment floor.  */
+           Solo templates keep the BIP9 version from CreateNewBlock. An aux
+           header cannot also set the 001 prefix, so copy the signal bits that
+           fit in the low byte and keep buried version 4. Clear bit 8 first:
+           SetBaseVersion rejects a header that already looks auxpow, and a
+           native versionbit may use that same bit. */
         newBlock.hashMerkleRoot = BlockMerkleRoot (newBlock);
-        newBlock.SetBaseVersion(4, Params().GetConsensus().nAuxpowChainId);
-        newBlock.SetAuxpowVersion (true);
+        const int32_t baseVersion = AuxpowTemplateBaseVersion(newBlock.nVersion);
+        newBlock.SetAuxpowVersion(false);
+        newBlock.SetBaseVersion(baseVersion, Params().GetConsensus().nAuxpowChainId);
+        newBlock.SetAuxpowVersion(true);
 
         /* Save in our map of constructed blocks.  */
         pblockCur = &newBlock;

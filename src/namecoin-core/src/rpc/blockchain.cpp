@@ -1392,9 +1392,9 @@ static void SoftForkDescPushBack(const CBlockIndex* blockindex, UniValue& softfo
 
 static void SoftForkDescPushBack(const CBlockIndex* blockindex, UniValue& softforks, const ChainstateManager& chainman, Consensus::DeploymentPos id)
 {
-    // For BIP9 deployments. Merge-mined headers cannot carry the version-bit
-    // prefix, so they do not count as signals. Native blocks do. The status
-    // is still reported.
+    // BIP9 deployments. Native headers signal with the 001 prefix. Merge-mined
+    // headers signal the same deployment bit in the base version. The status
+    // is reported either way.
     if (!DeploymentEnabled(chainman, id)) return;
     if (blockindex == nullptr) return;
 

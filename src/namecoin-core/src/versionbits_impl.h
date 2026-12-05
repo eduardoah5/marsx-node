@@ -79,6 +79,12 @@ public:
 
     bool Condition(int32_t nVersion) const
     {
+        // Merge-mined blocks cannot carry the BIP9 001 prefix: the chain id
+        // occupies those bits and bit 8 is the auxpow flag. The deployment
+        // bit is signalled in the base version (bits below the flag).
+        if (VersionBitsUseAuxpowBase(nVersion)) {
+            return (static_cast<uint32_t>(CPureBlockHeader::GetBaseVersion(nVersion)) & Mask()) != 0;
+        }
         return ((nVersion & VERSIONBITS_TOP_MASK) == VERSIONBITS_TOP_BITS) && (nVersion & Mask()) != 0;
     }
 };
