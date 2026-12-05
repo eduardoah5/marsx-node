@@ -74,6 +74,8 @@ add_executable(test_marsx
   policyestimator_tests.cpp
   pool_tests.cpp
   pow_tests.cpp
+  pq_mldsa65_tests.cpp
+  pq_witness_tests.cpp
   prevector_tests.cpp
   private_broadcast_tests.cpp
   raii_event_tests.cpp
@@ -159,12 +161,22 @@ target_raw_data_sources(test_marsx NAMESPACE test::data
 
 add_windows_application_manifest(test_marsx)
 
+set_property(SOURCE pq_mldsa65_tests.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+  "MLDSA65_ACVP_PATH=\"${CMAKE_SOURCE_DIR}/../../pq-prototype/testdata/mldsa65_acvp.vec\""
+)
+target_include_directories(test_marsx PRIVATE
+  "${CMAKE_SOURCE_DIR}/../../pq-prototype/include"
+)
+
 target_link_libraries(test_marsx
   core_interface
   test_util
   bitcoin_cli
   bitcoin_node
   bitcoin_consensus
+  pq_mldsa65
+  mldsa65_verify
+  mldsa65_sign
   minisketch
   secp256k1
   Boost::headers

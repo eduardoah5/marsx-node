@@ -79,6 +79,16 @@ target_link_libraries(bitcoin_consensus
     secp256k1
 )
 
+include(${PROJECT_SOURCE_DIR}/cmake/pq_mldsa.cmake)
+include(${PROJECT_SOURCE_DIR}/cmake/pq_slhdsa.cmake)
+add_pq_mldsa()
+add_pq_slhdsa()
+target_sources(bitcoin_consensus PRIVATE pq/verify.cpp)
+target_link_libraries(bitcoin_consensus PRIVATE mldsa65_verify slhdsa_sha2_128s)
+target_include_directories(bitcoin_consensus PRIVATE
+  "${CMAKE_SOURCE_DIR}/../../pq-prototype/include"
+)
+
 if(WITH_ZMQ)
   add_subdirectory(zmq)
 endif()
@@ -275,11 +285,17 @@ add_library(bitcoin_node STATIC EXCLUDE_FROM_ALL
   $<$<TARGET_EXISTS:bitcoin_wallet>:wallet/init.cpp>
   $<$<NOT:$<TARGET_EXISTS:bitcoin_wallet>>:dummywallet.cpp>
 )
+target_sources(bitcoin_node PRIVATE
+  pq/sign.cpp
+  rpc/pq.cpp
+)
 target_link_libraries(bitcoin_node
   PRIVATE
     core_interface
     bitcoin_common
     bitcoin_util
+    mldsa65_sign
+    slhdsa_sha2_128s
     $<TARGET_NAME_IF_EXISTS:bitcoin_zmq>
     leveldb
     minisketch
@@ -289,6 +305,10 @@ target_link_libraries(bitcoin_node
     $<TARGET_NAME_IF_EXISTS:libevent::extra>
     $<TARGET_NAME_IF_EXISTS:libevent::pthreads>
     $<TARGET_NAME_IF_EXISTS:USDT::headers>
+)
+target_include_directories(bitcoin_node PRIVATE
+  "${CMAKE_SOURCE_DIR}/../../pq-prototype/include"
+  "${CMAKE_SOURCE_DIR}/../../pq-prototype/third_party/sphincsplus-fips205/include"
 )
 if(WITH_EMBEDDED_ASMAP)
   target_compile_definitions(bitcoin_node PRIVATE ENABLE_EMBEDDED_ASMAP=1)

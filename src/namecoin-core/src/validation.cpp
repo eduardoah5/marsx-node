@@ -901,12 +901,14 @@ bool MemPoolAccept::PreChecks(ATMPArgs& args, Workspace& ws)
         return false; // state filled in by CheckTxInputs
     }
 
-    if (m_pool.m_opts.require_standard && !AreInputsStandard(tx, m_view)) {
+    const CBlockIndex* tip = m_active_chainstate.m_chain.Tip();
+    const bool pq_active = tip && DeploymentActiveAfter(tip, m_active_chainstate.m_chainman, Consensus::DEPLOYMENT_PQ);
+    if (m_pool.m_opts.require_standard && !AreInputsStandard(tx, m_view, pq_active)) {
         return state.Invalid(TxValidationResult::TX_INPUTS_NOT_STANDARD, "bad-txns-nonstandard-inputs");
     }
 
     // Check for non-standard witnesses.
-    if (tx.HasWitness() && m_pool.m_opts.require_standard && !IsWitnessStandard(tx, m_view)) {
+    if (tx.HasWitness() && m_pool.m_opts.require_standard && !IsWitnessStandard(tx, m_view, pq_active)) {
         return state.Invalid(TxValidationResult::TX_WITNESS_MUTATED, "bad-witness-nonstandard");
     }
 
@@ -1144,7 +1146,14 @@ bool MemPoolAccept::PolicyScriptChecks(const ATMPArgs& args, Workspace& ws)
     const CTransaction& tx = *ws.m_ptx;
     TxValidationState& state = ws.m_state;
 
-    constexpr script_verify_flags scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS;
+    script_verify_flags scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS;
+    const CBlockIndex* tip = m_active_chainstate.m_chain.Tip();
+    // One block before the rules apply to a connected block, mempool policy
+    // already requires a valid witness. That is stricter than the tip's
+    // consensus flags, so a valid spend is not later rejected as a bug.
+    if (tip && DeploymentActiveAfter(tip, m_active_chainstate.m_chainman, Consensus::DEPLOYMENT_PQ)) {
+        scriptVerifyFlags |= SCRIPT_VERIFY_PQ;
+    }
 
     // Check input scripts and signatures.
     // This is done last to help prevent CPU exhaustion denial-of-service attacks.
@@ -2327,6 +2336,12 @@ script_verify_flags GetBlockScriptFlags(const CBlockIndex& block_index, const Ch
     // Enforce BIP147 NULLDUMMY (activated simultaneously with segwit)
     if (DeploymentActiveAt(block_index, chainman, Consensus::DEPLOYMENT_SEGWIT)) {
         flags |= SCRIPT_VERIFY_NULLDUMMY;
+    }
+
+    // Witness v2 post-quantum spends. Before this is active the program is
+    // anyone-can-spend at consensus, which is the soft-fork compatible rule.
+    if (DeploymentActiveAt(block_index, chainman, Consensus::DEPLOYMENT_PQ)) {
+        flags |= SCRIPT_VERIFY_PQ;
     }
 
     return flags;

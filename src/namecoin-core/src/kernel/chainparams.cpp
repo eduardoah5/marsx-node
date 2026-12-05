@@ -33,6 +33,14 @@
 
 using namespace util::hex_literals;
 
+// TODO(Eduardo): replace this before any public signaling. 4102444800 is
+// 2100-01-01 00:00:00 UTC. Until then the deployment stays DEFINED and miners
+// do not signal it. Do not set a real start time until the external audit and
+// a public testnet are done. Set a real BIP9 timeout at the same time;
+// NO_TIMEOUT is only the placeholder so a forgotten timeout cannot fail the
+// deployment the moment the start time is moved into the past.
+static constexpr int64_t PQ_START_TIME_TODO_EDUARDO = 4102444800;
+
 static CBlock CreateGenesisBlock(const CScript& genesisInputScript, const CScript& genesisOutputScript, uint32_t nTime, uint32_t nNonce, uint32_t nBits, int32_t nVersion, const CAmount& genesisReward)
 {
     CMutableTransaction txNew;
@@ -144,6 +152,15 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
+
+        // Witness v2 post-quantum. Bit 4 is free (taproot is 2, testdummy is 13).
+        // Not active: start time is the placeholder above.
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].bit = 4;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nStartTime = PQ_START_TIME_TODO_EDUARDO;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].min_activation_height = 0;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].period = 1344;
 
         // No Namecoin checkpoint. A new chain has no minimum work and no
         // assumed-valid block.
@@ -287,6 +304,15 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
 
+        // Witness v2 post-quantum. Bit 4 is free (taproot is 2, testdummy is 13).
+        // Not active: start time is the placeholder above.
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].bit = 4;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nStartTime = PQ_START_TIME_TODO_EDUARDO;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].min_activation_height = 0;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].period = 1344;
+
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};
 
@@ -425,6 +451,15 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
+
+        // Witness v2 post-quantum. Bit 4 is free (taproot is 2, testdummy is 13).
+        // Not active: start time is the placeholder above.
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].bit = 4;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nStartTime = PQ_START_TIME_TODO_EDUARDO;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].min_activation_height = 0;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].period = 1344;
 
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};
@@ -574,6 +609,15 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 1344; // 1,344 blocks: 14 days, 9 hours, 20 minutes. Confirmed.
 
+        // Witness v2 post-quantum. Bit 4 is free (taproot is 2, testdummy is 13).
+        // Not active: start time is the placeholder above.
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].bit = 4;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nStartTime = PQ_START_TIME_TODO_EDUARDO;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].min_activation_height = 0;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].threshold = 1076; // 80% of 1,344, rounded up from 1,075.2. Confirmed.
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].period = 1344;
+
         consensus.nAuxpowStartHeight = 1344;
         consensus.nAuxpowChainId = Consensus::Params::MARSX_AUXPOW_CHAIN_ID;
         consensus.fStrictChainId = true;
@@ -684,6 +728,15 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].min_activation_height = 0; // No activation delay
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].threshold = 116; // 80% of 144
         consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].period = 144;
+
+        // Regtest signals immediately so the functional test can lock the
+        // deployment in. -vbparams=pq:start:timeout can still override this.
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].bit = 4;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nStartTime = 0;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].min_activation_height = 0;
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].threshold = 116; // 80% of 144
+        consensus.vDeployments[Consensus::DEPLOYMENT_PQ].period = 144;
 
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};

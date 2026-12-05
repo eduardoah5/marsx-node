@@ -89,12 +89,13 @@ class MiningTest(BitcoinTestFramework):
         self.restart_node(0, extra_args=[f'-mocktime={t}', '-blockversion=133'])
         self.connect_nodes(0, 1)
         # -blockversion replaces the whole version. The default is the
-        # standard BIP9 top bits plus regtest testdummy (bit 13), which is
-        # already started. There is no AuxPoW chain id.
+        # standard BIP9 top bits plus regtest testdummy (bit 13) and the
+        # post-quantum deployment (bit 4). Both are already started on
+        # regtest. There is no AuxPoW chain id.
         assert_equal(133, self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'])
         self.restart_node(0, extra_args=[f'-mocktime={t}'])
         self.connect_nodes(0, 1)
-        assert_equal(0x20000000 | (1 << 13), self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'])
+        assert_equal(0x20000000 | (1 << 13) | (1 << 4), self.nodes[0].getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)['version'])
         self.restart_node(0)
         self.connect_nodes(0, 1)
 
