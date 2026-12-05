@@ -24,7 +24,7 @@ Migration stays the voluntary opt-in from ADR 0001: spend a legacy output to a w
 
 The target is to do this switch now, in this software, rather than wait for a Bitcoin-style consensus deployment of the same idea.
 
-Activation is the November 23, 2026 BIP9 rule: 1,344-block windows, threshold 1,076 (80 percent). Regtest uses 144-block windows and threshold 116, the same ratio. Nothing in this decision activates the rule on mainnet. The mainnet start time is a placeholder for Eduardo and the deployment is not active.
+Activation is the November 23, 2026 BIP9 rule: 1,344-block windows, threshold 1,076 (80 percent). Regtest uses 144-block windows and threshold 116, the same ratio. Signaling on mainnet, testnet, testnet4, and signet can begin at the first period boundary at or after 2026-12-17 00:00:00 UTC. The rules are enforced only after the deployment reaches LOCKED_IN and then ACTIVE.
 
 ## Consensus encoding
 
@@ -49,15 +49,21 @@ ML-DSA-65 is mldsa-native v2.1.0, commit `c9999d77599a9f0f0281ad745ad59a83f177b2
 
 | Network | Bit | Start | Timeout | Window | Threshold |
 |---|---|---|---|---|---|
-| mainnet, testnet, testnet4, signet | 4 | `4102444800` (2100-01-01 UTC), **TODO(Eduardo)** | `NO_TIMEOUT`, **TODO(Eduardo)** | 1,344 | 1,076 |
+| mainnet, testnet, testnet4, signet | 4 | `1797465600` (2026-12-17 00:00:00 UTC), set via PR #21 | `1797465601` (2026-12-17 00:00:01 UTC, one second after start: exactly one 1,344-block signaling window), set via PR #22 | 1,344 | 1,076 |
 | regtest | 4 | 0 (signaling can start immediately) | `NO_TIMEOUT` | 144 | 116 |
 
-Bit 4 is unused (Taproot is bit 2, testdummy is bit 13). On regtest, `-vbparams=pq:start:timeout` still overrides the start and timeout. Mainnet does not signal and the rules are not enforced.
+Bit 4 is unused (Taproot is bit 2, testdummy is bit 13). On regtest, `-vbparams=pq:start:timeout` still overrides the start and timeout. Signaling can begin at the first period boundary at or after 2026-12-17 00:00:00 UTC. The rules are enforced only after LOCKED_IN and then ACTIVE.
 
 ## Consequences
 
 - Review of the soft fork includes this scheme choice, not only the migration in ADR 0001.
 - A design that freezes or retires legacy outputs does not satisfy ADR 0001 or this decision.
-- Mainnet stays inactive until Eduardo replaces the start time, after an audit and a public testnet.
-- Merge-mined headers cannot carry the BIP9 version-bit prefix, so they do not count as signals. A coinbase signal was drafted earlier and is not part of this software.
+- On 2026-12-04 Eduardo decided to skip a formal outside security audit and a public-testnet prerequisite and proceed with an informal review only. Mainnet signaling opens 2026-12-17 00:00:00 UTC.
+- Merge-mined blocks count as BIP9 signals via PR #21. The deployment bit is read from the base version, because an aux header cannot carry the 001 version-bit prefix.
 - `createpqaddress` keeps keys in process memory only. They are not returned and they are not stored in the wallet.
+
+## Amendments
+
+- **2026-12-04.** PR #21: merge-mined blocks count as BIP9 signals from base-version bits, and the mainnet, testnet, testnet4, and signet start is `1797465600` (2026-12-17 00:00:00 UTC).
+- **2026-12-04.** PR #22: the timeout on those networks is `1797465601` (2026-12-17 00:00:01 UTC), one second after the start, so there is exactly one 1,344-block signaling window.
+- **2026-12-04.** Eduardo decided to skip a formal outside security audit and a public-testnet prerequisite and proceed with an informal review only. Mainnet signaling opens 2026-12-17 00:00:00 UTC.
