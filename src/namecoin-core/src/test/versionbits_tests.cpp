@@ -5,6 +5,7 @@
 #include <chain.h>
 #include <chainparams.h>
 #include <consensus/params.h>
+#include <primitives/pureheader.h>
 #include <test/util/random.h>
 #include <test/util/common.h>
 #include <test/util/setup_common.h>
@@ -13,6 +14,11 @@
 #include <versionbits_impl.h>
 
 #include <boost/test/unit_test.hpp>
+
+#include <algorithm>
+#include <memory>
+#include <string>
+#include <vector>
 
 /* Define a virtual block time, one block per 10 minutes after Nov 14 2014, 0:55:36am */
 static int32_t TestTime(int nHeight) { return 1415926536 + 600 * nHeight; }
@@ -496,6 +502,9 @@ BOOST_AUTO_TEST_CASE(marsx_auxpow_versionbits)
     BOOST_CHECK(checker.Condition(VERSIONBITS_TOP_BITS | (1 << 13)));
     // This checker is testdummy's bit. Bit 2 alone is not that signal.
     BOOST_CHECK(!checker.Condition(VERSIONBITS_TOP_BITS | (1 << 2)));
+    // Bit 13 does not fit in an auxpow base version, so the auxpow flag does
+    // not turn a chain-id header into a testdummy signal.
+    BOOST_CHECK(!checker.Condition(base | CPureBlockHeader::VERSION_AUXPOW | (1 << 13)));
 
     for (const ChainType chain_type : {ChainType::MAIN, ChainType::TESTNET, ChainType::TESTNET4, ChainType::SIGNET}) {
         const auto params = CreateChainParams(*m_node.args, chain_type);
@@ -505,6 +514,166 @@ BOOST_AUTO_TEST_CASE(marsx_auxpow_versionbits)
         BOOST_CHECK_EQUAL(testdummy.threshold, 1076);
         BOOST_CHECK_EQUAL(taproot.period, 1344);
         BOOST_CHECK_EQUAL(taproot.threshold, 1076);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(marsx_auxpow_pq_signals)
+{
+    const auto chainparams = CreateChainParams(*m_node.args, ChainType::REGTEST);
+    const auto& consensus = chainparams->GetConsensus();
+    const auto& dep = consensus.vDeployments[Consensus::DEPLOYMENT_PQ];
+    BOOST_REQUIRE_EQUAL(dep.bit, 4);
+    BOOST_REQUIRE_EQUAL(dep.period, 144);
+    BOOST_REQUIRE_EQUAL(dep.threshold, 116);
+    BOOST_REQUIRE_EQUAL(dep.nStartTime, 0);
+    BOOST_REQUIRE_EQUAL(dep.nTimeout, Consensus::BIP9Deployment::NO_TIMEOUT);
+    BOOST_REQUIRE_EQUAL(dep.min_activation_height, 0);
+
+    VersionBitsConditionChecker pq(consensus, Consensus::DEPLOYMENT_PQ);
+    const int32_t plain_base = VERSIONBITS_LAST_OLD_BLOCK_VERSION;
+    const int32_t signal_base = VERSIONBITS_LAST_OLD_BLOCK_VERSION | (1 << dep.bit);
+    // Bit 5 is not a known deployment (testdummy is 13, taproot is 2, pq is 4).
+    const int32_t unknown_base = VERSIONBITS_LAST_OLD_BLOCK_VERSION | (1 << 5);
+
+    const auto aux_version = [&](int32_t base) {
+        CPureBlockHeader header;
+        header.SetBaseVersion(base, consensus.nAuxpowChainId);
+        header.SetAuxpowVersion(true);
+        return header.nVersion;
+    };
+    const int32_t aux_plain = aux_version(plain_base);
+    const int32_t aux_signal = aux_version(signal_base);
+    const int32_t aux_unknown = aux_version(unknown_base);
+
+    BOOST_CHECK(CPureBlockHeader::IsAuxpowVersion(aux_signal));
+    BOOST_CHECK(VersionBitsUseAuxpowBase(aux_signal));
+    BOOST_CHECK(!VersionBitsUseAuxpowBase(VERSIONBITS_TOP_BITS | (1 << dep.bit)));
+    // A native header may use bit 8 as a version bit. It keeps the 001 prefix.
+    BOOST_CHECK(!VersionBitsUseAuxpowBase(VERSIONBITS_TOP_BITS | CPureBlockHeader::VERSION_AUXPOW));
+    BOOST_CHECK_EQUAL(CPureBlockHeader::GetBaseVersion(aux_signal), signal_base);
+    {
+        CPureBlockHeader decoded;
+        decoded.nVersion = aux_signal;
+        BOOST_CHECK_EQUAL(decoded.GetChainId(), consensus.nAuxpowChainId);
+    }
+
+    BOOST_CHECK(!pq.Condition(aux_plain));
+    BOOST_CHECK(pq.Condition(aux_signal));
+    BOOST_CHECK(pq.Condition(VERSIONBITS_TOP_BITS | (1 << dep.bit)));
+    BOOST_CHECK(!pq.Condition(VERSIONBITS_TOP_BITS));
+    BOOST_CHECK(!pq.Condition(signal_base));
+    // Chain id without the auxpow flag is not a signal.
+    BOOST_CHECK(!pq.Condition(consensus.nAuxpowChainId * CPureBlockHeader::VERSION_CHAIN_START | signal_base));
+    // The auxpow flag itself is not the deployment bit.
+    Consensus::BIP9Deployment bit8 = dep;
+    bit8.bit = 8;
+    VersionBitsConditionChecker bit8_checker(bit8);
+    BOOST_CHECK(bit8_checker.Condition(VERSIONBITS_TOP_BITS | (1 << 8)));
+    BOOST_CHECK(!bit8_checker.Condition(aux_signal));
+
+    // Templates keep version 4 and the low byte of the BIP9 version.
+    BOOST_CHECK_EQUAL(AuxpowTemplateBaseVersion(VERSIONBITS_TOP_BITS), plain_base);
+    BOOST_CHECK_EQUAL(AuxpowTemplateBaseVersion(VERSIONBITS_TOP_BITS | (1 << dep.bit) | (1 << 13)), signal_base);
+    BOOST_CHECK(AuxpowTemplateBaseVersion(VERSIONBITS_TOP_BITS | 0xff) < CPureBlockHeader::VERSION_AUXPOW);
+    {
+        CPureBlockHeader mined;
+        mined.SetBaseVersion(AuxpowTemplateBaseVersion(VERSIONBITS_TOP_BITS | (1 << dep.bit)), consensus.nAuxpowChainId);
+        mined.SetAuxpowVersion(true);
+        BOOST_CHECK(mined.IsAuxpow());
+        BOOST_CHECK_EQUAL(mined.GetChainId(), consensus.nAuxpowChainId);
+        BOOST_CHECK(pq.Condition(mined.nVersion));
+    }
+
+    struct Chain
+    {
+        std::vector<std::unique_ptr<CBlockIndex>> blocks;
+
+        CBlockIndex* tip() const { return blocks.empty() ? nullptr : blocks.back().get(); }
+
+        void mine(int32_t version)
+        {
+            CPureBlockHeader header;
+            header.nVersion = version;
+            header.nTime = 1'700'000'000 + static_cast<uint32_t>(blocks.size());
+            header.nBits = 0x207fffff;
+            auto index = std::make_unique<CBlockIndex>(header);
+            index->pprev = tip();
+            index->nHeight = static_cast<int>(blocks.size());
+            index->BuildSkip();
+            blocks.push_back(std::move(index));
+        }
+
+        void mine_n(int count, int32_t version)
+        {
+            for (int i = 0; i < count; ++i) mine(version);
+        }
+    };
+
+    const auto expect_next = [](VersionBitsConditionChecker& checker, ThresholdConditionCache& cache, const Chain& blocks, ThresholdState state, const char* what) {
+        const ThresholdState got = checker.GetStateFor(blocks.tip(), cache);
+        BOOST_REQUIRE_MESSAGE(got == state, strprintf("%s: got %s", what, StateName(got)));
+    };
+
+    // Regtest period is 144 and the start time is 0, so the block after the
+    // first period is STARTED. Signals in that first period are not counted.
+    {
+        Chain blocks;
+        ThresholdConditionCache cache;
+        blocks.mine_n(144, aux_plain);
+        expect_next(pq, cache, blocks, ThresholdState::STARTED, "after defined period");
+
+        // A whole STARTED period of non-signalling aux blocks does not count.
+        blocks.mine_n(144, aux_plain);
+        expect_next(pq, cache, blocks, ThresholdState::STARTED, "non-signalling period");
+        std::vector<bool> signalling;
+        const BIP9Stats quiet = pq.GetStateStatisticsFor(blocks.tip(), &signalling);
+        BOOST_CHECK_EQUAL(quiet.elapsed, dep.period);
+        BOOST_CHECK_EQUAL(quiet.count, 0U);
+        BOOST_CHECK(std::none_of(signalling.begin(), signalling.end(), [](bool bit) { return bit; }));
+
+        // 115 is one short of the threshold. Those blocks must not lock in.
+        blocks.mine_n(115, aux_signal);
+        blocks.mine_n(29, aux_plain);
+        expect_next(pq, cache, blocks, ThresholdState::STARTED, "below threshold");
+        signalling.clear();
+        const BIP9Stats short_period = pq.GetStateStatisticsFor(blocks.tip(), &signalling);
+        BOOST_CHECK_EQUAL(short_period.count, 115U);
+        BOOST_CHECK_EQUAL(static_cast<int>(std::count(signalling.begin(), signalling.end(), true)), 115);
+
+        // A STARTED period of signalling aux blocks locks the deployment in.
+        blocks.mine_n(144, aux_signal);
+        expect_next(pq, cache, blocks, ThresholdState::LOCKED_IN, "signalling period");
+        const BIP9Stats locked = pq.GetStateStatisticsFor(blocks.tip());
+        BOOST_CHECK_EQUAL(locked.count, dep.period);
+        BOOST_CHECK(pq.Condition(blocks.tip()->nVersion));
+
+        // The following period activates it. Signalling is no longer required.
+        blocks.mine_n(144, aux_plain);
+        expect_next(pq, cache, blocks, ThresholdState::ACTIVE, "activation period");
+        BOOST_CHECK(!pq.Condition(blocks.tip()->nVersion));
+    }
+
+    // Version 4 sets bit 2, and the chain id sets bits above the auxpow flag.
+    // Neither is an unknown versionbits signal. An extra base-version bit is.
+    {
+        Chain plain;
+        plain.mine_n(288, aux_plain);
+        VersionBitsCache cache;
+        const auto unknown = cache.CheckUnknownActivations(plain.tip(), *chainparams);
+        std::string bits;
+        for (const auto& [bit, active] : unknown) {
+            bits += strprintf("%d%s ", bit, active ? "(active)" : "(locked_in)");
+        }
+        BOOST_CHECK_MESSAGE(unknown.empty(), "plain aux blocks raised unknown bits: " + bits);
+    }
+    {
+        Chain unknown_chain;
+        unknown_chain.mine_n(288, aux_unknown);
+        VersionBitsCache cache;
+        const auto unknown = cache.CheckUnknownActivations(unknown_chain.tip(), *chainparams);
+        BOOST_REQUIRE_EQUAL(unknown.size(), 1);
+        BOOST_CHECK_EQUAL(unknown[0].first, 5);
+        BOOST_CHECK(!unknown[0].second);
     }
 }
 

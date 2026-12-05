@@ -24,6 +24,28 @@ static const int32_t VERSIONBITS_TOP_MASK = 0xE0000000UL;
 /** Total bits available for versionbits */
 static const int32_t VERSIONBITS_NUM_BITS = 29;
 
+/** True when nVersion is a merge-mined header whose BIP9 signal lives in the
+ *  base version. The auxpow flag is bit 8, which a native header may also set
+ *  as a version bit. Native headers keep the 001 prefix, so they are unchanged.
+ *  A merge-mined header carries the chain id in those top bits instead.
+ */
+inline bool VersionBitsUseAuxpowBase(int32_t nVersion)
+{
+    return CPureBlockHeader::IsAuxpowVersion(nVersion) &&
+           (nVersion & VERSIONBITS_TOP_MASK) != VERSIONBITS_TOP_BITS;
+}
+
+/** Base version for an auxpow template.
+ *  versionbits_version is a ComputeBlockVersion result (001 prefix plus signal
+ *  bits). Only the low byte fits under the auxpow flag. Buried version 4 stays
+ *  set. Bits at position 8 and above, including the 001 prefix, are dropped.
+ */
+inline int32_t AuxpowTemplateBaseVersion(int32_t versionbits_version)
+{
+    return VERSIONBITS_LAST_OLD_BLOCK_VERSION |
+           (versionbits_version & (CPureBlockHeader::VERSION_AUXPOW - 1));
+}
+
 /** Opaque type for BIP9 state. See versionbits_impl.h for details. */
 enum class ThresholdState : uint8_t;
 

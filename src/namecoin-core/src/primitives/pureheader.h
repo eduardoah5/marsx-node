@@ -19,15 +19,15 @@
  */
 class CPureBlockHeader
 {
-private:
-
-    /* Modifiers to the version.  */
-    static const int32_t VERSION_AUXPOW = (1 << 8);
-
-    /** Bits above are reserved for the auxpow chain ID.  */
-    static const int32_t VERSION_CHAIN_START = (1 << 16);
-
 public:
+    /** Auxpow flag. Merge-mined headers set this bit. A native BIP9 header
+     *  may set the same bit as a version bit; those keep the 001 prefix.
+     */
+    static constexpr int32_t VERSION_AUXPOW = (1 << 8);
+
+    /** Chain id is stored as nVersion / VERSION_CHAIN_START. */
+    static constexpr int32_t VERSION_CHAIN_START = (1 << 16);
+
     // header
     int32_t nVersion;
     uint256 hashPrevBlock;
@@ -120,9 +120,14 @@ public:
      * Check if the auxpow flag is set in the version.
      * @return True iff this block version is marked as auxpow.
      */
+    static inline bool IsAuxpowVersion(int32_t ver)
+    {
+        return ver & VERSION_AUXPOW;
+    }
+
     inline bool IsAuxpow() const
     {
-        return nVersion & VERSION_AUXPOW;
+        return IsAuxpowVersion(nVersion);
     }
 
     /**

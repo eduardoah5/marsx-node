@@ -394,6 +394,7 @@ BASE_SCRIPTS = [
     'feature_pq_hybrid.py',
     'feature_auxpow_finality.py',
     'feature_auxpow_activation.py',
+    'feature_auxpow_versionbits.py',
     'feature_checkpoints.py',
     'feature_reorg_taper.py',
     'auxpow_invalidpow.py',
