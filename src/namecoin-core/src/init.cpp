@@ -45,6 +45,7 @@
 #include <net_processing.h>
 #include <netbase.h>
 #include <netgroup.h>
+#include <pq/sign.h>
 #include <node/blockmanager_args.h>
 #include <node/blockstorage.h>
 #include <node/caches.h>
@@ -292,6 +293,7 @@ void Shutdown(NodeContext& node)
     if (!lock_shutdown) return;
     LogInfo("Shutdown in progress...");
     Assert(node.args);
+    pq::ForgetKeys();
 
     /// Note: Shutdown() must be able to handle cases in which initialization failed part of the way,
     /// for example if the data directory was found to be locked.

@@ -5,7 +5,10 @@
 
 #include <script/interpreter.h>
 
+#include <pq/verify.h>
+#include <pq/witness.h>
 #include <crypto/ripemd160.h>
+#include <cstring>
 #include <crypto/sha1.h>
 #include <crypto/sha256.h>
 #include <pubkey.h>
@@ -1714,6 +1717,14 @@ bool GenericTransactionSignatureChecker<T>::CheckECDSASignature(const std::vecto
 }
 
 template <class T>
+bool GenericTransactionSignatureChecker<T>::GetPqSighash(const CScript& scriptPubKey, uint256& hash) const
+{
+    if (amount < 0) return HandleMissingData(m_mdb);
+    hash = SignatureHash(scriptPubKey, *txTo, nIn, SIGHASH_ALL, amount, SigVersion::WITNESS_V0, this->txdata, &m_sighash_cache);
+    return true;
+}
+
+template <class T>
 bool GenericTransactionSignatureChecker<T>::CheckSchnorrSignature(std::span<const unsigned char> sig, std::span<const unsigned char> pubkey_in, SigVersion sigversion, ScriptExecutionData& execdata, ScriptError* serror) const
 {
     assert(sigversion == SigVersion::TAPROOT || sigversion == SigVersion::TAPSCRIPT);
@@ -1987,6 +1998,18 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
             }
             return set_success(serror);
         }
+    } else if (witversion == 2 && program.size() == WITNESS_V2_PQ_SIZE && !is_p2sh) {
+        // Soft-fork: until SCRIPT_VERIFY_PQ is set, any witness succeeds.
+        // Policy rejects the spend separately (AreInputsStandard / discourage).
+        if (!(flags & SCRIPT_VERIFY_PQ)) return set_success(serror);
+        uint256 program_hash;
+        std::memcpy(program_hash.begin(), program.data(), program.size());
+        const CScript script_pubkey = pq::ScriptForProgram(program_hash);
+        uint256 sighash;
+        if (!checker.GetPqSighash(script_pubkey, sighash)) {
+            return set_error(serror, SCRIPT_ERR_PQ_VERIFY);
+        }
+        return pq::CheckWitness(witness.stack, program, sighash, serror);
     } else if (!is_p2sh && CScript::IsPayToAnchor(witversion, program)) {
         return true;
     } else {
@@ -2190,6 +2213,7 @@ const std::map<std::string, script_verify_flag_name>& ScriptFlagNamesToEnum()
         FLAG_NAME(DISCOURAGE_UPGRADABLE_PUBKEYTYPE),
         FLAG_NAME(DISCOURAGE_OP_SUCCESS),
         FLAG_NAME(DISCOURAGE_UPGRADABLE_TAPROOT_VERSION),
+        FLAG_NAME(PQ),
     };
 #undef FLAG_NAME
     return g_names_to_enum;

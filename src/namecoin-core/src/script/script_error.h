@@ -80,6 +80,9 @@ typedef enum ScriptError_t
     SCRIPT_ERR_TAPSCRIPT_MINIMALIF,
     SCRIPT_ERR_TAPSCRIPT_EMPTY_PUBKEY,
 
+    /* Witness v2 post-quantum */
+    SCRIPT_ERR_PQ_VERIFY,
+
     /* Constant scriptCode */
     SCRIPT_ERR_OP_CODESEPARATOR,
     SCRIPT_ERR_SIG_FINDANDDELETE,

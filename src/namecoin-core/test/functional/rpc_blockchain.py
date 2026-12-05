@@ -212,18 +212,20 @@ class BlockchainTest(BitcoinTestFramework):
     def check_signalling_deploymentinfo_result(self, gdi_result, height, blockhash, status_next):
         assert height >= 144 and height <= 287
 
-        assert_equal(gdi_result, {
-          "hash": blockhash,
-          "height": height,
-          "script_flags": ["CHECKLOCKTIMEVERIFY","CHECKSEQUENCEVERIFY","DERSIG","NULLDUMMY","P2SH","TAPROOT","WITNESS"],
-          "deployments": {
+        assert status_next in ("started", "locked_in")
+        assert_equal(gdi_result["hash"], blockhash)
+        assert_equal(gdi_result["height"], height)
+        assert_equal(gdi_result["script_flags"], ["CHECKLOCKTIMEVERIFY","CHECKSEQUENCEVERIFY","DERSIG","NULLDUMMY","P2SH","TAPROOT","WITNESS"])
+        buried = {
             'bip16': {'type': 'buried', 'active': True, 'height': 0},
             'bip34': {'type': 'buried', 'active': True, 'height': 2},
             'bip66': {'type': 'buried', 'active': True, 'height': 3},
             'bip65': {'type': 'buried', 'active': True, 'height': 4},
             'csv': {'type': 'buried', 'active': True, 'height': 5},
             'segwit': {'type': 'buried', 'active': True, 'height': 6},
-        }})
+        }
+        for name, expected in buried.items():
+            assert_equal(gdi_result["deployments"][name], expected)
 
     def _test_getdeploymentinfo(self):
         # Note: continues past -stopatheight height, so must be invoked

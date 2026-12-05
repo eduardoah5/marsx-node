@@ -391,6 +391,7 @@ BASE_SCRIPTS = [
     # Put them in a random line within the section that fits their approximate run-time
 
     'feature_marsx.py',
+    'feature_pq_hybrid.py',
     'feature_auxpow_finality.py',
     'feature_auxpow_activation.py',
     'feature_checkpoints.py',

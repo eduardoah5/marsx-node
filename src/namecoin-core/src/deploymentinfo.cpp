@@ -17,6 +17,13 @@ const std::array<VBDeploymentInfo,Consensus::MAX_VERSION_BITS_DEPLOYMENTS> Versi
         .name = "taproot",
         .gbt_optional_rule = true,
     },
+    VBDeploymentInfo{
+        .name = "pq",
+        // Optional so existing getblocktemplate callers that pass only "segwit"
+        // keep working. Native blocks still signal bit 4 while the deployment
+        // is started or locked in.
+        .gbt_optional_rule = true,
+    },
 };
 
 std::string DeploymentName(Consensus::BuriedDeployment dep)

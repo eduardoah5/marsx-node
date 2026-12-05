@@ -1392,10 +1392,9 @@ static void SoftForkDescPushBack(const CBlockIndex* blockindex, UniValue& softfo
 
 static void SoftForkDescPushBack(const CBlockIndex* blockindex, UniValue& softforks, const ChainstateManager& chainman, Consensus::DeploymentPos id)
 {
-    // FIXME: For now, BIP9 is not used until we can do always-auxpow.
-    return;
-
-    // For BIP9 deployments.
+    // For BIP9 deployments. Merge-mined headers cannot carry the version-bit
+    // prefix, so they do not count as signals. Native blocks do. The status
+    // is still reported.
     if (!DeploymentEnabled(chainman, id)) return;
     if (blockindex == nullptr) return;
 
@@ -1571,6 +1570,7 @@ UniValue DeploymentInfo(const CBlockIndex* blockindex, const ChainstateManager& 
     SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_SEGWIT);
     SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_TESTDUMMY);
     SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_TAPROOT);
+    SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_PQ);
     return softforks;
 }
 } // anon namespace
