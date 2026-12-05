@@ -49,10 +49,10 @@ ML-DSA-65 is mldsa-native v2.1.0, commit `c9999d77599a9f0f0281ad745ad59a83f177b2
 
 | Network | Bit | Start | Timeout | Window | Threshold |
 |---|---|---|---|---|---|
-| mainnet, testnet, testnet4, signet | 4 | `1797465600` (2026-12-17 00:00:00 UTC), set via PR #21 | `1797465601` (2026-12-17 00:00:01 UTC, one second after start: exactly one 1,344-block signaling window), set via PR #22 | 1,344 | 1,076 |
+| mainnet, testnet, testnet4, signet | 4 | `1797465600` (2026-12-17 00:00:00 UTC), set via PR #21 | `1813248000` (2027-06-17 16:00:00 UTC, about six months after start), set via PR #23 | 1,344 | 1,076 |
 | regtest | 4 | 0 (signaling can start immediately) | `NO_TIMEOUT` | 144 | 116 |
 
-Bit 4 is unused (Taproot is bit 2, testdummy is bit 13). On regtest, `-vbparams=pq:start:timeout` still overrides the start and timeout. Signaling can begin at the first period boundary at or after 2026-12-17 00:00:00 UTC. The rules are enforced only after LOCKED_IN and then ACTIVE.
+Bit 4 is unused (Taproot is bit 2, testdummy is bit 13). On regtest, `-vbparams=pq:start:timeout` still overrides the start and timeout. Signaling can begin at the first period boundary at or after 2026-12-17 00:00:00 UTC. A missed window retries at each later 1,344-block boundary until the timeout (about 19 windows at ~10-minute blocks). The rules are enforced only after LOCKED_IN and then ACTIVE.
 
 ## Consequences
 
@@ -65,5 +65,6 @@ Bit 4 is unused (Taproot is bit 2, testdummy is bit 13). On regtest, `-vbparams=
 ## Amendments
 
 - **2026-12-04.** PR #21: merge-mined blocks count as BIP9 signals from base-version bits, and the mainnet, testnet, testnet4, and signet start is `1797465600` (2026-12-17 00:00:00 UTC).
-- **2026-12-04.** PR #22: the timeout on those networks is `1797465601` (2026-12-17 00:00:01 UTC), one second after the start, so there is exactly one 1,344-block signaling window.
+- **2026-12-04.** PR #22: the timeout on those networks is `1797465601` (2026-12-17 00:00:01 UTC), one second after the start, so there is exactly one 1,344-block signaling window. Superseded by PR #23.
 - **2026-12-04.** Eduardo decided to skip a formal outside security audit and a public-testnet prerequisite and proceed with an informal review only. Mainnet signaling opens 2026-12-17 00:00:00 UTC.
+- **2026-12-05.** PR #23 (merge `89a6f9f`) replaces the PR #22 timeout: mainnet, testnet, testnet4, and signet now time out at `1813248000` (2027-06-17 16:00:00 UTC), about six months after the unchanged start `1797465600` (2026-12-17 00:00:00 UTC). Regtest unchanged.
