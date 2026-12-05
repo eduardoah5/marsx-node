@@ -75,6 +75,7 @@ add_executable(test_marsx
   pool_tests.cpp
   pow_tests.cpp
   pq_mldsa65_tests.cpp
+  pq_slhdsa_tests.cpp
   pq_witness_tests.cpp
   prevector_tests.cpp
   private_broadcast_tests.cpp
@@ -164,8 +165,12 @@ add_windows_application_manifest(test_marsx)
 set_property(SOURCE pq_mldsa65_tests.cpp APPEND PROPERTY COMPILE_DEFINITIONS
   "MLDSA65_ACVP_PATH=\"${CMAKE_SOURCE_DIR}/../../pq-prototype/testdata/mldsa65_acvp.vec\""
 )
+set_property(SOURCE pq_slhdsa_tests.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+  "SLHDSA_ACVP_PATH=\"${CMAKE_SOURCE_DIR}/../../pq-prototype/testdata/slhdsa_sha2_128s_acvp.vec\""
+)
 target_include_directories(test_marsx PRIVATE
   "${CMAKE_SOURCE_DIR}/../../pq-prototype/include"
+  "${CMAKE_SOURCE_DIR}/../../pq-prototype/third_party/sphincsplus-fips205/include"
 )
 
 target_link_libraries(test_marsx
