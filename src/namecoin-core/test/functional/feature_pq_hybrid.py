@@ -10,6 +10,8 @@ spend is rejected by policy.
 """
 
 from decimal import Decimal
+import hashlib
+import sqlite3
 
 from test_framework.blocktools import COINBASE_MATURITY
 from test_framework.test_framework import BitcoinTestFramework
@@ -18,6 +20,19 @@ from test_framework.util import (
     assert_greater_than,
     assert_raises_rpc_error,
 )
+
+# createpqaddress returns only these public fields. A secret key would show up
+# as another name or as a much longer hex string (ML-DSA-65 secret is 4032 bytes).
+PUBLIC_PQ_FIELDS = {
+    "address",
+    "hrp",
+    "prefix",
+    "witness_version",
+    "scheme",
+    "scheme_name",
+    "program",
+    "scriptPubKey",
+}
 
 
 class PqHybridTest(BitcoinTestFramework):
@@ -103,16 +118,80 @@ class PqHybridTest(BitcoinTestFramework):
         assert txid in node.getblock(node.getbestblockhash())["tx"]
         assert_equal(node.gettxout(pq_txid, self.pq_vout), None)
 
+        self.log.info("createpqaddress does not return or store a private key")
+        self.assert_key_not_persisted()
+
+    def wallet_backup_digest(self, filename):
+        """Hash wallet records. The live database is exclusively locked, and a
+        raw backup file changes when SQLite rewrites an unchanged page."""
+        path = self.nodes[0].datadir_path / filename
+        self.nodes[0].backupwallet(str(path))
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            rows = con.execute("SELECT key, value FROM main").fetchall()
+        finally:
+            con.close()
+        digest = hashlib.sha256()
+        blob = bytearray()
+        for key, value in sorted(rows, key=lambda row: row[0]):
+            digest.update(len(key).to_bytes(4, "little"))
+            digest.update(key)
+            digest.update(len(value).to_bytes(4, "little"))
+            digest.update(value)
+            blob += key + value
+        return digest.hexdigest(), len(rows), bytes(blob)
+
     def assert_key_not_in_rpc_or_wallet(self, result):
-        """ADR 0004: createpqaddress must not return a key or write it to the wallet."""
-        forbidden = {
-            "privkey", "private_key", "privatekey", "secret", "seed",
-            "mldsa_seed", "ecdsa_seed", "key",
-        }
-        assert forbidden.isdisjoint(name.lower() for name in result)
+        """The RPC result is public data, and the wallet does not own the address."""
+        assert_equal(set(result), PUBLIC_PQ_FIELDS)
+        assert_equal(len(result["program"]), 64)
+        assert len(result["scriptPubKey"]) <= 80
+        assert len(result["address"]) < 120
+        for value in result.values():
+            if isinstance(value, str):
+                assert len(value) < 200
         info = self.nodes[0].getaddressinfo(result["address"])
         assert_equal(info["ismine"], False)
         assert_equal(info["iswatchonly"], False)
+
+    def assert_key_not_persisted(self):
+        """A new address leaves the wallet unchanged, and a restart cannot sign it.
+
+        Shutdown clears the in-memory key. If it had been written to the wallet,
+        signpqtransaction would still succeed after restart.
+        """
+        node = self.nodes[0]
+        before_desc = node.listdescriptors(True)
+        before_digest, before_count, _ = self.wallet_backup_digest("pq-wallet-before.dat")
+        created = [node.createpqaddress(), node.createpqaddress("slh-dsa")]
+        for result in created:
+            self.assert_key_not_in_rpc_or_wallet(result)
+        assert_equal(node.listdescriptors(True), before_desc)
+        after_digest, after_count, after_blob = self.wallet_backup_digest("pq-wallet-after.dat")
+        assert_equal(after_count, before_count)
+        assert_equal(after_digest, before_digest)
+        for result in created:
+            assert result["address"].encode() not in after_blob
+            assert bytes.fromhex(result["program"]) not in after_blob
+
+        held = created[0]
+        txid = self.fund_outputs({held["address"]: Decimal("0.2")})
+        vout, value = self.pq_output(held["address"], txid)
+        dest = node.getnewaddress(address_type="bech32")
+        raw = node.createrawtransaction(
+            [{"txid": txid, "vout": vout}],
+            [{dest: value - Decimal("0.0002")}],
+        )
+        self.restart_node(0)
+        node = self.nodes[0]
+        signed = node.signpqtransaction(raw)
+        assert_equal(signed["complete"], False)
+        assert_equal(signed["errors"][0]["error"], "Input not signed")
+        # The wallet does not apply witness v2 rules, so its complete flag can
+        # be true for an unsigned input. The witness itself must still be empty.
+        wallet_signed = node.signrawtransactionwithwallet(raw)
+        decoded = node.decoderawtransaction(wallet_signed["hex"])
+        assert "txinwitness" not in decoded["vin"][0] or decoded["vin"][0]["txinwitness"] == []
 
     def fund_outputs(self, payments):
         node = self.nodes[0]
