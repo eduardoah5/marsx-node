@@ -287,6 +287,7 @@ add_library(bitcoin_node STATIC EXCLUDE_FROM_ALL
 )
 target_sources(bitcoin_node PRIVATE
   pq/sign.cpp
+  pq/wallet.cpp
   rpc/pq.cpp
 )
 target_link_libraries(bitcoin_node
