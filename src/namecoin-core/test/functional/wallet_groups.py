@@ -23,7 +23,9 @@ class WalletGroupTest(BitcoinTestFramework):
         self.noban_tx_relay = True
         # To make the upstream magic numbers for fees match, we have to
         # make sure the test is using segwit and bech32 addresses.
-        args = ["-addresstype=bech32"]
+        # The framework config sets keypool=1, which reuses addresses and
+        # makes partial-spend groups (and their fees) depend on the RNG.
+        args = ["-addresstype=bech32", "-keypool=100"]
         self.extra_args = [
             args + [],
             args + [],
