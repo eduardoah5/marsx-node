@@ -76,6 +76,7 @@ add_executable(test_marsx
   pow_tests.cpp
   pq_mldsa65_tests.cpp
   pq_slhdsa_tests.cpp
+  pq_wallet_tests.cpp
   pq_witness_tests.cpp
   prevector_tests.cpp
   private_broadcast_tests.cpp
