@@ -132,7 +132,11 @@ RPCHelpMan createpqaddress()
             }
             if (scheme == "slh-dsa" || scheme == "slhdsa") {
                 unsigned char seed[pq::SLHDSA_SEED_BYTES];
-                GetStrongRandBytes(std::span<unsigned char>(seed, sizeof(seed)));
+                // GetStrongRandBytes rejects requests longer than 32 bytes.
+                static_assert(pq::SLHDSA_SEED_BYTES > 32);
+                static_assert(pq::SLHDSA_SEED_BYTES <= 64);
+                GetStrongRandBytes(std::span<unsigned char>(seed, 32));
+                GetStrongRandBytes(std::span<unsigned char>(seed + 32, pq::SLHDSA_SEED_BYTES - 32));
                 pq::SlhKey key;
                 const bool ok = pq::MakeSlhKey(seed, key);
                 memory_cleanse(seed, sizeof(seed));

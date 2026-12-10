@@ -1146,7 +1146,7 @@ static RPCHelpMan submitheader()
 static RPCHelpMan createauxblock()
 {
     return RPCHelpMan{"createauxblock",
-        "\nCreates a new block and returns information required to merge-mine it.\n"
+        "Creates a new block and returns information required to merge-mine it.\n"
         "The parent chain's coinbase must commit to \"hash\". Proof of work is double SHA-256 of the parent header, checked against this block's target (\"bits\"), which is the same ASERT target a solo block at this height would use.\n",
         {
             {"address", RPCArg::Type::STR, RPCArg::Optional::NO, "Payout address for the coinbase"},
@@ -1182,7 +1182,7 @@ static RPCHelpMan createauxblock()
 static RPCHelpMan submitauxblock()
 {
     return RPCHelpMan{"submitauxblock",
-        "\nSubmits a solved auxpow for a block previously returned by createauxblock.\n",
+        "Submits a solved auxpow for a block previously returned by createauxblock.\n",
         {
             {"hash", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "Hash of the block to submit"},
             {"auxpow", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "Serialised auxpow found"},

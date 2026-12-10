@@ -4,6 +4,8 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Test wallet group functionality."""
 
+from collections import defaultdict
+
 from test_framework.blocktools import COINBASE_MATURITY
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.messages import (
@@ -23,7 +25,9 @@ class WalletGroupTest(BitcoinTestFramework):
         self.noban_tx_relay = True
         # To make the upstream magic numbers for fees match, we have to
         # make sure the test is using segwit and bech32 addresses.
-        args = ["-addresstype=bech32"]
+        # The framework config sets keypool=1, which reuses addresses and
+        # makes partial-spend groups (and their fees) depend on the RNG.
+        args = ["-addresstype=bech32", "-keypool=100"]
         self.extra_args = [
             args + [],
             args + [],
@@ -38,6 +42,22 @@ class WalletGroupTest(BitcoinTestFramework):
 
     def skip_test_if_missing_module(self):
         self.skip_if_no_wallet()
+
+    def lock_singleton_addresses(self, node):
+        """Lock outputs whose address has no other spendable output.
+
+        Partial-spend avoidance spends an address in one group. A lone output
+        can be drawn before the group the test is measuring, and the grouped
+        fee then depends on shuffle order.
+        """
+        by_addr = defaultdict(list)
+        # minconf 0: the change from the previous send can still be unconfirmed,
+        # and coin selection will spend that change. listunspent() hides it.
+        for utxo in node.listunspent(0):
+            by_addr[utxo["address"]].append(utxo)
+        lonely = [utxo for utxos in by_addr.values() if len(utxos) == 1 for utxo in utxos]
+        assert lonely
+        node.lockunspent(False, [{"txid": utxo["txid"], "vout": utxo["vout"]} for utxo in lonely])
 
     def run_test(self):
         self.log.info("Setting up")
@@ -98,7 +118,11 @@ class WalletGroupTest(BitcoinTestFramework):
         # Sending 1.4 btc should pick one 1.0 + one more. For node #1,
         # this could be (A / B0 / C0) + (B1 / C1 / D). We ensure that it is
         # B0 + B1 or C0 + C1, because this avoids partial spends while not being
-        # detrimental to transaction cost
+        # detrimental to transaction cost.
+        # Single-output leftovers (the spent address's remaining 1.0, and the
+        # ~0.3 change) let the grouped search add an extra input and exceed
+        # maxapsfee, so the wallet keeps a mixed-address selection. Lock them.
+        self.lock_singleton_addresses(self.nodes[1])
         txid3 = self.nodes[1].sendtoaddress(self.nodes[0].getnewaddress(), 1.4, fee_rate=self.fee_rate)
         tx3 = self.nodes[1].getrawtransaction(txid3, True)
         # tx3 should have 2 inputs and 2 outputs
@@ -137,6 +161,10 @@ class WalletGroupTest(BitcoinTestFramework):
         addr_aps2 = self.nodes[3].getnewaddress()
         [self.nodes[0].sendtoaddress(addr_aps2, 1.0, fee_rate=self.fee_rate) for _ in range(5)]
         self.generate(self.nodes[0], 1)
+        # tx4's change is a second group. Drawing it before the five-coin
+        # group makes the grouped fee 9580 instead of 8240, which is above
+        # both maxapsfee settings. Lock it so the threshold stays 1 sat.
+        self.lock_singleton_addresses(self.nodes[3])
         with self.nodes[3].assert_debug_log([f'Fee non-grouped = {tx5_6_ungrouped_fee}, grouped = {tx5_6_grouped_fee}, using non-grouped']):
             txid5 = self.nodes[3].sendtoaddress(self.nodes[0].getnewaddress(), 2.95, fee_rate=self.fee_rate)
         tx5 = self.nodes[3].getrawtransaction(txid5, True)

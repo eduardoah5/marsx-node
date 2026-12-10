@@ -41,14 +41,19 @@ class AuxpowActivationTest(BitcoinTestFramework):
         self.mine_aux(node, "auxpow-inactive")
         assert_equal(node.getblockcount(), 0)
 
-        self.log.info("Native blocks fill the founder window")
-        self.generatetoaddress(node, ACTIVATION - 1, addr)
-        assert_equal(node.getblockcount(), ACTIVATION - 1)
-        assert "auxpow" not in node.getblock(node.getbestblockhash())
+        self.log.info("Native blocks stop on the block before the last pre-activation height")
+        # AuxPoW is allowed at height 1,344 (nHeight < nAuxpowStartHeight rejects
+        # earlier blocks). The block mined on top of 1,342 is height 1,343.
+        self.generatetoaddress(node, ACTIVATION - 2, addr)
+        assert_equal(node.getblockcount(), ACTIVATION - 2)
 
         self.log.info("AuxPoW is still inactive on the last block before 1,344")
         self.mine_aux(node, "auxpow-inactive")
+        assert_equal(node.getblockcount(), ACTIVATION - 2)
+
+        self.generatetoaddress(node, 1, addr)
         assert_equal(node.getblockcount(), ACTIVATION - 1)
+        assert "auxpow" not in node.getblock(node.getbestblockhash())
 
         self.log.info("The block at height 1,344 may be merge-mined")
         info = node.createauxblock(addr)

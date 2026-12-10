@@ -46,15 +46,16 @@ class DumptxoutsetTest(BitcoinTestFramework):
         assert_equal(out['coins_written'], 100)
         assert_equal(out['base_height'], 100)
         assert_equal(out['path'], str(expected_path))
-        # Blockhash should be deterministic based on mocked time.
+        # Deterministic for this regtest genesis, subsidy, and mocked time.
+        # These are not Bitcoin's hashes.
+        snapshot_sha = sha256sum_file(str(expected_path)).hex()
         assert_equal(
             out['base_hash'],
-            '76f889f9efe34e7138fe3a53feb0cb22eea96827241ba854d9c5db23a750dc24')
+            '3f4eae461227a3a6d99b3a520eba961c8e50a52ab9c926510c079fa9a8e65d6f')
 
-        # UTXO snapshot hash should be deterministic based on mocked time.
         assert_equal(
-            sha256sum_file(str(expected_path)).hex(),
-            '34cba2c04f7da6076c5d6efce68dfc0e0f1ec3f32185dbe6117095d7b71a4d79')
+            snapshot_sha,
+            'bb0bb492bafdc188b9aeb63826ff294bf443af830978cf1b7d932523ed3a9862')
 
         assert_equal(
             out['txoutset_hash'], '707b0c75e29a14219447c090cd4cc1d09a522595dace983db9b3bd00d18aa2b9')

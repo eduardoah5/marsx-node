@@ -268,11 +268,12 @@ class BlockchainTest(BitcoinTestFramework):
 
     def _test_y2106(self):
         self.log.info("Check that block timestamps work until year 2106")
-        self.generate(self.nodes[0], 8)[-1]
+        self.generate(self.nodes[0], 8)
         time_2106 = 2**32 - 1
         self.nodes[0].setmocktime(time_2106)
-        last = self.generate(self.nodes[0], 6)[-1]
-        assert_equal(self.nodes[0].getblockheader(last)["mediantime"], time_2106)
+        # Stamps must increase, and nTime is 32 bits, so only one block can sit on the last second.
+        last = self.generate(self.nodes[0], 1)[-1]
+        assert_equal(self.nodes[0].getblockheader(last)["time"], time_2106)
 
     def _test_getchaintxstats(self):
         self.log.info("Test getchaintxstats")
@@ -522,6 +523,10 @@ class BlockchainTest(BitcoinTestFramework):
     def _test_stopatheight(self):
         self.log.info("Test stopping at height")
         assert_equal(self.nodes[0].getblockcount(), HEIGHT)
+        # The future-block check left mocktime MAX_FUTURE_BLOCK_TIME behind the
+        # tip. A new stamp must be strictly later than the parent, which would
+        # then be time-too-new. Move the clock up to the tip first.
+        self.nodes[0].setmocktime(self.nodes[0].getblock(self.nodes[0].getbestblockhash())["time"])
         self.generate(self.wallet, 6)
         assert_equal(self.nodes[0].getblockcount(), HEIGHT + 6)
         self.log.debug('Node should not stop at this height')

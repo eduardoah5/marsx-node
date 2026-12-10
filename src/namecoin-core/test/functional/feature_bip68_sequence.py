@@ -324,7 +324,8 @@ class BIP68Test(BitcoinTestFramework):
         # This would cause tx2 to be added back to the mempool, which in turn causes
         # tx3 to be removed.
         for i in range(2):
-            block = create_block(tmpl=tmpl, ntime=cur_time)
+            # cur_time is the parent stamp. Consensus requires a strictly later stamp.
+            block = create_block(tmpl=tmpl, ntime=cur_time + 1)
             block.solve()
             tip = block.hash_int
             assert_equal(None if i == 1 else 'inconclusive', self.nodes[0].submitblock(block.serialize().hex()))
