@@ -15,6 +15,7 @@ from test_framework.blocktools import (
     create_block,
     create_coinbase,
 )
+from test_framework.blockfilter import bip158_relevant_scriptpubkeys
 from test_framework.script import (
     CScript,
     OP_NOP,
@@ -492,15 +493,32 @@ class PruneTest(BitcoinTestFramework):
         self.log.info("Done")
 
     def test_scanblocks_pruned(self):
-        node = self.nodes[5]
-        genesis_blockhash = node.getblockhash(0)
-        false_positive_spk = bytes.fromhex("001400000000000000000000000000000000000cadcb")
-
-        assert genesis_blockhash in node.scanblocks(
-            "start", [{"desc": f"raw({false_positive_spk.hex()})"}], 0, 0)['relevant_blocks']
-
-        assert_raises_rpc_error(-1, "Block not available (pruned data)", node.scanblocks,
-            "start", [{"desc": f"raw({false_positive_spk.hex()})"}], 0, 0, "basic", {"filter_false_positives": True})
+        # The MarsX genesis coinbase is an unspendable OP_RETURN, so it is not in
+        # the basic filter and Bitcoin's precomputed genesis false positive does
+        # not match. Use a real script from a pruned block instead: the filter
+        # still reports it, and confirming the match needs block data that is gone.
+        pruned = self.nodes[5]
+        pruneheight = pruned.getblockchaininfo()["pruneheight"]
+        assert_greater_than(pruneheight, 1)
+        # Height 1 is a normal coinbase below the prune point. Node 0 is stopped
+        # by the previous case, so read the script from a node that is still up.
+        blockhash = pruned.getblockhash(1)
+        source = None
+        for candidate in (self.nodes[1], self.nodes[3], self.nodes[4]):
+            try:
+                if candidate.getblockhash(1) == blockhash:
+                    source = candidate
+                    break
+            except Exception:
+                continue
+        assert source is not None
+        spks = bip158_relevant_scriptpubkeys(source, blockhash)
+        assert spks
+        spk = next(iter(spks))
+        scan = [{"desc": f"raw({spk.hex()})"}]
+        assert blockhash in pruned.scanblocks("start", scan, 1, 1)["relevant_blocks"]
+        assert_raises_rpc_error(-1, "Block not available (pruned data)", pruned.scanblocks,
+            "start", scan, 1, 1, "basic", {"filter_false_positives": True})
 
     def test_pruneheight_undo_presence(self):
         node = self.nodes[5]

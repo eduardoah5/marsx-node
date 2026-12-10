@@ -50,6 +50,7 @@ class PqHybridTest(BitcoinTestFramework):
         assert_equal(pq["hrp"], "rmarsx")
         assert_equal(pq["witness_version"], 2)
         assert_equal(pq["scheme"], "0x04")
+        self.assert_key_not_in_rpc_or_wallet(pq)
         self.log.info("Regtest hybrid address prefix %s (HRP %s)", pq["prefix"], pq["hrp"])
 
         pq_txid = self.fund_outputs({wpkh: Decimal("0.2"), tap: Decimal("0.2"), pq["address"]: Decimal("0.2")})
@@ -101,6 +102,17 @@ class PqHybridTest(BitcoinTestFramework):
         self.generate(node, 1)
         assert txid in node.getblock(node.getbestblockhash())["tx"]
         assert_equal(node.gettxout(pq_txid, self.pq_vout), None)
+
+    def assert_key_not_in_rpc_or_wallet(self, result):
+        """ADR 0004: createpqaddress must not return a key or write it to the wallet."""
+        forbidden = {
+            "privkey", "private_key", "privatekey", "secret", "seed",
+            "mldsa_seed", "ecdsa_seed", "key",
+        }
+        assert forbidden.isdisjoint(name.lower() for name in result)
+        info = self.nodes[0].getaddressinfo(result["address"])
+        assert_equal(info["ismine"], False)
+        assert_equal(info["iswatchonly"], False)
 
     def fund_outputs(self, payments):
         node = self.nodes[0]

@@ -731,6 +731,12 @@ def test_bumpfee_metadata(self, rbf_node, dest_address):
 
 def test_locked_wallet_fails(self, rbf_node, dest_address):
     self.log.info('Test that locked wallet cannot bump txn')
+    # Earlier replacements can spend every exact 0.001 output when change does
+    # not land on that amount. This case only needs one confirmed coin of that size.
+    if not any(u["amount"] == Decimal("0.00100000") for u in rbf_node.listunspent()):
+        rbf_node.sendtoaddress(rbf_node.getnewaddress(), Decimal("0.001"))
+        self.generate(self.nodes[0], 1)
+        self.sync_all()
     rbfid = spend_one_input(rbf_node, dest_address)
     rbf_node.walletlock()
     assert_raises_rpc_error(-13, "Please enter the wallet passphrase with walletpassphrase first.",
