@@ -1,7 +1,7 @@
 # ADR 0004: Informal security review plan for the post-quantum soft fork
 
 - **Date:** 2026-12-05
-- **Status:** Proposed
+- **Status:** Accepted
 - **Decided by:** Eduardo Hinojosa, with Grok reading the tree and running tests. Recorded 2026-12-05.
 
 ## Context
@@ -49,11 +49,27 @@ Pass means the named check was run on this tree, or on the deployed node where t
 | Solo template is not an aux header | `getblocktemplate` on a solo template keeps the BIP9 `001` prefix (`ComputeBlockVersion` in `src/namecoin-core/src/versionbits.cpp`). It is not `0x4D580104` or `0x4D580114` | A solo template carries chain id `0x4D58` | The code path exists. A dedicated assertion is to write if `feature_auxpow_versionbits.py` is not enough for the reviewer | Grok |
 | `signpqtransaction` completeness | The RPC returns `complete=true` only when every input is signed. `src/namecoin-core/src/rpc/pq.cpp` sets `complete` from an empty error list, and `feature_pq_hybrid.py` checks a mixed spend | `complete=true` with an unsigned input | Exists | Grok |
 | `createpqaddress` key handling | The RPC does not return the private key, does not write it to the wallet, and drops it on shutdown (`sign.cpp` clears `g_hybrid` and `g_slh`). `feature_pq_hybrid.py` checks the result fields, that the wallet database and descriptors are unchanged, and that a restart cannot sign | A key is returned, written to disk, or kept after shutdown | Exists | Grok |
-| Descriptor wallet for the hybrid | A descriptor wallet can receive and spend scheme `0x04` as ADR 0003 requires, or Eduardo records that the demo will use the key-file fallback instead | The demo depends on a wallet that is not implemented and has no recorded fallback | To write. No PQ descriptor code is in `src/namecoin-core/src/wallet/` | Grok for the code. Eduardo for which option the demo uses |
+| Descriptor wallet for the hybrid | A descriptor wallet can receive and spend scheme `0x04` as ADR 0003 requires, or Eduardo records that the demo will use the key-file fallback instead | The demo depends on a wallet that is not implemented and has no recorded fallback | Not written. PR #29 (descriptor addresses) was reverted by PR #30 on 2026-12-10, so no PQ descriptor code is in `src/namecoin-core/src/wallet/`. Any spend demo will use the key-file fallback from ADR 0003 | Grok for the code. Eduardo for which option the demo uses |
 | UTXO migration record | ADR 0001 and ADR 0003 agree: voluntary opt-in, no freeze, no forced retirement. No consensus code freezes legacy outputs. Whitepaper §14 matches ADR 0001 | A later change freezes or retires legacy outputs, or contradicts ADR 0001 | Records exist. No migration program is in the tree, which matches ADR 0001 | Grok reads. Eduardo signs |
 | Seeder stays unpublished | `src/namecoin-core/contrib/seeder/README.md` still forbids committing a node address, a zone file, or `dnsseed.dat`, and forbids starting `marsx-dnsseed` during the first 1,344 blocks. `git grep` of the tree finds no host address for the AWS node | A node address or a populated zone is committed | The rule exists. The live DNS check is Eduardo | Grok reads the tree. Eduardo checks DNS and the host |
 | Stratum bridge and miners | `contrib/mining/marsx-stratum.py` matches `docs/mining-s9.md` (port 3433). Eduardo confirms the Dell and the miners point at the bridge he intends, and that the coinbase pays the address he intends | Docs and the script disagree, or the miners are pointed somewhere else | Docs and the script exist. No in-repo test of the Dell or the miners | Grok reads the script. Eduardo runs the machines |
-| Go / no-go | Eduardo writes go or no-go by 2026-12-15, after the rows above are pass or explicitly accepted as residual risk | No sign-off, or a failed row is ignored | To write, on 2026-12-15 | Eduardo |
+| Go / no-go | Eduardo writes go or no-go by 2026-12-15, after the rows above are pass or explicitly accepted as residual risk | No sign-off, or a failed row is ignored | GO, decided 2026-12-09, confirmed in writing 2026-12-15, by the project owner. See Go decision | Eduardo |
+
+## Go decision
+
+**GO.** Decided 2026-12-09 and confirmed in writing 2026-12-15, by the project owner. This accepts the residual risk of an informal review, as stated under Consequences.
+
+Deployment `pq`, as set in chainparams:
+
+- BIP9 bit 4, period 1,344 blocks, threshold 1,076 (80%).
+- `start_time` `1797465600` (2026-12-17 00:00:00 UTC), `timeout` `1813248000` (2027-06-17), `min_activation_height` 0.
+
+Verified 2026-12-15:
+
+- Both live nodes, the AWS node and the second operator node, report `pq` status `defined` with matching start and timeout. Chain height was about 1,879 to 1,888.
+- Estimates at about 15.5 to 16 minutes per block. The first signaling period starts at block 2,688 (about 2026-12-24). Earliest lock-in is block 4,032 (about 2027-01-07 to 2027-01-08). Earliest activation is block 5,376 (about 2027-01-21 to 2027-01-23).
+- Branch head is `516b54e` (PR #30, 2026-12-10). Consensus parameters (`chainparams.cpp`, `consensus/params.h`, `versionbits.cpp`, `deploymentinfo`) are byte-identical from `80154b5` (the deployed build) through head, so the deployed binary matches head for consensus.
+- Wallet: PR #29 (descriptor wallet) was reverted by PR #30 on 2026-12-10. Any spend demo will use the key-file fallback.
 
 ## Consequences
 
